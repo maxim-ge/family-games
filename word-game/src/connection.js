@@ -1,6 +1,7 @@
 // The connection between the devices of a room. The rest of the page knows only
 // what is exported here, so the library under it can be replaced.
 import {joinRoom, roles, getRelaySockets} from 'trystero'
+import {relayed} from './relayed.js'
 
 const APP_ID = 'maximge-labs.github.io/games/word-game'
 
@@ -11,6 +12,7 @@ const RELAYS = [
   'relay.minibolt.info', 'relay.snort.social', 'nostr.sathoarder.com', 'nostrelay.circum.space',
   'relay.primal.net', 'relay.angor.io', 'nostr.azzamo.net', 'nostr.hifish.org',
 ].map(host => `wss://${host}`)
+const DIRECT_WAIT = 4000 // ms a player waits for a direct connection, then goes through the relays
 
 // Watches how far a connection gets, to tell why it fails: the other side was
 // not found, or it was, and the network lets no direct connection through.
@@ -66,20 +68,35 @@ export async function join({room: name, isHost}) {
 
   // A player deals with the host only, though the library connects it to other players too
   const relevant = userId => isHost || userId === hostId
+  const direct = new Set() // the users with a direct connection; it is preferred
+  const way = await relayed({urls: RELAYS, roomCode, selfId, hostId}) // for the others
+  const on = {join: () => {}, leave: () => {}}
+  let aloneSince = Date.now()
+  room.onUserJoin(({userId}) => { if (relevant(userId)) { direct.add(userId); on.join(userId) } }, {replay: true})
+  room.onUserLeave(({userId}) => { if (direct.delete(userId)) { aloneSince = Date.now(); if (!way.has(userId)) on.leave(userId) } })
+  way.on.join = id => { if (!direct.has(id)) on.join(id) }
+  way.on.leave = id => { if (!direct.has(id)) on.leave(id) }
+  if (isHost) way.start()
+  else setInterval(() => { if (direct.has(hostId)) way.stop(); else if (Date.now() - aloneSince > DIRECT_WAIT) way.start() }, 500)
+
   return {
     roomCode, selfId, hostId,
-    send: (data, to = hostId) => (isHost ? down : up).send(data, {target: to}),
-    onMessage: fn => (isHost ? up : down).onMessage((data, {userId}) => { if (relevant(userId)) fn(data, userId) }),
-    onJoin: fn => room.onUserJoin(({userId}) => { if (relevant(userId)) fn(userId) }, {replay: true}),
-    onLeave: fn => room.onUserLeave(({userId}) => { if (relevant(userId)) fn(userId) }),
+    send: (data, to = hostId) => !direct.has(to) && way.has(to) ? way.send(data, to) : (isHost ? down : up).send(data, {target: to}),
+    onMessage: fn => {
+      (isHost ? up : down).onMessage((data, {userId}) => { if (relevant(userId)) fn(data, userId) })
+      way.on.message = fn
+    },
+    onJoin: fn => { on.join = fn; for (const id of direct) fn(id) },
+    onLeave: fn => { on.leave = fn },
     onError: fn => room.onError(e => fn(e.code, e.message)),
-    ping: id => room.ping(id),
+    ping: id => !direct.has(id) && way.has(id) ? way.ping(id) : room.ping(id),
     route: async id => {
+      if (!direct.has(id) && way.has(id)) return 'through the public relays, encrypted'
       const peer = Object.values(room.getPeers()).find(p => p.userId === id && p.connection)
       return peer ? describeRoute(await peer.connection.getStats()) : 'not connected'
     },
     relays,
-    leave: () => room.leave(),
+    leave: () => { way.stop(); return room.leave() },
   }
 }
 

@@ -2,7 +2,7 @@
 
 A game for a family in two teams: everyone gets the same big word, and makes derived words from its letters; the first to enter a word wins it for their team. In Russian or in English.
 
-The page opened on a PC runs the game and is the shared screen; the phones and the tablets join by its QR code. They talk to each other directly, by WebRTC, with no server of the game; public relays only introduce them.
+The page opened on a PC runs the game and is the shared screen; the phones and the tablets join by its QR code. They talk to each other directly, by WebRTC, with no server of the game; public relays introduce them. Where the network lets no direct connection through, the same relays carry the messages, encrypted (`src/relayed.js`).
 
 - `npm install`, then `npm run build`: makes `index.html`, everything inside
 - `npm run serve`: serves it to this computer; phones need it published, as browsers ask for HTTPS
