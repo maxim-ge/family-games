@@ -1,0 +1,133 @@
+:root { color-scheme: dark; --bg: #14254f; --card: #1c3a66; --ink: #fffaf0; --dim: #c9d8ec; --line: #5b7fb0; --blue: #a9dcff; --orange: #ffc2b5; --blue-bg: #1f5a94f2; --orange-bg: #8c2733f2; --panel: #102148e0; --ok: #94efb0; --bad: #ffb0a6; --main: #c8202b; --main-ink: #fff; --tile: #fff7e2; --tile-edge: #d9a441; --tile-ink: #8c1721 }
+* { box-sizing: border-box; margin: 0 }
+[hidden] { display: none !important }
+body { font: 18px/1.4 system-ui, sans-serif; background: #14254f; min-height: 100vh; color: var(--ink); padding: 78px max(16px, env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)) }
+h1 { font-size: 1.5rem; line-height: 1.2 } h2 { font-size: 1.1rem }
+section:empty { display: none }
+button, input, select { font: inherit; color: inherit; min-height: 48px; padding: 8px 18px; border-radius: 12px; border: 1px solid var(--line); background: var(--card) }
+button { cursor: pointer; touch-action: manipulation } button:disabled { opacity: .45; cursor: default }
+button.main { background: var(--main); color: var(--main-ink); border-color: var(--main); font-weight: 700 }
+button.quiet { background: none; color: var(--dim) }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px }
+nav { position: absolute; z-index: 1; top: 66px; right: 12px; display: flex; gap: 2px }
+nav button { min-height: 40px; padding: 4px 10px; font-size: .85rem; border: 0; background: none; color: var(--dim) } nav button[aria-pressed=true] { color: var(--ink); font-weight: 700; text-decoration: underline; text-underline-offset: 4px }
+#status { padding: 8px 12px; margin: 0 110px 8px 0; font-weight: 600 } .bad, #status.bad { color: var(--bad) } .ok { color: var(--ok); font-weight: 700 }
+.hint, small { color: var(--dim) } .away { opacity: .5 }
+.t0 { color: var(--blue) } .t1 { color: var(--orange) }
+.team { color: var(--ink); padding: 14px; border-radius: 16px; min-width: 0 } .team.t0 { background: var(--blue-bg) } .team.t1 { background: var(--orange-bg) } .team.t0 h2 { color: var(--blue) } .team.t1 h2 { color: var(--orange) }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px }
+.tile { display: grid; place-items: center; background: var(--tile); color: var(--tile-ink); border: 0; border-bottom: 4px solid var(--tile-edge); border-radius: 10px; font-weight: 800; text-transform: uppercase; padding: 0 }
+.big { display: flex; justify-content: center; gap: .08em; font-size: min(5.5rem, calc(88vw / var(--n) / 1.12)); padding: .2em 0 } .big .tile { width: 1em; height: 1.15em; border-radius: .14em; border-bottom-width: .07em; line-height: 1 } .big .tile { font-size: 1em } 
+.time { font-size: 2rem; font-weight: 800; font-variant-numeric: tabular-nums } .time.soon { color: var(--bulb1) }
+.scores { font-size: 1.5rem; font-variant-numeric: tabular-nums }
+.missed p { overflow-wrap: anywhere } .got { margin-left: .6em } .winner { font-size: 1.8rem; font-weight: 800; text-align: center }
+footer { margin-top: 66px; font-size: .75rem; color: var(--dim) } footer p { margin: 8px 0; max-width: 70ch } footer a { color: inherit } summary { cursor: pointer; padding: 8px 0 }
+
+.host { max-width: 1200px; margin: 0 auto; display: grid; gap: 18px }
+.host .head { display: flex; align-items: center; gap: 28px; padding-right: 120px; min-height: 48px } .host .head h1 { flex: 1 }
+.host .teams { display: grid; grid-template-columns: 1fr 1fr; gap: 14px } .host .teams .waiting, .host .teams > .hint { grid-column: 1 / -1 }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px } .chip { font-weight: 600 } .chip:disabled { opacity: 1 } .chip.away { opacity: .5 } .x { padding: 0 12px; min-width: 40px; border: 0 }
+.host .time { font-size: 3.4rem; line-height: 1 }
+.count { font-size: 2.6rem; font-weight: 800 }
+.settings { display: flex; flex-wrap: wrap; gap: 14px; align-items: start } .settings label { display: grid; gap: 4px; font-size: .9rem; color: var(--dim) } .settings label > * { color: var(--ink) } .settings label .bad { color: var(--bad) } .settings label:last-child { flex: 1 1 320px }
+.actions { display: flex; flex-wrap: wrap; gap: 12px } .actions .main { font-size: 1.3rem; padding: 12px 36px }
+#qr { background: #fff; padding: 6px; border-radius: 14px; max-width: 320px } #qr svg { display: block; width: 100%; height: auto }
+.link { font-size: .75rem; overflow-wrap: anywhere; margin: 8px 0 } .link a { color: var(--dim) }
+.links { font-size: .85rem; display: flex; gap: 20px; align-items: start } .stage > * + * { margin-top: 14px }
+.claims { list-style: none; padding: 0; margin-top: 8px } .claims li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 3px 0 } .claims .word { font-weight: 700; font-size: 1.15rem } .claims button.word { min-height: 40px; padding: 4px 12px } .claims b { margin-left: auto }
+.claims .rejected .word { text-decoration: line-through; opacity: .55 } .claims .appealed { background: var(--card); border-radius: 12px; padding: 8px 12px; margin-bottom: 6px } .judge { display: flex; gap: 6px; margin-left: auto }
+@media (min-width: 900px) { .host[data-phase=lobby] { grid-template-columns: 340px 1fr; grid-template-rows: auto auto auto auto 1fr } .host[data-phase=lobby] .head { grid-column: 1 / -1 } .host[data-phase=lobby] .join { grid-row: 2 / span 4 } }
+
+.player { max-width: 640px; margin: 0 auto; display: grid; gap: 12px }
+.player .head { display: flex; align-items: center; gap: 14px; justify-content: space-between; margin-top: 40px } .badge { font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+#join { display: grid; gap: 14px; margin-top: 60px } .counts { display: flex; justify-content: space-between; font-weight: 700 }
+.player .stage { display: grid; gap: 14px } .player .stage p { overflow-wrap: anywhere }
+.typed .word { font-size: 2rem; font-weight: 800; text-transform: uppercase; min-height: 3rem; border-bottom: 2px solid var(--line); overflow-wrap: anywhere } .typed .word .hint { font-size: 1.1rem; font-weight: 400; text-transform: none }
+.verdict { min-height: 92px; display: flex; flex-wrap: wrap; align-items: center; align-content: center; gap: 6px 10px }
+.letters { display: grid; grid-template-columns: repeat(auto-fit, minmax(54px, 1fr)); gap: 8px; user-select: none; -webkit-user-select: none } .letters .tile { min-height: 58px; font-size: 1.7rem; max-width: 90px } .letters .tile:disabled { opacity: .25 }
+.tools { display: flex; gap: 8px; margin-top: 12px } .tools button { flex: 1; padding: 8px; font-size: 1.2rem } .tools .main { flex: 3 }
+
+::placeholder { color: var(--dim); opacity: 1 }
+.add-bot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 14px } .add-bot button { min-height: 40px; padding: 4px 12px; font-size: .9rem; color: var(--ink) }
+
+/* Christmas: the scene is behind the page, and stays when it scrolls */
+main, footer, #status { position: relative }
+.scene { position: fixed; inset: 0; overflow: hidden; pointer-events: none; background: linear-gradient(#0a1433, #1b2f66 38%, #4a4f8f 62%, #b0769a 80%, #f0b08a) }
+.scene > svg { position: absolute } .defs { visibility: hidden }
+.stars { inset: 0; width: 100%; height: 100% }
+.aurora { top: 0; left: -10%; width: 120%; height: 46%; filter: blur(14px); opacity: .6; animation: aurora 14s ease-in-out infinite alternate }
+@keyframes aurora { to { transform: translateX(6%) scaleY(1.25); opacity: .35 } }
+.moon { top: 60px; right: 17%; width: clamp(130px, 17vw, 240px) }
+.village { left: 0; bottom: 0; width: 100%; height: max(300px, 52vh) }
+.sleigh { top: 15%; left: 0; width: clamp(180px, 25vw, 340px); overflow: visible; animation: fly 38s linear infinite }
+@keyframes fly { 0% { transform: translate(-110%, 90px) rotate(-6deg) } 40% { transform: translate(46vw, 0) rotate(-2deg) } 70%, 100% { transform: translate(112vw, -30px) rotate(4deg) } }
+.lamp { animation: lamp 3s ease-in-out var(--w, 0s) infinite } @keyframes lamp { 50% { opacity: .45 } }
+.nose { animation: lamp 1.6s ease-in-out infinite }
+.smoke circle { animation: smoke 6s ease-in-out infinite; opacity: .5 } .smoke circle:nth-child(2) { animation-delay: -2s } .smoke circle:nth-child(3) { animation-delay: -4s } @keyframes smoke { 50% { transform: translate(8px, -9px); opacity: .2 } }
+.snow { position: absolute; inset: 0 } .snow i { position: absolute; top: -30px; width: var(--s); height: var(--s); animation: fall var(--d) linear var(--w) infinite } .snow .dot { border-radius: 50%; background: #fff } .snow svg { display: block }
+@keyframes fall { to { transform: translate(var(--x), calc(100vh + 60px)) rotate(300deg) } }
+.garland { position: absolute; top: 0; left: 0; right: 0; height: 76px; overflow: hidden; pointer-events: none } .garland svg { display: block }
+
+.crest, .icon { display: inline-block; width: 1.9em; height: 1.9em; vertical-align: -.62em; margin-right: .35em; flex: none } .crest svg, .icon svg { display: block; width: 100%; height: 100%; overflow: visible } .icon { width: 1.3em; height: 1.3em; vertical-align: -.28em }
+.title { font: 800 clamp(1.7rem, 4.6vw, 2.9rem)/1.1 ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif; color: #fff; text-shadow: 0 3px 0 #b3202b, 0 6px 16px #0008 }
+.host .head h1, .player .stage > h1, .hint { text-shadow: 0 2px 6px #000a }
+
+/* Snow lies on whatever has a top */
+.team, .settings, .missed, .join, .list, .player .typed, #join { background-color: var(--panel); border: 1px solid #ffffff30; border-radius: 18px; box-shadow: 0 10px 28px #0005 }
+.settings, .missed, .join, .list, .player .typed { padding: 14px } #join { padding: 28px 18px }
+.team { position: relative; padding-top: 26px } .team.t0 { background: linear-gradient(160deg, #2a71b4f5, #17457af5) } .team.t1 { background: linear-gradient(160deg, #ab3341f5, #6d1b27f5) }
+.team::before, .big .tile::before, .letters .tile::before { content: ''; position: absolute; pointer-events: none; background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 30' preserveAspectRatio='none'><path d='M0 6Q60-3 120 4T240 6V12C226 12 222 27 208 27S194 14 180 14 165 22 150 22 132 11 118 12 100 29 84 29 68 14 52 14 36 21 22 21 8 12 0 12Z' fill='%23bcd6ee' transform='translate(0 1.500)'/><path d='M0 5Q60-4 120 3T240 5V11C226 11 222 25 208 25S194 12 180 12 165 20 150 20 132 9 118 10 100 27 84 27 68 12 52 12 36 19 22 19 8 11 0 11Z' fill='white'/></svg>") 0 0 / 240px 100% }
+.team::before { left: -2px; right: -2px; top: -8px; height: 26px; border-radius: 14px 14px 0 0 }
+.team h2 { font-size: 1.25rem; color: #fff !important } .host .team h2 .crest { width: 3.2em; height: 3.2em; vertical-align: -1.2em } .host[data-phase=round] .team h2 .crest { width: 5.4em; height: 5.4em; float: right; margin: 0 }
+.chip { background: #0c1c3f99 }
+.tile { background: linear-gradient(#fffdf4, var(--tile) 55%, #f3dfae) } .big .tile, .letters .tile { position: relative; box-shadow: 0 7px 14px #0007 }
+.big .tile::before { left: -3%; right: -3%; top: -.12em; height: .36em; background-size: 100% 100% } .letters .tile::before { left: -2px; right: -2px; top: -5px; height: 18px; background-size: 100% 100% }
+.tile:nth-child(even)::before { transform: scaleX(-1) }
+.big { padding-top: .4em } .big .tile:nth-child(3n+1) { rotate: -2.500deg } .big .tile:nth-child(3n) { rotate: 2deg }
+button.main { border: 5px solid transparent; background: linear-gradient(#e2323d, #ae1722) padding-box, repeating-linear-gradient(45deg, #fff 0 9px, #e2323d 9px 18px) border-box; box-shadow: 0 6px 14px #0006; text-shadow: 0 1px 2px #0006 } button.main:active { transform: translateY(2px) } button.main:disabled { opacity: .55 }
+button.quiet { background: #102148cc; color: var(--ink) }
+.winner { display: flex; align-items: center; justify-content: center; gap: 10px; text-shadow: 0 2px 8px #000a } .winner .crest { width: 3.4em; height: 3.4em; margin: 0; animation: hop 1s ease-in-out infinite } @keyframes hop { 50% { transform: translateY(-14px) rotate(5deg) } }
+.host .time { text-shadow: 0 3px 10px #000a } .scores { background: var(--panel); border-radius: 12px; padding: 4px 14px }
+footer { background: var(--panel); border-radius: 12px; padding: 2px 12px; width: fit-content; color: var(--dim) } .links, .host details { text-shadow: 0 1px 4px #000 } .host .join:has(> details) { background: none; border: 0; box-shadow: none; padding: 0 }
+@media (max-width: 700px) { .village { height: 270px } .moon { top: 80px; right: 4% } .player .head { margin-top: 36px } .counts .crest { width: 1.6em; height: 1.6em } }
+@media (prefers-reduced-motion: reduce) { .scene *, .garland *, .winner .crest { animation: none !important } .snow { display: none } .sleigh { transform: translate(46vw, 0) } }
+
+/* Whatever is written over the scene has a ground of its own */
+.host .time { background: var(--panel); border-radius: 16px; padding: 8px 18px } .counts > span, .badge { background: var(--panel); border-radius: 12px; padding: 4px 12px 4px 6px }
+.stage > .hint, .teams > .hint, .links details, .winner { background: var(--panel); border-radius: 12px; padding: 6px 14px; width: fit-content } .host .winner { margin-inline: auto; padding: 10px 26px }
+.tools button:disabled { opacity: 1; color: #ffffff59; background: #1a2f58 }
+.title .icon { width: 1.2em; margin-right: .1em } .player .two .crest { display: block; width: 3em; height: 3em; margin: 0 }
+.moon { right: 38% }
+.big { font-size: min(5.5rem, calc(88vw / var(--n) / 1.12), calc(1130px / var(--n) / 1.1)) }
+@media (max-width: 700px) {
+  body { padding-top: 70px } .moon { right: 32%; top: 58px }
+  /* The letters and Send fit a small phone without scrolling */
+  .garland { height: 56px } .garland svg { transform: scale(.75); transform-origin: 0 0 }
+  body:has(.player[data-phase=round]) nav { display: none } .player[data-phase=round] { gap: 8px } .player[data-phase=round] .head { margin-top: -8px }
+  .player .typed { padding: 6px 14px } .typed .word { min-height: 2.7rem } .verdict { min-height: 86px } .verdict button { min-height: 42px; padding: 4px 14px }
+  .letters { gap: 9px 7px } .letters .tile { min-height: 52px }
+}
+@media (max-width: 700px) { .counts .crest { width: 1.7em; height: 1.7em; vertical-align: -.5em } body:has(.player[data-phase=round]) .moon { display: none } }
+.player .list { display: grid; grid-template-columns: 1fr 1fr; gap: 14px } .words p { font-weight: 700; overflow-wrap: anywhere; color: var(--ink) }
+.sound { color: #fff; padding: 6px 12px } .sound .icon { margin: 0 }
+
+/* The round on the shared screen: the word above, and the teams with their slopes at the sides of the tree */
+.host[data-phase=round] .stage { order: 1 } .host[data-phase=round] .teams { order: 2 } .host[data-phase=round] .actions { order: 3 } .host[data-phase=round] .join { order: 4 }
+.host[data-phase=round] .head { order: 0 } .host[data-phase=round] { gap: 12px }
+.host[data-phase=round] .team { display: flow-root; overflow: visible }
+.host[data-phase=round] .team h2 .crest { width: 4.4em; height: 4.4em } .host[data-phase=round] .count { font-size: 2.1rem; line-height: 1.2 }
+@media (min-width: 1000px) { .host[data-phase=round] { max-width: 1500px; width: 100% } .host[data-phase=round] .teams { gap: clamp(14px, 20vw, 420px) } }
+.host[data-phase=round] .chips { gap: 6px } .host[data-phase=round] .chip { min-height: 34px; padding: 3px 12px; font-size: .9rem }
+.lane { clear: both; margin: 4px -14px -14px } .slope { position: relative; height: 74px } .slope > svg { display: block; width: 100%; height: 100% } .from1 .slope > svg { transform: scaleX(-1) }
+.window { height: max(130px, calc(100vh - 690px)); overflow: hidden; background: linear-gradient(#fff, #dbe9f8); border-radius: 0 0 17px 17px; color: #17305a }
+.window ul { list-style: none; padding: 2px 14px 8px } .window li { position: relative; display: flex; align-items: baseline; gap: 10px; height: 38px; line-height: 38px; border-bottom: 1px solid #b9d3ee } .window li b { font-size: 1.3rem } .window li small { color: #48628c; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap } .window .points { font-weight: 800 }
+.t0 .window li.long b, .t0 .window .points { color: #1657a8 } .t1 .window li.long b, .t1 .window .points { color: #ab1f2c }
+.window li.new { animation: settle .45s ease-out } @keyframes settle { from { height: 0; opacity: 0; background: #ffe680 } 60% { height: 38px; opacity: 0 } }
+.rider { position: absolute; bottom: 4px; left: 60%; z-index: 2; width: max-content; animation: ride .85s cubic-bezier(.4, .1, .5, 1) both } .from1 .rider { left: auto; right: 60%; animation-name: ride-back }
+.load { display: flex; align-items: center; margin-bottom: -9px; padding: 0 14px } .load .crest { width: 44px; height: 44px; margin: 0 4px 0 0 } .load b { background: #ffe680; color: #6b1119; border-radius: 10px; padding: 0 12px; font-size: 1.4rem; line-height: 1.5; box-shadow: 0 3px 8px #0005 } .rider.long .load b { font-size: 1.8rem; background: #ffd23f }
+.runner { display: block; height: 30px } .runner svg { display: block; width: 100%; height: 30px } .from1 .runner { transform: scaleX(-1) }
+@keyframes ride { 0% { transform: translate(-75vw, -190px) rotate(20deg) } 45% { transform: translate(-190px, -58px) rotate(20deg) } 80% { transform: translate(-30px, -4px) rotate(5deg) } 100% { transform: none } }
+@keyframes ride-back { 0% { transform: translate(75vw, -190px) rotate(-20deg) } 45% { transform: translate(190px, -58px) rotate(-20deg) } 80% { transform: translate(30px, -4px) rotate(-5deg) } 100% { transform: none } }
+.spark { position: absolute; left: 60px; top: 0; color: #4b9be0; font-style: normal; animation: spark .9s ease-out both; pointer-events: none } @keyframes spark { from { transform: rotate(var(--a)) translateX(0); opacity: 1 } to { transform: rotate(var(--a)) translateX(var(--r)); opacity: 0 } }
+@media (prefers-reduced-motion: reduce) { .window { overflow-y: auto } .window li.new { animation: none } }
+body { overflow-x: clip }
