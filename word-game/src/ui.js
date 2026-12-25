@@ -1,4 +1,5 @@
 // Small helpers of the screens. Text goes in as text nodes only, never as HTML.
+export const APP = 'maximge-labs.github.io/games/word-game/2' // the number changes with the messages of the game
 export const store = {
   get: key => { try { return JSON.parse(localStorage.getItem('word-game.' + key)) } catch { return null } },
   set: (key, value) => { try { localStorage.setItem('word-game.' + key, JSON.stringify(value)) } catch { /* private mode */ } },

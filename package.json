@@ -1,0 +1,14 @@
+{
+  "name": "games",
+  "private": true,
+  "type": "module",
+  "workspaces": ["connection", "word-game"],
+  "scripts": {
+    "build": "npm run build -w word-game",
+    "test": "npm test -w connection && npm test -w word-game"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.1"
+  }
+}

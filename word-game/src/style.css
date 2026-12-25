@@ -21,6 +21,7 @@ nav button { min-height: 40px; padding: 4px 10px; font-size: .85rem; border: 0; 
 .time { font-size: 2rem; font-weight: 800; font-variant-numeric: tabular-nums } .time.soon { color: var(--bulb1) }
 .scores { font-size: 1.5rem; font-variant-numeric: tabular-nums }
 .missed p { overflow-wrap: anywhere } .got { margin-left: .6em } .winner { font-size: 1.8rem; font-weight: 800; text-align: center }
+#way { position: absolute; z-index: 1; top: 10px; left: 14px; margin: 0; padding: 3px 10px; border-radius: 10px; background: #0b1a33d9; font-size: .8rem; color: #dfe9f7 } #way::before { content: '●'; margin-right: 5px; color: var(--ok) }
 footer { margin-top: 66px; font-size: .75rem; color: var(--dim) } footer p { margin: 8px 0; max-width: 70ch } footer a { color: inherit } summary { cursor: pointer; padding: 8px 0 }
 
 .host { max-width: 1200px; margin: 0 auto; display: grid; gap: 18px }

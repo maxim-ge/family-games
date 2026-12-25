@@ -1,16 +1,15 @@
 // The page on a phone, a tablet, or another PC.
-import {join, diagnose} from './connection.js'
+import {join} from 'connection'
 import {LANGUAGES} from './dictionary.js'
 import {t, lang} from './i18n.js'
 import {crest, icon} from './scene.js'
-import {store, h, paint, clock, tiles, stayAwake} from './ui.js'
+import {APP, store, h, paint, clock, tiles, stayAwake} from './ui.js'
 
-const SILENCE = 13000 // the host sends its view every 5 s
 const GIVE_UP = 60000 // then the page reloads, which joins again
 
 export async function startPlayer(main, status, roomCode) {
   let name = store.get('name') ?? '', net = null, view = null, connected = false
-  let heard = performance.now(), endsAt = 0, lostAt = 0
+  let endsAt = 0, lostAt = 0, delay = null // delay: ms, there and back
   let letters = [], chosen = [], message = null // letters: [{c, i}] in the order shown; chosen: their i
   const pending = new Map() // id -> what was sent and has no verdict yet
 
@@ -23,19 +22,26 @@ export async function startPlayer(main, status, roomCode) {
     store.set('name', name); store.set('joined', roomCode)
     lostAt = performance.now()
     status(t.connecting)
-    try { net = await join({room: roomCode, isHost: false}) } catch (error) {
+    try { net = await join({app: APP, room: roomCode}) } catch (error) {
       return status(error.message === 'same-browser' ? t.sameBrowser : error.message === 'bad-room-code' ? t.badCode : t.failed(error.message), 'bad')
     }
-    net.onMessage(receive)
-    net.onJoin(register)
-    net.onLeave(lose)
+    Object.assign(net.on, {message: receive, join: register, leave: lose, way: () => { showWay(); sendPending(); measure() }})
+    net.start()
     render()
   }
   const register = () => net.send({type: 'register', name}).catch(() => {})
-  const lose = () => { if (connected) { connected = false; lostAt = performance.now(); status(t.lost, 'bad') } }
+  const sendPending = () => { for (const p of pending.values()) net.send(p).catch(() => {}) }
+  const measure = async () => { try { delay = await net.ping() } catch { delay = null } showWay() }
+  // The line at the top: how this device is connected, and how fast
+  const line = document.getElementById('way')
+  function showWay() {
+    const way = connected ? net?.way() : null
+    line.hidden = !way
+    if (way) { line.dataset.way = way; line.textContent = `${t.linked}: ${t.way(t.ways[way], delay)}` }
+  }
+  const lose = () => { if (connected) { connected = false; lostAt = performance.now(); status(t.lost, 'bad'); showWay() } }
 
   function receive(data) {
-    heard = performance.now()
     if (data?.type === 'view') {
       const was = view?.round?.key
       view = data.view
@@ -43,7 +49,7 @@ export async function startPlayer(main, status, roomCode) {
       if (view.round && view.round.key !== was) {
         letters = [...view.round.bigWord].map((c, i) => ({c, i})); chosen = []; message = null; pending.clear()
       }
-      if (!connected) { connected = true; status(''); for (const p of pending.values()) net.send(p).catch(() => {}) }
+      if (!connected) { connected = true; status(''); sendPending(); showWay(); measure() }
     } else if (data?.type === 'verdict') {
       const {verdict} = data
       pending.delete(verdict.id)
@@ -112,6 +118,7 @@ export async function startPlayer(main, status, roomCode) {
         h('button', {'aria-label': t.clear, title: t.clear, disabled: !chosen.length, onclick: () => { chosen = []; render() }}, '✕'), h('button', {class: 'main', id: 'send', onclick: submit}, t.send))])
     paint(parts.list, [lang, playing, playing && round.claims], () => !playing ? null : [team, 1 - team].map(n => h('div', {class: `words t${n}`}, h('h2', {}, crest(n), String(round.counts[n])),
       round.claims.filter(c => c.team === n).reverse().map(c => h('p', {}, c.word, c.status === 'appealed' ? '?' : '', ' ', h('small', {}, c.name))))))
+    showWay()
     paintTime()
   }
   const paintTime = () => {
@@ -124,11 +131,10 @@ export async function startPlayer(main, status, roomCode) {
     paintTime()
     if (!net || document.visibilityState !== 'visible') return
     const now = performance.now()
-    if (connected && now - heard > SILENCE) lose()
-    if (!connected && now - lostAt > 12000) { const {problem, code} = diagnose(); status(`${t.slow[problem]} ${t.code}: ${code}`, 'bad') }
+    if (!connected && now - lostAt > 12000) { const {problem, code} = net.diagnose(); status(`${t.slow[problem]} ${t.code}: ${code}`, 'bad') }
     if (!connected && now - lostAt > GIVE_UP) location.reload()
   }, 250)
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') heard = Math.max(heard, performance.now() - SILENCE + 6000) }) // a phone that woke up has 6 s to hear the host
+  setInterval(() => { if (connected && document.visibilityState === 'visible') measure() }, 15000)
   stayAwake()
   // One who reloads, or comes back to the same room, joins without asking
   if (name && store.get('joined') === roomCode) await enter()

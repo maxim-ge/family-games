@@ -1,6 +1,6 @@
 // The page on the PC: it runs the game, and is the shared screen.
 import qrcode from 'qrcode-generator'
-import {join, newRoomName} from './connection.js'
+import {join, newRoomName} from 'connection'
 import {loadDictionary} from './dictionary.js'
 import {Game} from './game.js'
 import {LEVELS, MOST_BOTS, playBots} from './bots.js'
@@ -8,7 +8,7 @@ import {t, lang} from './i18n.js'
 import {crest, icon} from './scene.js'
 import {Lane} from './lanes.js'
 import {allowSound, muted, play, setMuted} from './sound.js'
-import {store, h, paint, sureButton, clock, tiles, stayAwake} from './ui.js'
+import {APP, store, h, paint, sureButton, clock, tiles, stayAwake} from './ui.js'
 
 // Two tabs would be two hosts of one room, and the phones would find either.
 // Waits until this tab is the only one; the browser frees the lock of a closed tab.
@@ -18,13 +18,13 @@ function theOnlyTab(onWait) {
   return new Promise(ready => navigator.locks.request('word-game-host', () => { clearTimeout(timer); ready(); return new Promise(() => {}) }))
 }
 
-const PATIENCE = 10000 // ms without any relay before it is called a problem
+const PATIENCE = 10000 // ms without any server before it is called a problem
 
 export async function startHost(main, status) {
   const room = store.get('room') ?? newRoomName()
   store.set('room', room)
   await theOnlyTab(() => status(t.twoTabs, 'bad'))
-  const [ru, en, net] = await Promise.all([loadDictionary('ru'), loadDictionary('en'), join({room, isHost: true})])
+  const [ru, en, net] = await Promise.all([loadDictionary('ru'), loadDictionary('en'), join({app: APP, room, isHost: true})])
   const dictionaries = {ru, en}
   const learned = store.get('learned') ?? {ru: [], en: []}
   for (const l of ['ru', 'en']) learned[l].forEach(w => dictionaries[l].add(w))
@@ -38,13 +38,13 @@ export async function startHost(main, status) {
   const routes = new Map() // id -> how it is connected
   let ownWord = '', ownProblem = null
 
-  const sendView = id => net.send({type: 'view', view: game.viewFor(id, Date.now())}, id).catch(() => {})
+  const sendView = id => net.send({type: 'view', view: game.viewFor(id, Date.now())}, id, {latest: true}).catch(() => {})
   const people = () => Object.entries(game.state.players).filter(([, p]) => p.connected && !p.bot).map(([id]) => id)
   const sendAll = () => people().forEach(sendView)
   const changed = () => { store.set('game', {room, state: game.state}); render(); sendAll() }
   const act = fn => () => { fn(); changed() }
 
-  net.onMessage((data, id) => {
+  net.on.message = (data, id) => {
     const now = Date.now()
     if (data?.type === 'register') { game.register(id, data.name); measure(id) }
     else if (!game.state.players[id]) return
@@ -54,11 +54,12 @@ export async function startHost(main, status) {
       if (verdict.refused) return store.set('game', {room, state: game.state})
     } else return
     changed()
-  })
-  net.onLeave(id => { game.disconnect(id); changed() })
+  }
+  net.on.leave = id => { game.disconnect(id); changed() }
+  net.on.way = id => measure(id)
 
   async function measure(id) {
-    try { routes.set(id, {ms: Math.round(await net.ping(id)), how: await net.route(id)}) } catch { routes.delete(id) }
+    try { routes.set(id, {ms: await net.ping(id), way: net.way(id)}) } catch { routes.delete(id) }
     render()
   }
 
@@ -124,17 +125,17 @@ export async function startHost(main, status) {
           ? h('span', {class: 'judge'}, h('button', {onclick: act(() => game.judge(c.word, true))}, t.accept), h('button', {class: 'quiet', onclick: act(() => game.judge(c.word, false))}, t.reject))
           : h('b', {}, c.status === 'accepted' ? t.plus(c.points) : '0')))))
 
-  let relaySeen = Date.now()
-  function checkRelays() {
-    if (net.relays().open) relaySeen = Date.now()
-    status(Date.now() - relaySeen < PATIENCE ? '' : t.noRelays, 'bad')
+  let onlineAt = Date.now()
+  function checkServers() {
+    if (net.online()) onlineAt = Date.now()
+    status(Date.now() - onlineAt < PATIENCE ? '' : t.offline, 'bad')
   }
 
   function render() {
     const view = game.hostView(Date.now()), {phase, round, players, scores} = view
     main.dataset.phase = phase
-    const {open, all} = net.relays()
-    checkRelays()
+    const servers = net.servers()
+    checkServers()
 
     if (phase === 'round') for (const team of [0, 1]) {
       counts[team].textContent = t.words(round.counts[team])
@@ -177,8 +178,8 @@ export async function startHost(main, status) {
         store.set('learned', learned); changed()
       }}, t.count)
       : [h('button', {class: 'main', id: 'start', disabled: !ready, onclick: start}, icon('gift'), t.next), h('button', {onclick: act(() => game.toLobby())}, t.change), sureButton(t.restart, t.restartSure, act(() => game.restart()))])
-    paint(parts.links, [lang, phase, open, all, players, [...routes]], () => phase !== 'lobby' ? null : [h('details', {open: parts.links.querySelector('details')?.open}, h('summary', {}, t.connection), h('p', {}, t.relays(open, all)),
-      h('ul', {}, players.filter(p => p.connected && routes.has(p.id)).map(p => h('li', {}, `${p.name}: ${routes.get(p.id).ms} ms, ${routes.get(p.id).how}`)))),
+    paint(parts.links, [lang, phase, servers, players, [...routes]], () => phase !== 'lobby' ? null : [h('details', {open: parts.links.querySelector('details')?.open}, h('summary', {}, t.connection), h('p', {}, t.servers(servers)),
+      h('ul', {}, players.filter(p => p.connected && routes.has(p.id)).map(p => h('li', {}, `${p.name}: ${t.way(t.ways[routes.get(p.id).way], routes.get(p.id).ms)}`)))),
       sureButton(t.newRoom, t.newRoomSure, () => { store.set('room', newRoomName()); location.reload() })])
     paintProblem()
     paintTime()
@@ -191,11 +192,12 @@ export async function startHost(main, status) {
     time.textContent = clock(left); time.classList.toggle('soon', left < 15000)
   }
 
-  setInterval(() => { if (game.tick(Date.now()) || playBots(game, Date.now())) changed(); else paintTime(); checkRelays() }, 250)
+  setInterval(() => { if (game.tick(Date.now()) || playBots(game, Date.now())) changed(); else paintTime(); checkServers() }, 250)
   setInterval(sendAll, 5000) // also tells the players that the host is there
   setInterval(() => { if (game.state.phase === 'lobby') people().forEach(measure); render() }, 5000)
   stayAwake()
   allowSound()
   render()
+  net.start()
   return render
 }

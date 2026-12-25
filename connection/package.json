@@ -1,0 +1,13 @@
+{
+  "name": "connection",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.js",
+  "scripts": {
+    "test": "node --test test/choose.test.mjs && node --test test/mailbox.test.mjs"
+  },
+  "dependencies": {
+    "@noble/secp256k1": "^3.3.0",
+    "trystero": "^0.27.0"
+  }
+}
