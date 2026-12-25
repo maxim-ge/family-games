@@ -1,12 +1,12 @@
 // The page on a phone, a tablet, or another PC.
-import {join} from './connection.js'
+import {join, diagnose} from './connection.js'
 import {LANGUAGES} from './dictionary.js'
 import {t, lang} from './i18n.js'
 import {crest, icon} from './scene.js'
 import {store, h, paint, clock, tiles, stayAwake} from './ui.js'
 
 const SILENCE = 13000 // the host sends its view every 5 s
-const GIVE_UP = 25000 // then the page reloads, which joins again
+const GIVE_UP = 60000 // then the page reloads, which joins again
 
 export async function startPlayer(main, status, roomCode) {
   let name = store.get('name') ?? '', net = null, view = null, connected = false
@@ -125,7 +125,7 @@ export async function startPlayer(main, status, roomCode) {
     if (!net || document.visibilityState !== 'visible') return
     const now = performance.now()
     if (connected && now - heard > SILENCE) lose()
-    if (!connected && now - lostAt > 12000) status(t.slow, 'bad')
+    if (!connected && now - lostAt > 12000) { const {problem, code} = diagnose(); status(`${t.slow[problem]} ${t.code}: ${code}`, 'bad') }
     if (!connected && now - lostAt > GIVE_UP) location.reload()
   }, 250)
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') heard = Math.max(heard, performance.now() - SILENCE + 6000) }) // a phone that woke up has 6 s to hear the host
