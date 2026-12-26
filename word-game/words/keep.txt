@@ -1,0 +1,7 @@
+# Plurals that are accepted although the sources know them only as the plural of another word.
+# Those with an entry of their own, e.g. "ножницы" or "scissors", are accepted without this file.
+люди дети кроссовки кеды наушники коньки боеприпасы апартаменты мемуары развалины классики салочки прыгалки бирюльки
+часики колики гланды манты нары шпроты катакомбы шашни вожжи жабры заморозки хоры краги веды кулички кастаньеты регалии
+мириады домочадцы литавры корчи замашки харчи полночи
+glasses groceries belongings toiletries valuables premises leftovers bleachers drapes dentures earphones proceedings
+dealings outskirts dominoes darts

@@ -6,6 +6,8 @@ export const LANGUAGES = {
   en: {letters: /^[a-z]+$/, normalize: w => w.trim().toLowerCase()},
 }
 export const MIN_LENGTH = 3
+/** The refusals that a player can send to the review */
+export const APPEALABLE = ['unknown', 'plural']
 
 export const count = word => {
   const letters = new Map()
@@ -18,20 +20,23 @@ export const isDerived = (word, bigLetters) => {
 }
 
 export class Dictionary {
-  /** @param text a word on a line, + after a known one, ! after a big one */
+  /** @param text a word on a line, + after a known one, ! after a big one, - after a plural that is refused */
   constructor(language, text, festive = []) {
     Object.assign(this, LANGUAGES[language])
     this.words = new Map()
+    this.plurals = new Set()
     this.bigWords = []
     this.festive = festive // the big words to play first
     for (const line of text.split('\n')) {
-      const mark = line.at(-1), word = mark === '+' || mark === '!' ? line.slice(0, -1) : line
+      const mark = line.at(-1), word = '+!-'.includes(mark) ? line.slice(0, -1) : line
       if (!word) continue
+      if (mark === '-') { this.plurals.add(word); continue }
       this.words.set(word, word !== line)
       if (mark === '!') this.bigWords.push(word)
     }
   }
   has(word) { return this.words.has(word) }
+  isPlural(word) { return this.plurals.has(word) }
   add(word) { if (!this.words.has(word)) this.words.set(word, false) }
   /** All the possible words of a big word, and those of them that people know */
   possible(bigWord) {

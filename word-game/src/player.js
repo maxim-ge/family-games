@@ -1,6 +1,6 @@
 // The page on a phone, a tablet, or another PC.
 import {join} from 'connection'
-import {LANGUAGES} from './dictionary.js'
+import {APPEALABLE, LANGUAGES} from './dictionary.js'
 import {t, lang} from './i18n.js'
 import {crest, icon} from 'shared/scene.js'
 import {APP, store, h, paint, clock, tiles, stayAwake} from './ui.js'
@@ -109,7 +109,7 @@ export async function startPlayer(main, status, roomCode) {
       h('div', {class: 'word', 'aria-live': 'polite'}, typed() || h('span', {class: 'hint'}, t.tap)),
       h('div', {class: 'verdict', role: 'status'}, message && (message.points ? h('span', {class: 'ok'}, `${message.word} ${t.plus(message.points)}`)
         : message.appealed ? h('span', {class: 'ok'}, `${message.word}: ${t.appealed}`)
-        : [h('span', {class: 'bad'}, `${message.word ?? ''}: ${t.refused[message.refused]}`), message.refused === 'unknown' && h('button', {class: 'quiet', id: 'appeal', onclick: () => {
+        : [h('span', {class: 'bad'}, `${message.word ?? ''}: ${t.refused[message.refused]}`), APPEALABLE.includes(message.refused) && h('button', {class: 'quiet', id: 'appeal', onclick: () => {
           send({type: 'appeal', id: message.id, key: round.key}); message = null; render()
         }}, t.appeal)]))])
     paint(parts.keys, [lang, playing, letters, chosen], () => !playing ? null : [

@@ -6,7 +6,7 @@ import {Game, pointsOf} from '../src/game.js'
 import {FESTIVE} from '../src/festive.js'
 import {playBots} from '../src/bots.js'
 
-const en = () => new Dictionary('en', 'teacher!\ngrandmother!\nheat+\nreach+\ncheat+\ntea+\nrat\nthe+\nat\ndragon+\n')
+const en = () => new Dictionary('en', 'teacher!\ngrandmother!\nheat+\nreach+\ncheat+\ntea+\nrat\nthe+\nat\ndragon+\ntrace-\n')
 const ru = () => new Dictionary('ru', 'виноградник!\nдракон+\nвиноград+\nгод+\n')
 const playing = () => {
   const g = new Game({en: en(), ru: ru()})
@@ -41,6 +41,13 @@ test('a word is refused for its reason', () => {
   assert.equal(why('tache'), 'unknown'); assert.equal(why(''), 'short'); assert.equal(why(null), 'short')
   assert.equal(submit(g, 'stranger', 'heat').refused, 'no-team')
   assert.equal(submit(g, 'a', 'heat', 180000).refused, 'late')
+})
+test('a plural is refused as a plural, and can be sent to the review', () => {
+  const g = playing(), key = g.state.round.key
+  assert.equal(submit(g, 'a', 'trace').refused, 'plural') // marked so in the dictionary above
+  g.submit('a', {id: 'p', key, word: 'trace'}, 1)
+  assert.equal(g.appeal('a', {id: 'p', key}, 2).appealed, true)
+  assert.equal(g.pending(), 1)
 })
 test('a submission sent twice gets the same verdict', () => {
   const g = playing(), s = {id: 'x', key: g.state.round.key, word: 'heat'}
@@ -144,13 +151,16 @@ for (const language of ['ru', 'en']) test(`${language}: a higher level of a bot 
 for (const [language, least] of [['ru', 25], ['en', 40]]) {
   test(`${language}.txt is good for the game`, async () => {
     const d = new Dictionary(language, await readFile(new URL(`../words/${language}.txt`, import.meta.url), 'utf8'))
-    assert.ok(d.words.size > 70000); assert.ok(d.bigWords.length > 500)
+    assert.ok(d.words.size > 50000); assert.ok(d.bigWords.length > 500)
     for (const w of d.words.keys()) assert.ok(d.letters.test(w), w)
     for (const w of FESTIVE[language]) assert.ok(d.letters.test(w) && d.possible(w).known.length >= 20, w)
     const at = performance.now()
     for (const w of d.bigWords.filter((_, i) => i % 40 === 0)) assert.ok(d.possible(w).known.length >= least, w)
     const each = (performance.now() - at) / Math.ceil(d.bigWords.length / 40)
     assert.ok(each < 300, `${each} ms`)
-    for (const w of language === 'ru' ? ['деньги', 'часы', 'люди', 'дети', 'интернет', 'кот'] : ['email', 'blog', 'heat', 'cats', 'went']) assert.ok(d.has(w), w)
+    for (const w of language === 'ru' ? ['деньги', 'часы', 'люди', 'дети', 'интернет', 'кот', 'ножницы', 'вина', 'роза', 'вера'] : ['email', 'blog', 'heat', 'cat', 'scissors', 'news', 'glasses', 'rose', 'bill']) assert.ok(d.has(w), w)
+    // Only singular common nouns
+    for (const w of language === 'ru' ? ['коты', 'столы', 'двери'] : ['cats', 'mice', 'children', 'legs']) assert.ok(!d.has(w) && d.isPlural(w), w)
+    for (const w of language === 'ru' ? ['дина', 'генри', 'москва', 'бежать'] : ['john', 'london', 'went', 'happy', 'and']) assert.ok(!d.has(w) && !d.isPlural(w), w)
   })
 }

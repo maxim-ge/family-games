@@ -1,6 +1,6 @@
 // The rules. It knows nothing of the network or the screens: the host calls it,
 // and shows or sends what viewFor and hostView give.
-import {MIN_LENGTH, count, isDerived} from './dictionary.js'
+import {APPEALABLE, MIN_LENGTH, count, isDerived} from './dictionary.js'
 import {LEVELS, MOST_BOTS} from './bots.js'
 
 export const newGame = () => ({
@@ -126,17 +126,17 @@ export class Game {
     if (!isDerived(word, count(round.bigWord))) return 'letters'
     const claim = round.claims.find(c => c.word === word)
     if (claim) return claim.team === team ? 'ours' : 'taken'
-    return this.dictionary.has(word) ? null : 'unknown'
+    return this.dictionary.has(word) ? null : this.dictionary.isPlural(word) ? 'plural' : 'unknown'
   }
   /** Sends a word that the dictionary does not have to the review */
   appeal(playerId, {id, key}, now) {
     const {round} = this.state
     if (this.state.phase !== 'round' || key !== round.key || now >= round.endsAt) return {id, refused: 'late'}
     const verdict = round.verdicts[playerId]?.[id]
-    if (verdict?.refused !== 'unknown') return verdict ?? {id, refused: 'late'}
+    if (!APPEALABLE.includes(verdict?.refused)) return verdict ?? {id, refused: 'late'}
     const refused = this.#refusal(playerId, verdict.word) // someone may have been faster
-    if (refused === 'unknown') this.#claim(playerId, verdict.word, 'appealed')
-    return round.verdicts[playerId][id] = refused === 'unknown' ? {id, word: verdict.word, appealed: true} : {...verdict, refused}
+    if (APPEALABLE.includes(refused)) this.#claim(playerId, verdict.word, 'appealed')
+    return round.verdicts[playerId][id] = APPEALABLE.includes(refused) ? {id, word: verdict.word, appealed: true} : {...verdict, refused}
   }
   #claim(playerId, word, status) {
     const {team, name} = this.state.players[playerId]

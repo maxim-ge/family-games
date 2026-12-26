@@ -1,0 +1,39 @@
+# Words that the sources take for singular common nouns, but the game refuses.
+
+# Names, whose ordinary meaning is rare
+генри джейн ник джей дон кларк лео алан барри тим мари роджер маргарет фредди гордон микки николь карла диана джонатан
+виктория майя харрис джи вики ванесса лука марсель франклин дюк вероника марс дина гай стелла глен дан анри марина майер
+изабелла паоло ганс мадлен рома долли малик максим миша хасан бобо рудольф аврора константин гамлет дора фидель вика
+катарина афины тоня прометей мани отелло аполлон измаил костя анвар янус рената гулливер тутси петя юра кондратий тит
+нинель александрия муртаза дорофеевна рафик калерия рамазан филя андрон аська прокоп мираб лада пелагия сальвадор люба
+артем аннушка хамлет митрофан катюша розалия хамит сидор аристарх морозко емельян татьянка гуля гала магдалина аленка
+мишенька казимир галатея капитоновна максимовна иванушка лаврентьевна гордей поликарпович лукич карпович дульцинея сема
+ерофей хафиз влас елина демьян мартын герасим сима терентьевич емеля гиви фомич дуся абдулхай мирон аман амантай ван кан
+спенсер америка майами кэт китай клайд берлин бостон чен орлеан корея девон сена вега флорида африка оксфорд юпитер
+мадрид амстердам египет детройт гомера диснейленд филадельфия неаполь сомали анджелес сибирь плутон гдр аляска алжир
+сатурн кембридж ирландия будапешт сингапур пина аргентина бристоль брюссель буэнос мальборо манчестер меркурий лори кинг
+аарон холмс кент линкольн хант томпсон бах трамп франко ларсен бек бреннер арк бергер аладдин путина хань колумб
+john johnny charlie charley ben benny benjamin henry tom tommy bob bobby billy brad barney chad colleen colin dirk ted
+fanny graham hank hogan intel jake jane japan jean jenny jerry jill jimmy joe jordan josh laura lewis louie louis louvre
+mac mae maria matt maxwell may meg mickey molly morocco morris nelson noel paul peter phoebe randy rick scrooge sheila
+stella superman terry timothy tony tucker veronica victoria waldo warner willy alan alec alexander brazil charlotte donna
+oscar fritz erica marc jacob texas chi hector garner
+
+# Plurals, or adjectives, that the sources take for words of their own
+двери службы способности остальные молодые окружающие знания заботы записки схватки антибиотики основы массы классы
+запросы ценности нежности голубки осколки буфера лета злаки грязи
+tears costs heavens waters bacteria whales phenomena damages findings sanders buts oxen strata stratums stadia seraphim
+necropoli reis semis vibes airs baas beads bends blinks boots braces buttons
+chips cocci colors colours comforts conditions confines corpora credentials crumbs details digs doubles duds carbs errata
+fairings falls fatigues funds funnies insides irons legs letters loads marbles metrics microfloppies minifloppies numbers
+paratroops parts pas pecs phyla roots salespeople scours scrubs shades sights singles slops snips stocks sunspots tails
+taps toots torques weeds wiggles woods yaws reps bros demos sweats sympathies wits hunks
+
+# Not nouns
+прости мини але двести сми нии минобороны quite
+and have are with but there here about now how yeah who why when okay would where then tell over sorry off into maybe
+after away new came ain without huh once between bye perhaps somewhere forever anywhere within yep indeed beyond nowhere
+soft gosh sooner gee considering yup toward underneath beside unlike meanwhile oops aha whew yea howdy altogether hence
+whereas non hah hooray alas psst yuck hurrah hurray bah golly supposing hereafter ahoy afterward onward yippee whence yuk
+amid anti gangway nix fie phooey anon prithee oho hooey someway avast hereabout thereabout posthaste earthward landward
+homeward thenceforward pshaw backward upward downward inward toward get out goddamn goddam know easy gotcha if goodby noway
