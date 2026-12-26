@@ -1,9 +1,13 @@
 // The words of one language. The lists are inside the page, compressed.
 import {FESTIVE} from './festive.js'
 
+// Lower case, without accents, so ё is е, and é is e; but й and ñ are letters of their own. As norm of words/build.py does
+const normalize = w => [...w.trim().toLowerCase().normalize('NFC')].map(c => 'йñ'.includes(c) ? c : c.normalize('NFD')[0]).join('')
 export const LANGUAGES = {
-  ru: {letters: /^[а-я]+$/, normalize: w => w.trim().toLowerCase().replaceAll('ё', 'е')},
-  en: {letters: /^[a-z]+$/, normalize: w => w.trim().toLowerCase()},
+  ru: {name: 'Русский', letters: /^[а-я]+$/, normalize},
+  en: {name: 'English', letters: /^[a-z]+$/, normalize},
+  es: {name: 'Español', letters: /^[a-zñ]+$/, normalize},
+  nl: {name: 'Nederlands', letters: /^[a-z]+$/, normalize},
 }
 export const MIN_LENGTH = 3
 /** The refusals that a player can send to the review */

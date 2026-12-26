@@ -1,0 +1,3 @@
+# Plurals that are accepted although Wiktionary knows them only as the plural of another word.
+# Those with an entry of their own, e.g. "hersenen", are accepted without this file.
+ouders kosten

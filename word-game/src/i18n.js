@@ -1,5 +1,5 @@
 // The language of the buttons and messages, chosen on each device.
-const TEXT = {
+export const TEXT = {
   en: {
     title: 'Christmas words', teams: ['Snowmen', 'Reindeer'], starting: 'Lighting the tree…',
     scan: 'Scan to join', copy: 'Copy the link', copied: 'Copied', players: n => `Players: ${n}`, nobody: 'Nobody yet',
@@ -42,12 +42,54 @@ const TEXT = {
     sameBrowser: 'В этом браузере идёт сама игра. Откройте ссылку на телефоне или в приватном окне.', badCode: 'Ссылка неполная. Сканируйте QR-код ещё раз.',
     old: 'В этом браузере игра не работает: нужны HTTPS и современный браузер.', failed: m => `Не удалось запустить: ${m}`, credits: 'Словари и лицензии',
   },
+  es: {
+    title: 'Palabras de Navidad', teams: ['Muñecos de nieve', 'Renos'], starting: 'Encendiendo el árbol…',
+    scan: 'Escanea para entrar', copy: 'Copiar el enlace', copied: 'Copiado', players: n => `Jugadores: ${n}`, nobody: 'Todavía nadie',
+    moveHint: 'Toca a un jugador para pasarlo al otro equipo', shuffle: 'Mezclar los equipos', waiting: 'Esperan equipo, toca para añadir:',
+    wordsLang: 'Idioma de las palabras', minutes: 'Minutos', own: 'Mi propia palabra grande', ownHint: 'Vacío: una sorpresa navideña, oculta hasta el inicio',
+    ownProblem: {letters: 'Solo letras del idioma elegido', length: 'De 5 a 20 letras', few: 'Con ella se forman pocas palabras. Pulsa «Empezar» otra vez para jugarla de todos modos'},
+    start: 'Empezar', next: 'Siguiente ronda', change: 'Cambiar los equipos', restart: 'Nueva partida', restartSure: '¿Borrar el marcador?', newRoom: 'Nueva sala', newRoomSure: 'Todos tendrán que escanear de nuevo. ¿Seguro?',
+    round: n => `Ronda ${n}`, skip: 'Otra palabra', skipSure: '¿Cambiar esta palabra?', end: 'Terminar la ronda', endSure: '¿Terminar ahora?', late: 'Entrar en el juego',
+    words: n => `${n} ${n === 1 ? 'palabra' : 'palabras'}`, review: 'Revisión', reviewHint: 'Toca una palabra para rechazarla o aceptarla de nuevo',
+    pending: n => `No están en el diccionario, por decidir: ${n}`, accept: 'Aceptar', reject: 'Rechazar', count: 'Contar los puntos',
+    results: 'Resultados', win: t => `¡${t} ganan la ronda!`, draw: '¡Empate! ¡Feliz Navidad a todos!', total: 'Total', missed: 'Quedaron bajo el árbol: nadie las encontró', possible: n => `El diccionario tiene ${n} ${n === 1 ? 'palabra' : 'palabras'} para ella`,
+    servers: s => `Servidores públicos: MQTT ${s.mqtt.open} de ${s.mqtt.all}, Nostr ${s.nostr.open} de ${s.nostr.all}`, ways: {direct: 'directa', mqtt: 'por MQTT', nostr: 'por Nostr'}, linked: 'Conexión', way: (way, ms) => `${way}${ms === null ? '' : `, ${(ms / 1000).toFixed(2).replace('.', ',')} s`}`, twoTabs: 'El juego ya está abierto en otra pestaña. Ciérrala para jugar aquí.', offline: 'Sin conexión a internet: no pueden entrar jugadores nuevos', connection: 'Conexión', left: 'ausente',
+    addBot: 'Añadir un bot', levels: {low: 'flojo', medium: 'medio', high: 'fuerte'}, remove: n => `Quitar a ${n}`, bots: ['Turrón', 'Copito', 'Cascabel', 'Mazapán', 'Polvorón', 'Canela', 'Estrellita', 'Manopla', 'Bombón', 'Carámbano'],
+    name: 'Tu nombre', join: 'Entrar', connecting: 'Conectando…', slow: {servers: 'Los servicios de conexión no responden. Comprueba internet en este dispositivo y apaga la VPN.', host: 'No se encuentra el ordenador. ¿Está el juego abierto y visible en él? Escanea el código QR otra vez.', answer: 'Se ha encontrado el ordenador, pero no responde. Recarga la página en el ordenador y escanea el código QR otra vez.'}, code: 'Código',
+    lost: 'Se perdió el ordenador. Reconectando…', youIn: t => `Tu equipo: ${t}`, noTeam: 'Espera: el anfitrión elegirá tu equipo', wait: '¡Feliz Navidad! Espera el inicio en el ordenador', rename: 'Cambiar el nombre',
+    send: 'Enviar', clear: 'Borrar todo', back: 'Borrar una letra', mix: 'Mezclar las letras', tap: 'Toca las letras', sound: 'Sonido',
+    refused: {late: 'Demasiado tarde', short: 'Al menos 3 letras', same: 'Esa es la palabra grande', letters: 'No sale de estas letras', ours: 'Ya la tiene tu equipo', taken: 'Ya la tiene el otro equipo', unknown: 'No está en el diccionario', plural: 'Es un plural', 'no-team': 'Todavía no tienes equipo'},
+    appeal: '¡Esa palabra existe!', appealed: 'Enviada a revisión', reviewing: '¡Se acabó el tiempo! Mira el ordenador', plus: n => `+${n}`,
+    sameBrowser: 'Este navegador es el que lleva el juego. Abre el enlace en un teléfono o en una ventana privada.', badCode: 'El enlace está incompleto. Escanea el código QR otra vez.',
+    old: 'El juego no funciona en este navegador: necesita HTTPS y un navegador actual.', failed: m => `No se pudo iniciar: ${m}`, credits: 'Diccionarios y licencias',
+  },
+  nl: {
+    title: 'Kerstwoorden', teams: ['Sneeuwpoppen', 'Rendieren'], starting: 'De kerstboom gaat aan…',
+    scan: 'Scan om mee te doen', copy: 'Link kopiëren', copied: 'Gekopieerd', players: n => `Spelers: ${n}`, nobody: 'Nog niemand',
+    moveHint: 'Tik op een speler om die naar het andere team te verplaatsen', shuffle: 'Teams mengen', waiting: 'Wachten op een team, tik om toe te voegen:',
+    wordsLang: 'Taal van de woorden', minutes: 'Minuten', own: 'Mijn eigen grote woord', ownHint: 'Leeg: een kerstverrassing, verborgen tot de start',
+    ownProblem: {letters: 'Alleen letters van de gekozen taal', length: 'Van 5 tot 20 letters', few: 'Hier zijn weinig woorden van te maken. Druk nog eens op Start om het toch te spelen'},
+    start: 'Start', next: 'Volgende ronde', change: 'Teams wijzigen', restart: 'Nieuw spel', restartSure: 'De score wissen?', newRoom: 'Nieuwe kamer', newRoomSure: 'Iedereen moet dan opnieuw scannen. Zeker weten?',
+    round: n => `Ronde ${n}`, skip: 'Ander woord', skipSure: 'Dit woord vervangen?', end: 'Ronde beëindigen', endSure: 'Nu beëindigen?', late: 'Meedoen',
+    words: n => `${n} ${n === 1 ? 'woord' : 'woorden'}`, review: 'Controle', reviewHint: 'Tik op een woord om het af te keuren of weer goed te keuren',
+    pending: n => `Niet in het woordenboek, beslis zelf: ${n}`, accept: 'Goedkeuren', reject: 'Afkeuren', count: 'Punten tellen',
+    results: 'Uitslag', win: t => `${t} winnen de ronde!`, draw: 'Gelijkspel! Vrolijk kerstfeest allemaal!', total: 'Totaal', missed: 'Onder de boom blijven liggen: niemand vond deze', possible: n => `Het woordenboek heeft er ${n} ${n === 1 ? 'woord' : 'woorden'} voor`,
+    servers: s => `Openbare servers: MQTT ${s.mqtt.open} van ${s.mqtt.all}, Nostr ${s.nostr.open} van ${s.nostr.all}`, ways: {direct: 'direct', mqtt: 'via MQTT', nostr: 'via Nostr'}, linked: 'Verbinding', way: (way, ms) => `${way}${ms === null ? '' : `, ${(ms / 1000).toFixed(2).replace('.', ',')} s`}`, twoTabs: 'Het spel is al open in een ander tabblad. Sluit dat om hier te spelen.', offline: 'Geen internetverbinding: nieuwe spelers kunnen niet meedoen', connection: 'Verbinding', left: 'weg',
+    addBot: 'Bot toevoegen', levels: {low: 'zwak', medium: 'gemiddeld', high: 'sterk'}, remove: n => `${n} verwijderen`, bots: ['Pepernoot', 'Sneeuwbal', 'Belletje', 'Speculaasje', 'Koekje', 'Kaneel', 'Sterretje', 'Wantje', 'Oliebol', 'IJspegel'],
+    name: 'Je naam', join: 'Meedoen', connecting: 'Verbinden…', slow: {servers: 'De verbindingsdiensten antwoorden niet. Controleer het internet op dit apparaat en zet de VPN uit.', host: 'De computer is niet gevonden. Is het spel daar open en zichtbaar? Scan de QR-code opnieuw.', answer: 'De computer is gevonden, maar antwoordt niet. Herlaad de pagina op de computer en scan de QR-code opnieuw.'}, code: 'Code',
+    lost: 'Verbinding met de computer kwijt. Opnieuw verbinden…', youIn: t => `Je team: ${t}`, noTeam: 'Wacht: de spelleider kiest je team', wait: 'Vrolijk kerstfeest! Wacht op de start op de computer', rename: 'Naam wijzigen',
+    send: 'Versturen', clear: 'Wissen', back: 'Letter wissen', mix: 'Letters mengen', tap: 'Tik op de letters', sound: 'Geluid',
+    refused: {late: 'Te laat', short: 'Minstens 3 letters', same: 'Dat is het grote woord', letters: 'Niet van deze letters', ours: 'Je team heeft het al', taken: 'Het andere team heeft het al', unknown: 'Niet in het woordenboek', plural: 'Dat is een meervoud', 'no-team': 'Je hebt nog geen team'},
+    appeal: 'Dit woord bestaat!', appealed: 'Naar de controle gestuurd', reviewing: 'De tijd is om! Kijk op de computer', plus: n => `+${n}`,
+    sameBrowser: 'In deze browser draait het spel zelf. Open de link op een telefoon of in een privévenster.', badCode: 'De link is niet volledig. Scan de QR-code opnieuw.',
+    old: 'Het spel werkt niet in deze browser: het heeft HTTPS en een recente browser nodig.', failed: m => `Starten mislukt: ${m}`, credits: 'Woordenboeken en licenties',
+  },
 }
 function plural(n, one, few, many) {
   const a = n % 10, b = n % 100
   return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many
 }
 import {store} from './ui.js'
-export let lang = store.get('lang') ?? (navigator.language.startsWith('ru') ? 'ru' : 'en')
+export let lang = store.get('lang') ?? (TEXT[navigator.language.slice(0, 2)] ? navigator.language.slice(0, 2) : 'en')
 export let t = TEXT[lang] ?? TEXT.en
 export const setLang = next => { lang = next; t = TEXT[next]; store.set('lang', next); document.documentElement.lang = next; document.title = t.title }

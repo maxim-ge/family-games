@@ -1,6 +1,6 @@
 # Christmas words
 
-A game for a family in two teams: everyone gets the same big word, and makes derived words from its letters; the first to enter a word wins it for their team. In Russian or in English.
+A game for a family in two teams: everyone gets the same big word, and makes derived words from its letters; the first to enter a word wins it for their team. In Russian, English, Spanish, or Dutch.
 
 The page opened on a PC runs the game and is the shared screen; the phones and the tablets join by its QR code. There is no server of the game: the devices are connected by the [connection](../connection/README.md) library, and each player's screen shows how, at the top.
 

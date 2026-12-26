@@ -1,7 +1,7 @@
 // The page on the PC: it runs the game, and is the shared screen.
 import qrcode from 'qrcode-generator'
 import {join, newRoomName} from 'connection'
-import {loadDictionary} from './dictionary.js'
+import {LANGUAGES, loadDictionary} from './dictionary.js'
 import {Game} from './game.js'
 import {LEVELS, MOST_BOTS, playBots} from './bots.js'
 import {t, lang} from './i18n.js'
@@ -16,10 +16,11 @@ export async function startHost(main, status) {
   const room = store.get('room') ?? newRoomName()
   store.set('room', room)
   await theOnlyTab('word-game-host', () => status(t.twoTabs, 'bad'))
-  const [ru, en, net] = await Promise.all([loadDictionary('ru'), loadDictionary('en'), join({app: APP, room, isHost: true})])
-  const dictionaries = {ru, en}
-  const learned = store.get('learned') ?? {ru: [], en: []}
-  for (const l of ['ru', 'en']) learned[l].forEach(w => dictionaries[l].add(w))
+  const all = Object.keys(LANGUAGES)
+  const [net, ...loaded] = await Promise.all([join({app: APP, room, isHost: true}), ...all.map(loadDictionary)])
+  const dictionaries = Object.fromEntries(all.map((l, i) => [l, loaded[i]]))
+  const learned = {...Object.fromEntries(all.map(l => [l, []])), ...store.get('learned')}
+  for (const l of all) learned[l].forEach(w => dictionaries[l].add(w))
   const saved = store.get('game')
   const game = new Game(dictionaries, saved?.room === room ? saved.state : undefined)
   for (const p of Object.values(game.state.players)) p.connected = !!p.bot // the others, once they come back
@@ -97,7 +98,7 @@ export async function startHost(main, status) {
     const select = (label, id, value, options, set) => h('label', {}, label, h('select', {id, onchange: e => { set(e.target.value); ownProblem = null; changed() }},
       options.map(([v, text]) => h('option', {value: v, selected: String(v) === String(value)}, text))))
     return h('div', {class: 'settings'},
-      view.phase === 'lobby' && select(t.wordsLang, 'words-language', view.language, [['ru', 'Русский'], ['en', 'English']], v => game.setLanguage(v)),
+      view.phase === 'lobby' && select(t.wordsLang, 'words-language', view.language, Object.entries(LANGUAGES).map(([l, {name}]) => [l, name]), v => game.setLanguage(v)),
       select(t.minutes, 'minutes', view.minutes, [1, 2, 3, 4, 5, 7, 10].map(n => [n, n]), v => game.setMinutes(Number(v))),
       h('label', {}, t.own, h('input', {id: 'own', value: ownWord, placeholder: t.ownHint, maxlength: 20, autocomplete: 'off', oninput: e => {
         ownWord = e.target.value

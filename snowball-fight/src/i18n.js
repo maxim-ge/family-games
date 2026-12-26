@@ -38,6 +38,8 @@ const TEXT = {
   },
 }
 import {store} from './ui.js'
-export let lang = store.get('lang') ?? (navigator.language.startsWith('ru') ? 'ru' : 'en')
-export let t = TEXT[lang] ?? TEXT.en
-export const setLang = next => { lang = next; t = TEXT[next]; store.set('lang', next); document.documentElement.lang = next; document.title = t.title }
+// The games share the language, and another one may have more of them: here it is English then, and the choice is kept for the others
+const chosen = store.get('lang') ?? navigator.language.slice(0, 2)
+export let lang = TEXT[chosen] ? chosen : 'en'
+export let t = TEXT[lang]
+export const setLang = (next, remember = true) => { lang = next; t = TEXT[next]; if (remember) store.set('lang', next); document.documentElement.lang = next; document.title = t.title }

@@ -12,7 +12,7 @@ const show = () => {
   render()
 }
 for (const b of document.querySelectorAll('[data-lang]')) b.onclick = () => { setLang(b.dataset.lang); show() }
-setLang(lang); show(); decorate()
+setLang(lang, false); show(); decorate()
 addEventListener('hashchange', () => location.reload())
 
 const code = new URLSearchParams(location.hash.slice(1)).get('join')

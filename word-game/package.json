@@ -5,7 +5,7 @@
   "scripts": {
     "build": "node build.mjs",
     "serve": "node ../shared/serve.mjs",
-    "test": "node build.mjs && node --test test/game.test.mjs && node test/game.e2e.mjs && node test/reconnect.e2e.mjs && node test/bots.e2e.mjs && node test/ways.e2e.mjs && node test/start.e2e.mjs"
+    "test": "node build.mjs && node --test test/game.test.mjs && node test/game.e2e.mjs && node test/reconnect.e2e.mjs && node test/bots.e2e.mjs && node test/ways.e2e.mjs && node test/start.e2e.mjs && node test/languages.e2e.mjs"
   },
   "dependencies": {
     "connection": "*",

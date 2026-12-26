@@ -3,7 +3,7 @@
 [hidden] { display: none !important }
 body { font: 18px/1.4 system-ui, sans-serif; background: #14254f; min-height: 100vh; color: var(--ink); padding: 78px max(16px, env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)) }
 h1 { font-size: 1.5rem; line-height: 1.2 } h2 { font-size: 1.1rem }
-section:empty { display: none }
+section:empty { display: none !important }
 button, input, select { font: inherit; color: inherit; min-height: 48px; padding: 8px 18px; border-radius: 12px; border: 1px solid var(--line); background: var(--card) }
 button { cursor: pointer; touch-action: manipulation } button:disabled { opacity: .45; cursor: default }
 button.main { background: var(--main); color: var(--main-ink); border-color: var(--main); font-weight: 700 }
@@ -11,7 +11,7 @@ button.quiet { background: none; color: var(--dim) }
 :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px }
 nav { position: absolute; z-index: 1; top: 66px; right: 12px; display: flex; gap: 2px }
 nav button { min-height: 40px; padding: 4px 10px; font-size: .85rem; border: 0; background: none; color: var(--dim) } nav button[aria-pressed=true] { color: var(--ink); font-weight: 700; text-decoration: underline; text-underline-offset: 4px }
-#status { padding: 8px 12px; margin: 0 110px 8px 0; font-weight: 600 } .bad, #status.bad { color: var(--bad) } .ok { color: var(--ok); font-weight: 700 }
+#status { padding: 8px 12px; margin: 0 210px 8px 0; font-weight: 600 } .bad, #status.bad { color: var(--bad) } .ok { color: var(--ok); font-weight: 700 }
 .hint, small { color: var(--dim) } .away { opacity: .5 }
 .t0 { color: var(--blue) } .t1 { color: var(--orange) }
 .team { color: var(--ink); padding: 14px; border-radius: 16px; min-width: 0 } .team.t0 { background: var(--blue-bg) } .team.t1 { background: var(--orange-bg) } .team.t0 h2 { color: var(--blue) } .team.t1 h2 { color: var(--orange) }
@@ -25,7 +25,7 @@ nav button { min-height: 40px; padding: 4px 10px; font-size: .85rem; border: 0; 
 footer { margin-top: 66px; font-size: .75rem; color: var(--dim) } footer p { margin: 8px 0; max-width: 70ch } footer a { color: inherit } summary { cursor: pointer; padding: 8px 0 }
 
 .host { max-width: 1200px; margin: 0 auto; display: grid; gap: 18px }
-.host .head { display: flex; align-items: center; gap: 28px; padding-right: 120px; min-height: 48px } .host .head h1 { flex: 1 }
+.host .head { display: flex; align-items: center; gap: 28px; padding-right: 215px; min-height: 48px } .host .head h1 { flex: 1 }
 .host .teams { display: grid; grid-template-columns: 1fr 1fr; gap: 14px } .host .teams .waiting, .host .teams > .hint { grid-column: 1 / -1 }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px } .chip { font-weight: 600 } .chip:disabled { opacity: 1 } .chip.away { opacity: .5 } .x { padding: 0 12px; min-width: 40px; border: 0 }
 .host .time { font-size: 3.4rem; line-height: 1 }
@@ -132,3 +132,9 @@ footer { background: var(--panel); border-radius: 12px; padding: 2px 12px; width
 .spark { position: absolute; left: 60px; top: 0; color: #4b9be0; font-style: normal; animation: spark .9s ease-out both; pointer-events: none } @keyframes spark { from { transform: rotate(var(--a)) translateX(0); opacity: 1 } to { transform: rotate(var(--a)) translateX(var(--r)); opacity: 0 } }
 @media (prefers-reduced-motion: reduce) { .window { overflow-y: auto } .window li.new { animation: none } }
 body { overflow-x: clip }
+
+/* The letters are above the snow of their tiles, as it hid the marks of Ñ and Й */
+.big .tile, .letters .tile { isolation: isolate } .big .tile::before, .letters .tile::before { z-index: -1 }
+/* Four languages reach the moon */
+nav { background: #0b1a33a6; border-radius: 12px }
+@media (max-width: 700px) { .counts { font-size: .82rem; gap: 6px } .counts > span { white-space: nowrap } }

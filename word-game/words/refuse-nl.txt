@@ -1,0 +1,24 @@
+# Words that Wiktionary takes for singular common nouns, but the game refuses.
+
+# Names, and words known mostly as names
+jack peter bob kim eva steven janet rob violet romeo lori donnie sherry kristal iris khan cape daniel jan piet max
+marie anna frank tom dries reebok palmolie rosa gil van
+
+# Plurals that Wiktionary takes for words of their own too
+jongens heren drugs ballen harten schepen vuren levens ramen hakken lompen trees kruiden lekkers belastingen centen
+duivels winters zomers kits bons horens ritten trips snollen fikken koeken rokken hemels schoppen bubbels chips
+dammen aambeien getijden bouwers tropen quota kinderjaren vrouwenkleren posterijen lieden brandstofcellen morgens
+coordinaten druiven kinderen wapens tegels
+
+# Not nouns, or nouns that hardly anyone means
+een niet van hij met voor dan weet wel doen echt doe door veel twee zit kijk zij geef want zelf hoor heen hen horen
+spelen gebeuren gelijk buiten krijg blij pas zet vier praat eerder lekker zes zult begin rond overal enkel normaal
+slechte acht negen trots zwarte moe extra dode diep vieren omdraaien drieen tweeen zessen zevenen negenen kraken varen
+wilde goed waar bij ons meer laat weg weer net dood morgen gek laten daar hier wat wie hoe toch maar nog ook als toen
+elf dicht geval stel stelt zal wens ziens leg lief zwart gevangen ouwe schoon gat stond gegeven lopen best mis bel hoef
+vieren vermist vermiste duur ruim saai bleek wit blauw groen rood grijs bruin geel blind voldoende ruim eng harder
+tel hang voort vers leest vaste schone zieke rijke stille luid achter nul oudere lager streng briljant illegaal
+positief negatief wijs trok naakt min honderd duizend zwak dom vet nauw droge losse blote zoete gelijke gewonde
+vierde derde tiende vijf drie zeven tien twaalf dertig are look like air here order long back pro non der den tot
+gekke gehad gewacht gevlucht bekende betere gemeend kwaad kwijt open minst minder zeer gauw
+stiekem vaak buit straks thuis nachts ochtends middags avonds werelds engels

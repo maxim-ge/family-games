@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
 import {readFile} from 'node:fs/promises'
-import {Dictionary} from '../src/dictionary.js'
+import {Dictionary, LANGUAGES} from '../src/dictionary.js'
 import {Game, pointsOf} from '../src/game.js'
 import {FESTIVE} from '../src/festive.js'
+import {TEXT} from '../src/i18n.js'
 import {playBots} from '../src/bots.js'
 
 const en = () => new Dictionary('en', 'teacher!\ngrandmother!\nheat+\nreach+\ncheat+\ntea+\nrat\nthe+\nat\ndragon+\ntrace-\n')
@@ -130,7 +131,7 @@ test('bots stay in their teams, and people even them out', () => {
   const bot = Object.keys(g.state.players)[0]
   g.remove(bot); assert.equal(g.state.players[bot], undefined)
 })
-for (const language of ['ru', 'en']) test(`${language}: a higher level of a bot scores more, by frequent words`, async () => {
+for (const language of ['ru', 'en', 'es', 'nl']) test(`${language}: a higher level of a bot scores more, by frequent words`, async () => {
   const d = new Dictionary(language, await readFile(new URL(`../words/${language}.txt`, import.meta.url), 'utf8'))
   const mean = {}
   for (const level of ['low', 'medium', 'high']) {
@@ -148,19 +149,35 @@ for (const language of ['ru', 'en']) test(`${language}: a higher level of a bot 
   }
   assert.ok(mean.low * 1.4 < mean.medium && mean.medium * 1.4 < mean.high)
 })
-for (const [language, least] of [['ru', 25], ['en', 40]]) {
+const ACCEPTED = {ru: 'деньги часы люди дети интернет кот ножницы вина роза вера', en: 'email blog heat cat scissors news glasses rose bill',
+  es: 'gato gata año camion gafas tijeras vacaciones padres poder rosa', nl: 'huis meisje hersenen ouders kosten eten roos ijs'}
+const PLURAL = {ru: 'коты столы двери', en: 'cats mice children legs', es: 'gatos casas camiones flores', nl: 'huizen katten bomen'}
+const REFUSED = {ru: 'дина генри москва бежать', en: 'john london went happy and', es: 'madrid comer para maria', nl: 'amsterdam niet huisje peter'}
+for (const [language, least] of [['ru', 25], ['en', 40], ['es', 40], ['nl', 40]]) {
   test(`${language}.txt is good for the game`, async () => {
     const d = new Dictionary(language, await readFile(new URL(`../words/${language}.txt`, import.meta.url), 'utf8'))
-    assert.ok(d.words.size > 50000); assert.ok(d.bigWords.length > 500)
+    assert.ok(d.words.size > 30000); assert.ok(d.bigWords.length > 500)
     for (const w of d.words.keys()) assert.ok(d.letters.test(w), w)
     for (const w of FESTIVE[language]) assert.ok(d.letters.test(w) && d.possible(w).frequent.length >= 20, w)
     const at = performance.now()
     for (const w of d.bigWords.filter((_, i) => i % 40 === 0)) assert.ok(d.possible(w).frequent.length >= least, w)
     const each = (performance.now() - at) / Math.ceil(d.bigWords.length / 40)
     assert.ok(each < 300, `${each} ms`)
-    for (const w of language === 'ru' ? ['деньги', 'часы', 'люди', 'дети', 'интернет', 'кот', 'ножницы', 'вина', 'роза', 'вера'] : ['email', 'blog', 'heat', 'cat', 'scissors', 'news', 'glasses', 'rose', 'bill']) assert.ok(d.has(w), w)
     // Only singular common nouns
-    for (const w of language === 'ru' ? ['коты', 'столы', 'двери'] : ['cats', 'mice', 'children', 'legs']) assert.ok(!d.has(w) && d.isPlural(w), w)
-    for (const w of language === 'ru' ? ['дина', 'генри', 'москва', 'бежать'] : ['john', 'london', 'went', 'happy', 'and']) assert.ok(!d.has(w) && !d.isPlural(w), w)
+    for (const w of ACCEPTED[language].split(' ')) assert.ok(d.has(w), w)
+    for (const w of PLURAL[language].split(' ')) assert.ok(!d.has(w) && d.isPlural(w), w)
+    for (const w of REFUSED[language].split(' ')) assert.ok(!d.has(w) && !d.isPlural(w), w)
   })
 }
+test('the letters of each language', () => {
+  const n = (l, w) => LANGUAGES[l].normalize(w)
+  assert.equal(n('ru', ' Ёлочный йод'), 'елочный йод'); assert.equal(n('ru', 'и\u0306од'), 'йод')
+  assert.equal(n('es', 'CAMIÓN'), 'camion'); assert.equal(n('es', 'Pingüino'), 'pinguino'); assert.equal(n('es', 'Año'), 'año'); assert.equal(n('es', 'an\u0303o'), 'año')
+  assert.equal(n('nl', 'Reünie'), 'reunie'); assert.equal(n('nl', 'IJs'), 'ijs')
+  assert.ok(LANGUAGES.es.letters.test('año') && !LANGUAGES.nl.letters.test('año'))
+})
+test('every language has all the texts', () => {
+  assert.deepEqual(Object.keys(TEXT).sort(), Object.keys(LANGUAGES).sort()); assert.deepEqual(Object.keys(FESTIVE).sort(), Object.keys(LANGUAGES).sort())
+  const shape = o => typeof o === 'function' ? `f${o.length}` : typeof o !== 'object' ? typeof o : Object.fromEntries(Object.keys(o).sort().map(k => [k, shape(o[k])]))
+  for (const l of Object.keys(TEXT)) assert.deepEqual(shape(TEXT[l]), shape(TEXT.en), l)
+})

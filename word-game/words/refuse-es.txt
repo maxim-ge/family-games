@@ -1,0 +1,31 @@
+# Words that Wiktionary takes for singular common nouns, but the game refuses.
+
+# Names, and words known mostly as names
+bob tony maria charles leo frances lisa gloria pete luis elena diana cesar jorge julia vera carmen claudia marta lola toni
+arturo carolina catalina margarita barbara chad gil jean green house miss lord lady cha amir emiliano quintana bruces
+winchester weber cheddar logar popper man boy baby dong clan berlin california india china corea brasil cuba suiza irlanda
+francia americano mona tina rica dana mona morgue rob may serena rock
+
+# Plurals that Wiktionary takes for words of their own too
+partes clases huevos piernas flores tantos medios notas vueltas corazones joyas diamantes pelotas bolsas letras jefes
+manzanas plumas perras conclusiones papas pesas cascos saltos bocas migas polvos tramites goles barbas picas grillos
+callos alfileres ovarios croquetas chapas treboles lagartijas habichuelas campanillas cantones rastas muebles patas
+damas datos ganas miles cuartos agallas lentes escondidas tejanos macarrones albondigas abdominales tendencias
+dardos mercancias mangos shorts hemorroides facciones papadas dotes lares
+
+# Not nouns, or nouns that hardly anyone means
+una para pero como ser este era ese son dos cinco cuatro diez siete ocho nueve mil trece cien once quince seis tres doce
+donde dicho mira contra ido ello dado cuanto pienso mia sino haz vuelto alrededor tuya veras acabo cualquiera porque
+deje dejo llegue apuesto juro hablado visto anda querer decir hacer entender sentir abrir correr vivir beber comer haber
+cantar proceder mudar complacer cultivar suprimir oscurecer conciliar arar andar sonar sabia sabio nada bien nadie menos
+poco loca pasado dije vaya van primera primero siendo nueva fuerte fuera cerca bajo grande igual ayer malo joven
+largo rapido casado verdadero verdadera extraño extraña maldito querida querido humano humana trato supuesto suelta
+gracioso abierto abierta completo principal segunda negro negra blanco blanca rojo roja verde azul alta alto baja
+siente vuelve tenia tuyo suyo mio pega meta lleva puesto parado tratado levante salga quite quema muera pagare ruego
+empiezo empiece miro abra coma teme pague vendo cuelga fuma lava salva riega canta manda grita busca buscarla lanza
+toca trata deten detente comprado vendido enviado perdido perdida cogido tocado tirado
+escapado cumplido nacido parecido salvado prometido comprometido comprometida enterado atrapada sentada dormida
+cortado encendido atado considerando constante entero entera cuyo maya plena pleno justa bonito vano bla hurra out
+quien cual tal vez luego pronto tarde mejor peor mucho mucha mayor menor ambos junto junta alguien algo tanto real
+hacia entre desde segun durante otra otro esta estan estar eso esto aquel sera fue sea estoy tengo tiene seria
+privada ilegal actual solar habitual minimo maximo maxima tipico absurdo reciente electrica escrita basada pesado

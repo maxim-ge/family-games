@@ -15,7 +15,7 @@ const parts = {
   JS: outputFiles[0].text.replaceAll('</script', '<\\/script'),
   ESDB: (await text('words/ESDB-copyright.txt')).replaceAll('&', '&amp;').replaceAll('<', '&lt;'),
   WOW: (await readFile(at('sounds/wow.mp3'))).toString('base64'),
-  RU: await pack('words/ru.txt'), EN: await pack('words/en.txt'),
+  RU: await pack('words/ru.txt'), EN: await pack('words/en.txt'), ES: await pack('words/es.txt'), NL: await pack('words/nl.txt'),
 }
 const html = (await text('src/page.html')).replace(/\/\*([A-Z]+)\*\//g, (_, name) => parts[name])
 await writeFile(at('index.html'), html)
