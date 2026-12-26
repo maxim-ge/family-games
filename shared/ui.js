@@ -1,8 +1,11 @@
 // Small helpers of the screens, for all the games. Text goes in as text nodes only, never as HTML.
-/** What a game remembers on a device; each game has a prefix of its own, as they share one site */
+const read = key => { try { return JSON.parse(localStorage.getItem(key)) } catch { return null } }
+// The same in all the games: entered in one, known in the others. At first each game kept its own, so those are read too.
+const COMMON = ['name', 'lang', 'muted'], GAMES = ['word-game', 'snowball-fight']
+/** What a game remembers on a device; all but the common settings under a prefix of its own, as the games share one site */
 export const newStore = prefix => ({
-  get: key => { try { return JSON.parse(localStorage.getItem(`${prefix}.${key}`)) } catch { return null } },
-  set: (key, value) => { try { localStorage.setItem(`${prefix}.${key}`, JSON.stringify(value)) } catch { /* private mode */ } },
+  get: key => COMMON.includes(key) ? ['games', prefix, ...GAMES].reduce((found, p) => found ?? read(`${p}.${key}`), null) : read(`${prefix}.${key}`),
+  set: (key, value) => { try { localStorage.setItem(`${COMMON.includes(key) ? 'games' : prefix}.${key}`, JSON.stringify(value)) } catch { /* private mode */ } },
 })
 export function h(tag, props, ...children) {
   const el = document.createElement(tag)

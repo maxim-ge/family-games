@@ -5,7 +5,7 @@
   "workspaces": ["connection", "shared", "word-game", "snowball-fight"],
   "scripts": {
     "build": "npm run build -w word-game && npm run build -w snowball-fight",
-    "test": "npm test -w connection && npm test -w word-game && npm test -w snowball-fight"
+    "test": "npm test -w connection && npm test -w shared && npm test -w word-game && npm test -w snowball-fight"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",
