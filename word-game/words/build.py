@@ -4,8 +4,8 @@
 """Combines the sources, see README.md, into ru.txt and en.txt.
 
 Only singular common nouns pass, and nouns with no everyday singular, such as "scissors".
-A line is a word, then + when people know it, or ! when it is a big word too.
-With - it is the plural of a word that people know: refused, and the game says why.
+A line is a word, then + when it is a frequent one, or ! when it is a big word too.
+With - it is the plural of a frequent word: refused, and the game says why.
 Usage: uv run words/build.py <folder of the sources>
 """
 import csv, re, sqlite3, sys
@@ -28,14 +28,14 @@ def derived(big, words):
     letters, have = set(big), Counter(big)
     return [w for w in words if len(w) < len(big) and letters.issuperset(w) and not Counter(w) - have]
 
-def write(name, words, known, candidates, least, plurals):
+def write(name, words, frequent, candidates, least, plurals):
     """plurals: a plural to its singulars"""
-    known = {w for w in known & words if suitable(w)}
-    bigs = {b for b in candidates & known if len(derived(b, known)) >= least}
-    refused = {p for p, ones in plurals.items() if p not in words and ones & known and suitable(p)}
-    mark = lambda w: "!" if w in bigs else "+" if w in known else "-" if w in refused else ""
+    frequent = {w for w in frequent & words if suitable(w)}
+    bigs = {b for b in candidates & frequent if len(derived(b, frequent)) >= least}
+    refused = {p for p, ones in plurals.items() if p not in words and ones & frequent and suitable(p)}
+    mark = lambda w: "!" if w in bigs else "+" if w in frequent else "-" if w in refused else ""
     (HERE / name).write_text("".join(w + mark(w) + "\n" for w in sorted(words | refused)), encoding="utf-8")
-    print(f"{name}: {len(words)} words, {len(known)} known, {len(bigs)} big, {len(refused)} plurals refused")
+    print(f"{name}: {len(words)} words, {len(frequent)} frequent, {len(bigs)} big, {len(refused)} plurals refused")
 
 # Russian: common nouns in the nominative singular, and those with no singular
 harrix = clean(lines(SRC / "ru_nouns.txt"), RU)

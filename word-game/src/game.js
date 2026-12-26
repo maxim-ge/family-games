@@ -76,8 +76,8 @@ export class Game {
     const word = this.dictionary.normalize(text)
     if (!this.dictionary.letters.test(word)) return {word, problem: 'letters'}
     if (word.length < 5 || word.length > 20) return {word, problem: 'length'}
-    const {known} = this.dictionary.possible(word)
-    return {word, problem: known.length < 15 ? 'few' : null, known: known.length}
+    const {frequent} = this.dictionary.possible(word)
+    return {word, problem: frequent.length < 15 ? 'few' : null, frequent: frequent.length}
   }
   start(now, bigWord = this.dictionary.pick(this.state.used)) {
     const s = this.state
@@ -156,9 +156,9 @@ export class Game {
     if (s.phase !== 'review' || this.pending()) return []
     s.round.points = this.#roundPoints()
     s.scores = s.scores.map((n, team) => n + s.round.points[team])
-    const found = new Set(s.round.claims.map(c => c.word)), {all, known} = this.dictionary.possible(s.round.bigWord)
+    const found = new Set(s.round.claims.map(c => c.word)), {all, frequent} = this.dictionary.possible(s.round.bigWord)
     s.round.possible = all.length
-    s.round.missed = known.filter(w => !found.has(w)).sort((a, b) => b.length - a.length || (a < b ? -1 : 1)).slice(0, 40)
+    s.round.missed = frequent.filter(w => !found.has(w)).sort((a, b) => b.length - a.length || (a < b ? -1 : 1)).slice(0, 40)
     s.phase = 'results'
     return s.round.claims.filter(c => c.appeal && valid(c)).map(c => c.word)
   }

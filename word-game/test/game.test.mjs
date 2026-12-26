@@ -82,7 +82,7 @@ test('a rejected word gives no points, and scores add up', () => {
   submit(g, 'a', 'heat'); submit(g, 'b', 'reach'); submit(g, 'b', 'rat')
   g.end(); g.judge('rat', false); g.confirm()
   assert.deepEqual(g.state.scores, [2, 4])
-  assert.deepEqual(g.state.round.missed, ['cheat', 'tea', 'the']) // known only, the longest first
+  assert.deepEqual(g.state.round.missed, ['cheat', 'tea', 'the']) // frequent only, the longest first
   g.start(0, 'teacher'); submit(g, 'a', 'cheat'); g.end(); g.confirm()
   assert.deepEqual(g.state.scores, [6, 4]); assert.equal(g.state.round.number, 2)
   g.restart(); assert.deepEqual(g.state.scores, [0, 0])
@@ -130,7 +130,7 @@ test('bots stay in their teams, and people even them out', () => {
   const bot = Object.keys(g.state.players)[0]
   g.remove(bot); assert.equal(g.state.players[bot], undefined)
 })
-for (const language of ['ru', 'en']) test(`${language}: a higher level of a bot scores more, by words that people know`, async () => {
+for (const language of ['ru', 'en']) test(`${language}: a higher level of a bot scores more, by frequent words`, async () => {
   const d = new Dictionary(language, await readFile(new URL(`../words/${language}.txt`, import.meta.url), 'utf8'))
   const mean = {}
   for (const level of ['low', 'medium', 'high']) {
@@ -153,9 +153,9 @@ for (const [language, least] of [['ru', 25], ['en', 40]]) {
     const d = new Dictionary(language, await readFile(new URL(`../words/${language}.txt`, import.meta.url), 'utf8'))
     assert.ok(d.words.size > 50000); assert.ok(d.bigWords.length > 500)
     for (const w of d.words.keys()) assert.ok(d.letters.test(w), w)
-    for (const w of FESTIVE[language]) assert.ok(d.letters.test(w) && d.possible(w).known.length >= 20, w)
+    for (const w of FESTIVE[language]) assert.ok(d.letters.test(w) && d.possible(w).frequent.length >= 20, w)
     const at = performance.now()
-    for (const w of d.bigWords.filter((_, i) => i % 40 === 0)) assert.ok(d.possible(w).known.length >= least, w)
+    for (const w of d.bigWords.filter((_, i) => i % 40 === 0)) assert.ok(d.possible(w).frequent.length >= least, w)
     const each = (performance.now() - at) / Math.ceil(d.bigWords.length / 40)
     assert.ok(each < 300, `${each} ms`)
     for (const w of language === 'ru' ? ['деньги', 'часы', 'люди', 'дети', 'интернет', 'кот', 'ножницы', 'вина', 'роза', 'вера'] : ['email', 'blog', 'heat', 'cat', 'scissors', 'news', 'glasses', 'rose', 'bill']) assert.ok(d.has(w), w)

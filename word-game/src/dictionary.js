@@ -20,7 +20,7 @@ export const isDerived = (word, bigLetters) => {
 }
 
 export class Dictionary {
-  /** @param text a word on a line, + after a known one, ! after a big one, - after a plural that is refused */
+  /** @param text a word on a line, + after a frequent one, ! after a big one, - after a plural that is refused */
   constructor(language, text, festive = []) {
     Object.assign(this, LANGUAGES[language])
     this.words = new Map()
@@ -38,15 +38,15 @@ export class Dictionary {
   has(word) { return this.words.has(word) }
   isPlural(word) { return this.plurals.has(word) }
   add(word) { if (!this.words.has(word)) this.words.set(word, false) }
-  /** All the possible words of a big word, and those of them that people know */
+  /** All the possible words of a big word, and the frequent ones of them */
   possible(bigWord) {
-    const letters = count(bigWord), all = [], known = []
-    for (const [word, isKnown] of this.words) {
+    const letters = count(bigWord), all = [], frequent = []
+    for (const [word, isFrequent] of this.words) {
       if (word.length < MIN_LENGTH || word.length > bigWord.length || word === bigWord || !isDerived(word, letters)) continue
       all.push(word)
-      if (isKnown) known.push(word)
+      if (isFrequent) frequent.push(word)
     }
-    return {all, known}
+    return {all, frequent}
   }
   pick(used, random = Math.random) {
     const fresh = [this.festive, this.bigWords].map(words => words.filter(w => !used.includes(w)))
