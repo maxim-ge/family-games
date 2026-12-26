@@ -2,7 +2,7 @@
 
 `ru.txt` and `en.txt` are built by `build.py`, a word on a line, with `+` when it is a frequent word, which the game uses itself, and `!` when it can be a big word too. A word with `-` is a plural that the game refuses, saying why.
 
-Only singular common nouns are accepted, and nouns with no everyday singular, such as "ножницы" or "scissors". What the sources cannot tell is in two files edited by hand: `keep.txt`, the plurals to accept, such as "люди", and `refuse.txt`, the names, the plurals, and other words to refuse, such as "дина" or "john". `extra-*.txt` are the words that the sources miss, and `unsuitable.txt` the words that the game never offers by itself.
+Only singular common nouns are accepted, and nouns with no everyday singular, such as "ножницы" or "scissors". What the sources cannot tell is in files edited by hand, one for each language: `keep-*.txt`, the plurals to accept, such as "люди", and `refuse-*.txt`, the names, the plurals, and other words to refuse, such as "дина" or "john". `extra-*.txt` are the words that the sources miss, and `unsuitable-*.txt` the words that the game never offers by itself.
 
 To build them, put the sources in a folder, and run `uv run words/build.py <folder>`.
 

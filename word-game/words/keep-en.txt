@@ -1,0 +1,4 @@
+# Plurals that are accepted although the sources know them only as the plural of another word.
+# Those with an entry of their own, e.g. "scissors", are accepted without this file.
+glasses groceries belongings toiletries valuables premises leftovers bleachers drapes dentures earphones proceedings
+dealings outskirts dominoes darts
