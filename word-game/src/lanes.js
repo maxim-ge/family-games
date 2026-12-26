@@ -1,7 +1,7 @@
 // The words of each team as they come: each rides down a slope on a sled, and
 // joins the list of its team, which keeps moving when it is longer than its place.
 import {h} from './ui.js'
-import {crest} from './scene.js'
+import {crest} from 'shared/scene.js'
 import {play} from './sound.js'
 
 export const LONG = 6 // letters, for a "wow"

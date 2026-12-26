@@ -2,7 +2,7 @@
 import {join} from 'connection'
 import {LANGUAGES} from './dictionary.js'
 import {t, lang} from './i18n.js'
-import {crest, icon} from './scene.js'
+import {crest, icon} from 'shared/scene.js'
 import {APP, store, h, paint, clock, tiles, stayAwake} from './ui.js'
 
 const GIVE_UP = 60000 // then the page reloads, which joins again

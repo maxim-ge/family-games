@@ -149,3 +149,5 @@ export function decorate() {
   document.body.prepend(back, top)
   hang(); addEventListener('resize', hang)
 }
+
+export {SNOWMAN, DEER_HEAD, GIFT, fir, gift, FAR, NEAR, cottage}

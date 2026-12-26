@@ -1,0 +1,106 @@
+/* The Christmas look: buttons, panels, teams, and the scene behind the page. The word game still has these inside its own styles */
+:root { color-scheme: dark; --bg: #14254f; --card: #1c3a66; --ink: #fffaf0; --dim: #c9d8ec; --line: #5b7fb0; --blue: #a9dcff; --orange: #ffc2b5; --blue-bg: #1f5a94f2; --orange-bg: #8c2733f2; --panel: #102148e0; --ok: #94efb0; --bad: #ffb0a6; --main: #c8202b; --main-ink: #fff; --tile: #fff7e2; --tile-edge: #d9a441; --tile-ink: #8c1721 }
+* { box-sizing: border-box; margin: 0 }
+[hidden] { display: none !important }
+body { font: 18px/1.4 system-ui, sans-serif; background: #14254f; min-height: 100vh; color: var(--ink); padding: 78px max(16px, env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)) }
+h1 { font-size: 1.5rem; line-height: 1.2 }
+h2 { font-size: 1.1rem }
+section:empty { display: none }
+button, input, select { font: inherit; color: inherit; min-height: 48px; padding: 8px 18px; border-radius: 12px; border: 1px solid var(--line); background: var(--card) }
+button { cursor: pointer; touch-action: manipulation }
+button:disabled { opacity: .45; cursor: default }
+button.main { background: var(--main); color: var(--main-ink); border-color: var(--main); font-weight: 700 }
+button.quiet { background: none; color: var(--dim) }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px }
+nav { position: absolute; z-index: 1; top: 66px; right: 12px; display: flex; gap: 2px }
+nav button { min-height: 40px; padding: 4px 10px; font-size: .85rem; border: 0; background: none; color: var(--dim) }
+nav button[aria-pressed=true] { color: var(--ink); font-weight: 700; text-decoration: underline; text-underline-offset: 4px }
+#status { padding: 8px 12px; margin: 0 110px 8px 0; font-weight: 600 }
+.bad, #status.bad { color: var(--bad) }
+.ok { color: var(--ok); font-weight: 700 }
+.hint, small { color: var(--dim) }
+.away { opacity: .5 }
+.t0 { color: var(--blue) }
+.t1 { color: var(--orange) }
+.team { color: var(--ink); padding: 14px; border-radius: 16px; min-width: 0 }
+.team.t0 { background: var(--blue-bg) }
+.team.t1 { background: var(--orange-bg) }
+.team.t0 h2 { color: var(--blue) }
+.team.t1 h2 { color: var(--orange) }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px }
+.scores { font-size: 1.5rem; font-variant-numeric: tabular-nums }
+.winner { font-size: 1.8rem; font-weight: 800; text-align: center }
+#way { position: absolute; z-index: 1; top: 10px; left: 14px; margin: 0; padding: 3px 10px; border-radius: 10px; background: #0b1a33d9; font-size: .8rem; color: #dfe9f7 }
+#way::before { content: '●'; margin-right: 5px; color: var(--ok) }
+footer { margin-top: 66px; font-size: .75rem; color: var(--dim) }
+footer p { margin: 8px 0; max-width: 70ch }
+footer a { color: inherit }
+summary { cursor: pointer; padding: 8px 0 }
+.host { max-width: 1200px; margin: 0 auto; display: grid; gap: 18px }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px }
+.chip { font-weight: 600 }
+.chip:disabled { opacity: 1 }
+.chip.away { opacity: .5 }
+.x { padding: 0 12px; min-width: 40px; border: 0 }
+.actions { display: flex; flex-wrap: wrap; gap: 12px }
+.actions .main { font-size: 1.3rem; padding: 12px 36px }
+#qr { background: #fff; padding: 6px; border-radius: 14px; max-width: 320px }
+#qr svg { display: block; width: 100%; height: auto }
+.link { font-size: .75rem; overflow-wrap: anywhere; margin: 8px 0 }
+.link a { color: var(--dim) }
+.links { font-size: .85rem; display: flex; gap: 20px; align-items: start }
+.badge { font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+::placeholder { color: var(--dim); opacity: 1 }
+main, footer, #status { position: relative }
+.scene { position: fixed; inset: 0; overflow: hidden; pointer-events: none; background: linear-gradient(#0a1433, #1b2f66 38%, #4a4f8f 62%, #b0769a 80%, #f0b08a) }
+.scene > svg { position: absolute }
+.defs { visibility: hidden }
+.stars { inset: 0; width: 100%; height: 100% }
+.aurora { top: 0; left: -10%; width: 120%; height: 46%; filter: blur(14px); opacity: .6; animation: aurora 14s ease-in-out infinite alternate }
+@keyframes aurora { to { transform: translateX(6%) scaleY(1.25); opacity: .35 } }
+.moon { top: 60px; right: 17%; width: clamp(130px, 17vw, 240px) }
+.village { left: 0; bottom: 0; width: 100%; height: max(300px, 52vh) }
+.sleigh { top: 15%; left: 0; width: clamp(180px, 25vw, 340px); overflow: visible; animation: fly 38s linear infinite }
+@keyframes fly { 0% { transform: translate(-110%, 90px) rotate(-6deg) } 40% { transform: translate(46vw, 0) rotate(-2deg) } 70%, 100% { transform: translate(112vw, -30px) rotate(4deg) } }
+.lamp { animation: lamp 3s ease-in-out var(--w, 0s) infinite }
+@keyframes lamp { 50% { opacity: .45 } }
+.nose { animation: lamp 1.6s ease-in-out infinite }
+.smoke circle { animation: smoke 6s ease-in-out infinite; opacity: .5 }
+.smoke circle:nth-child(2) { animation-delay: -2s }
+.smoke circle:nth-child(3) { animation-delay: -4s }
+@keyframes smoke { 50% { transform: translate(8px, -9px); opacity: .2 } }
+.snow { position: absolute; inset: 0 }
+.snow i { position: absolute; top: -30px; width: var(--s); height: var(--s); animation: fall var(--d) linear var(--w) infinite }
+.snow .dot { border-radius: 50%; background: #fff }
+.snow svg { display: block }
+@keyframes fall { to { transform: translate(var(--x), calc(100vh + 60px)) rotate(300deg) } }
+.garland { position: absolute; top: 0; left: 0; right: 0; height: 76px; overflow: hidden; pointer-events: none }
+.garland svg { display: block }
+.crest, .icon { display: inline-block; width: 1.9em; height: 1.9em; vertical-align: -.62em; margin-right: .35em; flex: none }
+.crest svg, .icon svg { display: block; width: 100%; height: 100%; overflow: visible }
+.icon { width: 1.3em; height: 1.3em; vertical-align: -.28em }
+.title { font: 800 clamp(1.7rem, 4.6vw, 2.9rem)/1.1 ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif; color: #fff; text-shadow: 0 3px 0 #b3202b, 0 6px 16px #0008 }
+.team { position: relative; padding-top: 26px }
+.team.t0 { background: linear-gradient(160deg, #2a71b4f5, #17457af5) }
+.team.t1 { background: linear-gradient(160deg, #ab3341f5, #6d1b27f5) }
+.team::before { left: -2px; right: -2px; top: -8px; height: 26px; border-radius: 14px 14px 0 0 }
+.team h2 { font-size: 1.25rem; color: #fff !important }
+.host .team h2 .crest { width: 3.2em; height: 3.2em; vertical-align: -1.2em }
+.chip { background: #0c1c3f99 }
+button.main { border: 5px solid transparent; background: linear-gradient(#e2323d, #ae1722) padding-box, repeating-linear-gradient(45deg, #fff 0 9px, #e2323d 9px 18px) border-box; box-shadow: 0 6px 14px #0006; text-shadow: 0 1px 2px #0006 }
+button.main:active { transform: translateY(2px) }
+button.main:disabled { opacity: .55 }
+button.quiet { background: #102148cc; color: var(--ink) }
+.winner { display: flex; align-items: center; justify-content: center; gap: 10px; text-shadow: 0 2px 8px #000a }
+.winner .crest { width: 3.4em; height: 3.4em; margin: 0; animation: hop 1s ease-in-out infinite }
+@keyframes hop { 50% { transform: translateY(-14px) rotate(5deg) } }
+.scores { background: var(--panel); border-radius: 12px; padding: 4px 14px }
+footer { background: var(--panel); border-radius: 12px; padding: 2px 12px; width: fit-content; color: var(--dim) }
+.links, .host details { text-shadow: 0 1px 4px #000 }
+.host .join:has(> details) { background: none; border: 0; box-shadow: none; padding: 0 }
+.host .winner { margin-inline: auto; padding: 10px 26px }
+.title .icon { width: 1.2em; margin-right: .1em }
+.moon { right: 38% }
+.sound { color: #fff; padding: 6px 12px }
+.sound .icon { margin: 0 }
+body { overflow-x: clip }

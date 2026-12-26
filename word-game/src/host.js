@@ -5,25 +5,17 @@ import {loadDictionary} from './dictionary.js'
 import {Game} from './game.js'
 import {LEVELS, MOST_BOTS, playBots} from './bots.js'
 import {t, lang} from './i18n.js'
-import {crest, icon} from './scene.js'
+import {crest, icon} from 'shared/scene.js'
 import {Lane} from './lanes.js'
 import {allowSound, muted, play, setMuted} from './sound.js'
-import {APP, store, h, paint, sureButton, clock, tiles, stayAwake} from './ui.js'
-
-// Two tabs would be two hosts of one room, and the phones would find either.
-// Waits until this tab is the only one; the browser frees the lock of a closed tab.
-function theOnlyTab(onWait) {
-  if (!navigator.locks) return
-  const timer = setTimeout(onWait, 1500) // a reloaded page gets it at once
-  return new Promise(ready => navigator.locks.request('word-game-host', () => { clearTimeout(timer); ready(); return new Promise(() => {}) }))
-}
+import {APP, store, h, paint, sureButton, clock, tiles, stayAwake, theOnlyTab} from './ui.js'
 
 const PATIENCE = 10000 // ms without any server before it is called a problem
 
 export async function startHost(main, status) {
   const room = store.get('room') ?? newRoomName()
   store.set('room', room)
-  await theOnlyTab(() => status(t.twoTabs, 'bad'))
+  await theOnlyTab('word-game-host', () => status(t.twoTabs, 'bad'))
   const [ru, en, net] = await Promise.all([loadDictionary('ru'), loadDictionary('en'), join({app: APP, room, isHost: true})])
   const dictionaries = {ru, en}
   const learned = store.get('learned') ?? {ru: [], en: []}

@@ -1,7 +1,7 @@
 import {startHost} from './host.js'
 import {startPlayer} from './player.js'
 import {t, lang, setLang} from './i18n.js'
-import {decorate} from './scene.js'
+import {decorate} from 'shared/scene.js'
 
 const main = document.querySelector('main'), bar = document.getElementById('status')
 const status = (text, kind = '') => { if (bar.textContent !== text) bar.textContent = text; bar.className = kind; bar.hidden = !text }

@@ -1,0 +1,43 @@
+.host .head { display: flex; align-items: center; gap: 20px; padding-right: 120px; min-height: 48px } .host .head h1 { flex: 1; text-shadow: 0 2px 6px #000a }
+.team, .join, .levels, #join { box-shadow: 0 10px 28px #0005 } .join, #join { background: var(--panel); border: 1px solid #ffffff30; border-radius: 18px; padding: 14px }
+.team p { overflow-wrap: anywhere } .team .icon { opacity: .8 }
+.host .teams { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 14px } .host .teams .waiting, .host .teams > .hint { grid-column: 1 / -1 }
+.teams > .hint, .player .stage > .hint, .points { background: var(--panel); border-radius: 12px; padding: 6px 14px; width: fit-content }
+.chip.bot { display: inline-flex; align-items: center; min-height: 48px; padding: 8px 18px; border: 1px dashed #ffffff50; border-radius: 12px; font-weight: 400; color: #ffffffd0 }
+.levels { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 16px; box-shadow: none } .levels small { color: #ffffffd0 } .levels button { min-height: 40px; padding: 4px 14px; font-size: .9rem } .levels button[aria-pressed=true] { background: var(--ink); color: #17305a; font-weight: 700 }
+@media (min-width: 900px) { .host[data-phase=lobby] { grid-template-columns: 340px 1fr; grid-template-rows: auto auto auto auto 1fr } .host[data-phase=lobby] .head { grid-column: 1 / -1 } .host[data-phase=lobby] .join { grid-row: 2 / span 4 } }
+
+/* The round on the shared screen: the field, as large as the window allows */
+.host:not([data-phase=lobby]) { max-width: none; gap: 10px } body:has(.host:not([data-phase=lobby])) { padding-top: 14px } body:has(.host:not([data-phase=lobby])) :is(.garland, .scene > :not(.defs), footer) { display: none } body:has(.host:not([data-phase=lobby])) .scene { background: linear-gradient(#0c1838, #1d2f63) } .host:not([data-phase=lobby]) .stage { order: 1 } .host:not([data-phase=lobby]) .actions { order: 2 } .host:not([data-phase=lobby]) .join { order: 3; justify-self: start } body:has(.host:not([data-phase=lobby])) nav { top: 14px }
+.screen { position: relative; width: min(100%, calc((100vh - 214px) * 2)); margin: 0 auto; border-radius: 16px; overflow: hidden; box-shadow: 0 12px 34px #0008; border: 2px solid #ffffff40 }
+#field { display: block; width: 100%; user-select: none; -webkit-user-select: none }
+.bar { position: absolute; inset: 0 0 auto; display: flex; justify-content: space-between; padding: 10px; pointer-events: none }
+.side { display: flex; gap: 10px; padding: 5px 14px; border-radius: 10px; font-weight: 700; color: #fff } .side.t0 { background: #1f5a94e6 } .side.t1 { background: #8c2733e6 } .dots { letter-spacing: 2px }
+.banner { position: absolute; left: 50%; top: 30%; transform: translate(-50%, -50%); background: var(--panel); border: 3px solid #ffd23f; border-radius: 20px; padding: 14px 34px; font: 800 clamp(1.4rem, 3.6vw, 3rem)/1.2 ui-rounded, system-ui, sans-serif; color: #ffd23f; text-align: center; white-space: pre-wrap; width: max-content; max-width: 90% }
+.name { font: 700 21px system-ui, sans-serif; fill: #a9dcff; paint-order: stroke; stroke: #0c1838; stroke-width: 5px } .name.t1 { fill: #ffc2b5 }
+.shout { font: 800 34px system-ui, sans-serif; fill: #ffd23f; paint-order: stroke; stroke: #0c1838; stroke-width: 7px }
+
+.player { max-width: 560px; margin: 0 auto; display: grid; gap: 10px }
+.player .head { display: flex; align-items: center; gap: 12px; justify-content: space-between; margin-top: 40px } .player .head .left { display: grid; line-height: 1.1; letter-spacing: 3px; background: var(--panel); border-radius: 12px; padding: 5px 12px }
+.badge { background: var(--panel); border-radius: 12px; padding: 4px 12px 4px 6px; margin-right: auto }
+.player .stage:not(:empty) { display: grid; gap: 14px } .player .stage > h1 { text-shadow: 0 2px 6px #000a } .player .winner { background: var(--panel); border-radius: 14px; padding: 10px 18px; margin-top: 20px } .player .points { font-size: 1.5rem } .player .two .crest { display: block; width: 3em; height: 3em; margin: 0 }
+#join { display: grid; gap: 14px; margin-top: 60px; padding: 28px 18px }
+.play { display: grid; gap: 8px; text-align: center; background: var(--panel); border: 1px solid #ffffff30; border-radius: 22px; padding: 12px 12px 14px; position: relative; overflow: hidden; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none } .play .say { font-variant-numeric: tabular-nums } .play .hint { min-height: 2.8em; font-size: .95rem; display: grid; place-items: center }
+#sling { display: block; position: relative; z-index: 1; width: 100%; height: 100%; overflow: visible; touch-action: none; cursor: grab }
+.loading { height: 10px; margin: 0 8px; border-radius: 5px; background: #0b1020; overflow: hidden } .loading i { display: block; height: 100%; background: #8fb0d4 } .loading .ready { background: var(--ok) }
+.sizes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px } .sizes button { padding: 6px 2px; font-size: .9rem; line-height: 1.25; border-width: 2px; touch-action: manipulation } .sizes button[aria-pressed=true] { border-color: #ffd23f; background: #2a5391; font-weight: 700 } .sizes small { display: block; font-size: .75rem; font-weight: 400 }
+.sizes i { display: block; width: var(--d); height: var(--d); margin: calc((32px - var(--d)) / 2) auto; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #b4cde6) } .sizes .small { --d: 12px } .sizes .big { --d: 30px }
+@media (max-width: 700px) {
+  body { padding-top: 66px } .garland { height: 56px } .garland svg { transform: scale(.75); transform-origin: 0 0 } .village { height: 270px } .moon { right: 32%; top: 58px }
+}
+/* In a round nothing scrolls: the slingshot takes the space that is left */
+body:has(.player[data-phase=round]) :is(nav, footer) { display: none }
+body:has(.player[data-phase=round]) { --top: 70px; padding-top: var(--top); padding-bottom: 10px; overscroll-behavior: none }
+.player[data-phase=round]:has(.play:not([hidden])) { height: calc(100vh - var(--top) - 10px); height: calc(100dvh - var(--top) - 10px); grid-template-rows: auto minmax(0, 1fr) } .player[data-phase=round] .head { margin-top: 0 }
+.play { grid-template-rows: auto auto minmax(0, 1fr) auto auto auto } .play .sling { min-height: 0; height: 100% }
+@media (max-width: 700px) { body:has(.player[data-phase=round]) { --top: 60px } }
+@media (max-height: 680px) { body:has(.player[data-phase=round]) { --top: 40px } body:has(.player[data-phase=round]) .garland { display: none } .player[data-phase=round] { gap: 6px } .play { gap: 6px; padding: 8px 10px 10px } .play .say { font-size: 1.25rem } .play .hint { font-size: .85rem; min-height: 2.6em; line-height: 1.3 } .play .main { padding: 4px 14px; min-height: 46px } .sizes small + small { display: none } }
+@media (max-height: 480px) and (orientation: landscape) { /* a phone held sideways: the slingshot at the left, the rest at the right */
+  .player[data-phase=round] { max-width: 900px } .play { grid-template: auto auto auto auto auto / 1fr 1fr; align-content: center; column-gap: 14px } .play .sling { grid-column: 1; grid-row: 1 / -1; height: calc(100vh - 120px) } .play > :not(.sling) { grid-column: 2 } .play .hint { min-height: 1.3em } .sizes i { margin: 0 auto; scale: .8 }
+}
+@media (prefers-reduced-motion: reduce) { .scene *, .garland *, .winner .crest { animation: none !important } .snow { display: none } .sleigh { transform: translate(46vw, 0) } }

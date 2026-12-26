@@ -1,0 +1,16 @@
+{
+  "name": "snowball-fight",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "serve": "node ../shared/serve.mjs",
+    "test": "node build.mjs && node --test test/game.test.mjs test/world.test.mjs && node test/balance.mjs && node test/game.e2e.mjs && node test/reconnect.e2e.mjs && node test/screens.e2e.mjs && node test/blocked.e2e.mjs && node test/sound.e2e.mjs"
+  },
+  "dependencies": {
+    "connection": "*",
+    "matter-js": "^0.20.0",
+    "qrcode-generator": "^2.0.4",
+    "shared": "*"
+  }
+}
