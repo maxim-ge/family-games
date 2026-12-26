@@ -21,7 +21,8 @@ if (process.argv[1] === new URL(import.meta.url).pathname) await family('game', 
   if (await teamOf('Анна')) { await pc.click('.chip:text-is("Анна")'); await pc.click('.chip:text-is("Боб")') }
   await pc.click('[data-bot="1 low"]'); await until(anna, '.stage h1', 'Снеговики'); await until(bob, '.stage h1', 'Олени')
   await shot(pc, 'pc-lobby'); await shot(anna, 'phone-lobby')
-  step('two players and four bots')
+  await pc.click('[data-wait=big] button:last-child'); await until(pc, '[data-wait=big] b', '7 с'); assert.equal(await pc.textContent('[data-wait=small] b'), '2 с')
+  step('two players and four bots; the wait after a big snowball set to 7 s')
 
   await pc.click('#start'); await Promise.all([anna, bob].map(p => p.waitForSelector('#sling')))
   await pc.evaluate(() => { globalThis.balls = []; const old = test.world.throwBall; test.world.throwBall = (...a) => { balls.push(a); return old(...a) } })
@@ -29,6 +30,7 @@ if (process.argv[1] === new URL(import.meta.url).pathname) await family('game', 
   await shot(anna, 'phone-flight')
   await pc.waitForFunction(() => [0, 1].every(side => balls.some(b => b[0] === side && b[1] === 0)))
   const mine = await pc.evaluate(() => balls.filter(b => b[1] === 0).slice(0, 2)); assert.ok(mine.every(b => b[4] === 'big' && b[2] > 0.5 && b[2] < 0.8 && b[3] > 0.6), JSON.stringify(mine))
+  await until(anna, '[data-size=big]', '7 с'); assert.equal(await pc.evaluate(() => test.places()[0][0].rolls), 7)
   assert.ok(await anna.isDisabled('#again')); await until(anna, '.say', 'Лепим')
   step('both threw toward each other; the next snowballs roll')
 
@@ -53,5 +55,6 @@ if (process.argv[1] === new URL(import.meta.url).pathname) await family('game', 
 
   await pc.click('#start'); await anna.waitForSelector('#sling'); await until(anna, '.play .hint', 'Оттяните'); await sure(pc, 'Закончить раунд'); await until(pc, '.banner', 'Ничья')
   await pc.click('#change'); await pc.waitForSelector('#qr'); await pc.click('[data-lang=en]'); await until(pc, 'main h1', 'Snowball fight')
-  step('a second round, ended early; the lobby again, in English')
+  await pc.reload(); await until(pc, '[data-wait=big] b', '7 s')
+  step('a second round, ended early; the lobby again, in English; the wait is kept after a reload')
 })

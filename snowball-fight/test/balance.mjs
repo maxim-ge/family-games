@@ -2,14 +2,15 @@
 // small ones win over one size alone, and a round takes about two minutes. `node test/balance.mjs [rounds of each]`
 import {Worker, isMainThread, parentPort, workerData} from 'node:worker_threads'
 import {availableParallelism} from 'node:os'
-import {createWorld, SIZES} from '../src/world.js'
+import {createWorld} from '../src/world.js'
+import {usualWaits} from '../src/game.js'
 import {botThrow, rest, BOTS} from '../src/bots.js'
 
 function round([a, b], size = 3) {
   const w = createWorld(); w.build(size); let met = 0; w.on.clash = () => met++
   const level = [a, b].map(x => BOTS[x] ? x : (BOTS[x] = {...BOTS.medium, choice: x.slice(5)}, x)), next = level.map(() => Array.from({length: size}, () => 1.5 + Math.random() * 3)); let t = 0
   while (w.left(0) && w.left(1) && t < 600) {
-    for (const s of [0, 1]) for (let i = 0; i < size; i++) if (t >= next[s][i]) { const z = botThrow(w, s, i, level[s]); next[s][i] = t + (z ? SIZES[z].load : 1) + rest(level[s]) }
+    for (const s of [0, 1]) for (let i = 0; i < size; i++) if (t >= next[s][i]) { const z = botThrow(w, s, i, level[s]); next[s][i] = t + (z ? usualWaits()[z] : 1) + rest(level[s]) }
     w.blow(0.2); for (let k = 0; k < 24; k++) w.step(); t += 0.2
   }
   return {win: w.left(0) && !w.left(1) ? 0 : w.left(1) && !w.left(0) ? 1 : null, t, met}

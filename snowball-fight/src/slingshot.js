@@ -30,7 +30,7 @@ export function createSlingshot({onThrow, sound}) {
     const {aim: {angle, power}, size} = s
     s.shot = {t: 0, to: s.side ? -1 : 1, c: Math.cos(angle), q: Math.sin(angle), v: power * MAX, back, R: SIZES[size].r * 1.45}
     $('#flyer').setAttribute('fill', s.out ? '#93a6bf' : 'url(#g-snow)')
-    s.rolls = SIZES[size].load; s.readyAt = now() + s.rolls
+    s.rolls = s.waits[size]; s.readyAt = now() + s.rolls
     sound('shoot', size, power); onThrow({angle, power, size})
     return true
   }

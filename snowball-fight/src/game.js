@@ -2,6 +2,12 @@
 // nothing of the network, the screens, or the world: the host connects them.
 export const LEAST = 3, MOST = 5 // places in a team
 export const LEVELS = ['low', 'medium', 'high']
+// Seconds from a throw until the next one, by the size of the snowball thrown; chosen on the PC
+export const WAITS = {small: {usual: 2, least: 1, most: 5, step: 0.5}, big: {usual: 6, least: 4, most: 12, step: 1}}
+export const usualWaits = () => Object.fromEntries(Object.entries(WAITS).map(([size, w]) => [size, w.usual]))
+const fits = (size, seconds) => Object.hasOwn(WAITS, size) && seconds >= WAITS[size].least && seconds <= WAITS[size].most
+/** Of what was stored, only what is right */
+export const checkedWaits = waits => Object.fromEntries(Object.entries(waits ?? {}).filter(([size, s]) => typeof s === 'number' && fits(size, s)))
 export const AWAY = 10000 // ms until a bot plays for one who is away
 
 const shuffled = (n, random) => { const a = Array.from({length: n}, (_, i) => i); for (let i = n - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a }
@@ -9,6 +15,7 @@ const shuffled = (n, random) => { const a = Array.from({length: n}, (_, i) => i)
 export const newGame = (random = Math.random) => ({
   phase: 'lobby', // lobby | round | results
   levels: ['medium', 'medium'], // of the bots of each team
+  waits: usualWaits(),
   players: {}, // id -> {name, team: 0 | 1 | null, connected, awayAt}
   names: shuffled(2 * MOST, random), // which name of the list each bot has: by team, then by place
   scores: [0, 0], rounds: 0, keys: 0,
@@ -42,6 +49,7 @@ export class Game {
     order.forEach((n, i) => { players[ids[n]].team = i < 2 * MOST ? (first + i) % 2 : null })
   }
   setLevel(team, level) { if (LEVELS.includes(level) && this.state.phase !== 'round') this.state.levels[team] = level }
+  setWait(size, seconds) { if (fits(size, seconds) && this.state.phase !== 'round') this.state.waits[size] = seconds }
   #people(team) { return Object.keys(this.state.players).filter(id => this.state.players[id].team === team) }
   #freeTeam() { const [a, b] = [0, 1].map(t => this.#people(t).length); return Math.min(a, b) >= MOST ? null : b < a ? 1 : 0 }
 
@@ -109,8 +117,8 @@ export class Game {
 
   /** What one player may see; `world`: what the host knows of the round, {out, left, wait} */
   viewFor(id, botNames, world = {}) {
-    const {phase, scores, players, round, levels} = this.state, place = this.placeOf(id)
-    const view = {phase, scores, team: players[id]?.team ?? null, teams: this.places.map((list, side) => list.map((p, i) => ({name: this.nameOf(p, side, i, botNames), bot: p.bot ? levels[side] : undefined, me: p.id === id || undefined})))}
+    const {phase, scores, players, round, levels, waits} = this.state, place = this.placeOf(id)
+    const view = {phase, scores, waits, team: players[id]?.team ?? null, teams: this.places.map((list, side) => list.map((p, i) => ({name: this.nameOf(p, side, i, botNames), bot: p.bot ? levels[side] : undefined, me: p.id === id || undefined})))}
     if (phase !== 'lobby') view.round = {key: round.key, number: round.number, points: round.points, winner: round.winner, size: round.places[0].length, place, ...world}
     return view
   }

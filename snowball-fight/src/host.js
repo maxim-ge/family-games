@@ -2,7 +2,7 @@
 import qrcode from 'qrcode-generator'
 import {join, newRoomName} from 'connection'
 import {crest, icon} from 'shared/scene.js'
-import {Game, LEVELS} from './game.js'
+import {Game, LEVELS, WAITS, usualWaits, checkedWaits} from './game.js'
 import {createWorld, SIZES, STEP, W} from './world.js'
 import {botThrow, rest} from './bots.js'
 import {createField, panOf} from './field.js'
@@ -20,6 +20,7 @@ export async function startHost(main, status) {
   await theOnlyTab('snowball-fight-host', () => status(t.twoTabs, 'bad'))
   const net = await join({app: APP, room, isHost: true}), saved = store.get('game')
   const game = new Game(saved?.room === room ? saved.state : undefined), {players} = game.state
+  game.state.waits = usualWaits(); Object.assign(game.state.waits, checkedWaits(store.get('waits'))) // kept apart from the game, so also for a new room
   for (const p of Object.values(players)) Object.assign(p, {connected: false, awayAt: Date.now()}) // until they come back
   const audio = createAudio('pc'), world = createWorld()
 
@@ -57,7 +58,7 @@ export async function startHost(main, status) {
   function start() { game.start(); build(); audio.play('start'); changed() }
   function thrown(side, index, size) {
     const p = places[side][index]
-    p.rolls = SIZES[size].load; p.ready = Math.max(clock, p.ready) + p.rolls; moving = true
+    p.rolls = game.state.waits[size]; p.ready = Math.max(clock, p.ready) + p.rolls; moving = true
   }
   function playBots() {
     const now = Date.now()
@@ -125,23 +126,28 @@ export async function startHost(main, status) {
       away.map(([id, p]) => h('span', {}, chip(id, p), h('button', {class: 'quiet x', 'aria-label': t.remove(p.name), onclick: act(() => game.remove(id))}, '×')))), levels(side))
   }
 
+  const wait = size => {
+    const {least, most, step} = WAITS[size], now = game.state.waits[size], to = by => ({class: 'quiet', disabled: now + by < least || now + by > most, onclick: act(() => { game.setWait(size, now + by); store.set('waits', game.state.waits) })})
+    return h('div', {class: 'wait', role: 'group', 'aria-label': t.sizes[size], 'data-wait': size}, h('i', {class: `ball ${size}`}), t.sizes[size], h('button', {...to(-step), 'aria-label': t.less}, '−'), h('b', {}, t.seconds(now)), h('button', {...to(step), 'aria-label': t.more}, '+'))
+  }
+
   let onlineAt = Date.now()
   function checkServers() {
     if (net.online()) onlineAt = Date.now()
     status(Date.now() - onlineAt < PATIENCE ? '' : t.offline, 'bad')
   }
   function render() {
-    const {phase, scores, round, levels: botLevels, players} = game.state, lobby = phase === 'lobby', servers = net.servers()
+    const {phase, scores, round, levels: botLevels, waits, players} = game.state, lobby = phase === 'lobby', servers = net.servers()
     main.dataset.phase = phase; checkServers()
     paint(parts.head, [lang, phase, round?.number, scores, audio.muted], () => [
       h('h1', lobby ? {class: 'title'} : {}, lobby ? [icon('tree'), t.title] : t.round(round.number)),
       h('button', {class: 'quiet sound', 'aria-label': t.sound, title: t.sound, 'aria-pressed': String(!audio.muted), onclick: () => { audio.toggle(); render() }}, icon(audio.muted ? 'mute' : 'sound')),
       h('div', {class: 'scores', 'aria-label': t.points, title: t.points}, h('b', {class: 't0'}, String(scores[0])), ' : ', h('b', {class: 't1'}, String(scores[1])))])
     paint(parts.join, [lang, lobby], () => lobby ? [h('h2', {}, t.scan), ...joinBox()] : h('details', {}, h('summary', {}, t.late), ...joinBox()))
-    paint(parts.teams, [lang, lobby, players, botLevels], () => {
+    paint(parts.teams, [lang, lobby, players, botLevels, waits], () => {
       if (!lobby) return null
       const lineup = game.lineup(), waiting = Object.entries(players).filter(([, p]) => p.team === null)
-      return [team(0, lineup[0]), team(1, lineup[1]), waiting.length > 0 && h('div', {class: 'waiting'}, h('p', {}, t.waiting), waiting.map(([id, p]) => chip(id, p))), h('p', {class: 'hint'}, Object.keys(players).length ? t.moveHint : t.nobody)]
+      return [team(0, lineup[0]), team(1, lineup[1]), waiting.length > 0 && h('div', {class: 'waiting'}, h('p', {}, t.waiting), waiting.map(([id, p]) => chip(id, p))), h('p', {class: 'hint'}, Object.keys(players).length ? t.moveHint : t.nobody), h('div', {class: 'waits'}, h('span', {}, t.waits), Object.keys(WAITS).map(wait))]
     })
     paint(parts.stage, [lang, lobby], () => { field.el.setAttribute('aria-label', t.field); return lobby ? null : h('div', {class: 'screen'}, field.el, h('div', {class: 'bar'}, [0, 1].map(side => h('div', {class: `side t${side}`}, side ? [dots[1], t.teams[1]] : [t.teams[0], dots[0]]))), banner) })
     if (!lobby) for (const side of [0, 1]) dots[side].textContent = '●'.repeat(world.left(side)) + '○'.repeat(Math.max(0, round.places[0].length - world.left(side)))

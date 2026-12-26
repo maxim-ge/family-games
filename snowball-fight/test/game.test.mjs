@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {Game, newGame, AWAY} from '../src/game.js'
+import {Game, newGame, AWAY, checkedWaits} from '../src/game.js'
 const NAMES = Array.from({length: 10}, (_, i) => `bot${i}`)
 const made = (...names) => { const g = new Game(newGame()); names.forEach(n => g.register(n, n)); return g }
 const ids = g => g.places.map(l => l.map(p => p.id ?? 'bot'))
@@ -49,3 +49,8 @@ test('teams do not change during a round; a reload of the host starts it again',
   g.knockedOut(1); const {key} = g.state.round; const h = new Game(JSON.parse(JSON.stringify(g.state))); h.again(); assert.notEqual(h.state.round.key, key); assert.deepEqual(h.state.round.points, [0, 0]); assert.equal(h.state.round.number, 1)
 })
 test('shuffling evens out the teams', () => { const g = made(...'abcde'); g.shuffle(); const n = [0, 1].map(t => Object.values(g.state.players).filter(p => p.team === t).length); assert.equal(Math.abs(n[0] - n[1]), 1) })
+test('the waits: 2 and 6 seconds, changed between rounds, within limits, and sent to the players', () => {
+  const g = made('a'); assert.deepEqual(g.state.waits, {small: 2, big: 6}); g.setWait('big', 8); g.setWait('small', 0.5); g.setWait('huge', 3); assert.deepEqual(g.viewFor('a', NAMES).waits, {small: 2, big: 8})
+  g.start(); g.setWait('big', 5); assert.equal(g.state.waits.big, 8); g.finish([1, 0]); g.restart(); assert.equal(g.state.waits.big, 8, 'a new game keeps them')
+  assert.deepEqual(checkedWaits({small: 3, big: 99, other: 2}), {small: 3}); assert.deepEqual(checkedWaits({big: '7'}), {}); assert.deepEqual(checkedWaits(null), {})
+})

@@ -8,7 +8,9 @@ await family('screens', async ({step, host, player, shot}) => {
   await pc.waitForFunction(() => document.querySelectorAll('.chip:not(.bot)').length === 1); await pc.click('#start'); await anna.waitForSelector('#sling')
   const fits = async (page, sizes) => { for (const [width, height] of sizes) {
     await page.setViewportSize({width, height}); await page.waitForTimeout(250)
-    const [h, w] = await page.evaluate(() => [document.documentElement.scrollHeight, document.documentElement.scrollWidth]); assert.ok(h <= height && w <= width, `${width}x${height}: the page is ${w}x${h}`); await shot(page, `screen-${width}`)
+    const [h, w] = await page.evaluate(() => [document.documentElement.scrollHeight, document.documentElement.scrollWidth]); assert.ok(h <= height && w <= width, `${width}x${height}: the page is ${w}x${h}`)
+    if (page === anna) { const [bar, sling] = await page.evaluate(() => ['.loading', '#sling'].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return {top: r.top, bottom: r.bottom, height: r.height} })); assert.ok(bar.height > 12 && bar.bottom < height / 2 && (width > height || bar.bottom <= sling.top) && sling.height > 150, `${width}x${height}: ${JSON.stringify([bar, sling])}`) }
+    await shot(page, `screen-${width}`)
   } }
   await fits(anna, [[360, 640], [375, 553], [740, 360], [820, 1180], [390, 760]]); await fits(pc, [[1920, 1000], [1280, 640], [1200, 800]]); step('a round fits phones, a tablet, a phone held sideways, and PCs')
   const frames = await pc.evaluate(async () => { let n = 0; const t = performance.now(); while (performance.now() - t < 3000) { await new Promise(requestAnimationFrame); n++ } return Math.round(n / 3) }); assert.ok(frames > 40, `${frames} frames a second`)

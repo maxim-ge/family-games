@@ -5,11 +5,11 @@ export const W = 1600, H = 800, GROUND = 690, STEP = 1000 / 120
 export const MATERIALS = {snow: {hp: 20, density: 0.0009}, ice: {hp: 34, density: 0.0011}, wood: {hp: 60, density: 0.0009}, gift: {hp: 26, density: 0.0007}}
 export const G = 0.001 * (1000 / 60) ** 2 // px per step of 1/60 s, squared
 export const MAX = 23
-// wall, body: how hard it hits a block and a character; load: seconds until the next throw
+// wall, body: how hard it hits a block and a character
 export const STRENGTH = 4 // of all the blocks
 export const HEAVY = 3 // how many times heavier the blocks and characters are, so that a hit does not topple all
 export const SIZES = {
-  small: {r: 11, mass: 1.2, wall: 0.5, body: 4.5, load: 2.5}, big: {r: 25, mass: 6.5, wall: 12, body: 0.3, load: 8}}
+  small: {r: 11, mass: 1.2, wall: 0.5, body: 4.5}, big: {r: 25, mass: 6.5, wall: 12, body: 0.3}}
 export const LIFE = 135 // of a character
 // The wind, from -1, hard to the left, to 1: a part of the gravity, and the lighter the snowball, the more
 export const WIND = 0.2, DRIFT = {small: 1.3, big: 0.7}

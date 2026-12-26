@@ -20,7 +20,7 @@ export async function startPlayer(main, status, roomCode) {
 
   const parts = Object.fromEntries(['head', 'stage', 'play'].map(n => [n, h('section', {class: n})]))
   const say = h('h1', {class: 'say'}), hint = h('p', {class: 'hint'}), load = h('i'), sizes = h('div', {class: 'sizes', role: 'group'}), again = h('button', {class: 'main', id: 'again', onclick: () => sling.again()})
-  parts.play.append(say, hint, sling.el, h('div', {class: 'loading'}, load), sizes, again)
+  parts.play.append(say, h('div', {class: 'loading'}, load), hint, sling.el, sizes, again)
   main.replaceChildren(...Object.values(parts)); main.className = 'player'
 
   const enter = async () => {
@@ -55,7 +55,7 @@ export async function startPlayer(main, status, roomCode) {
     const was = view?.round, next = data.view.round, place = next?.place
     if (place && (was?.key !== next.key || was.place?.side !== place.side || was.place?.index !== place.index)) { sling.reset(place.side); pending.clear() }
     else if (place && next.out && !was.out) { audio.play('out'); navigator.vibrate?.([80, 60, 160]) }
-    view = data.view
+    view = data.view; sling.state.waits = view.waits
     if (place) { sling.state.out = next.out; if (!pending.size) sling.sync(next.wait) }
     if (!connected) { connected = true; status(''); showWay(); measure() }
     render()
@@ -81,7 +81,7 @@ export async function startPlayer(main, status, roomCode) {
       : phase === 'round' ? h('h1', {}, t.full)
       : phase === 'lobby' ? [h('h1', {}, mine === null ? t.full : t.youIn(t.teams[mine])), h('div', {class: 'two'}, team(0), team(1)), h('p', {class: 'hint'}, t.wait), h('button', {class: 'quiet', onclick: () => { store.set('joined', null); location.reload() }}, t.rename)]
       : [h('h1', {class: 'winner'}, round.winner !== null && crest(round.winner), round.winner === null ? t.draw : t.win(t.teams[round.winner])), h('p', {class: 'hint'}, round.winner === null || mine === null ? t.look : round.winner === mine ? t.won : t.lostRound), h('p', {class: 'points'}, `${t.points}: `, h('b', {class: 't0'}, `+${round.points[0]}`), ' : ', h('b', {class: 't1'}, `+${round.points[1]}`))])
-    paint(sizes, [lang, sling.state.size], () => Object.keys(SIZES).map(size => h('button', {'data-size': size, 'aria-pressed': String(sling.state.size === size), onclick: () => { sling.state.size = size; render() }}, h('i', {class: size}), t.sizes[size], h('small', {}, t.seconds(SIZES[size].load)), h('small', {}, t.uses[size]))))
+    paint(sizes, [lang, sling.state.size, view?.waits], () => !view ? null : Object.keys(SIZES).map(size => h('button', {'data-size': size, 'aria-pressed': String(sling.state.size === size), onclick: () => { sling.state.size = size; render() }}, h('i', {class: size}), t.sizes[size], h('small', {}, t.seconds(view.waits[size])), h('small', {}, t.uses[size]))))
     sizes.setAttribute('aria-label', t.size); again.textContent = t.again; sling.el.firstChild.setAttribute('aria-label', t.sling)
     showWay()
   }
