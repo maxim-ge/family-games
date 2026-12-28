@@ -18,7 +18,7 @@ export function wake() { // after a tap, as browsers ask
   if (navigator.audioSession) try { navigator.audioSession.type = 'playback' } catch { /* not supported */ }
   audio = new AudioContext(); audio.resume().catch(() => {})
   out = audio.createGain(); out.gain.value = muted() ? 0 : 1
-  const limit = audio.createDynamicsCompressor(); limit.threshold.value = -9; limit.ratio.value = 10; limit.attack.value = 0.002; limit.release.value = 0.15; out.connect(limit).connect(audio.destination)
+  const limit = audio.createDynamicsCompressor(); limit.threshold.value = -4; limit.ratio.value = 10; limit.attack.value = 0.002; limit.release.value = 0.15; out.connect(limit).connect(audio.destination)
   const fill = (length, f) => { const b = audio.createBuffer(1, audio.sampleRate * length, audio.sampleRate); b.getChannelData(0).forEach((_, i, d) => { d[i] = (Math.random() * 2 - 1) * f(i / audio.sampleRate) }); return b }
   noise = fill(1, () => 1)
   // The stands send the sound back a moment later, softer and duller
@@ -31,10 +31,11 @@ export function wake() { // after a tap, as browsers ask
   }).catch(e => console.warn('no sound', e))
 }
 /** Plays a recording: how loud, how fast, from which side, after how long, and how much of it echoes */
-function sample(name, volume, {rate = 1, pan = 0, wait = 0, wet = 0.12, dull = 0} = {}) {
+function sample(name, volume, {rate = 1, pan = 0, wait = 0, wet = 0.12, dull = 0, drive = 0} = {}) {
   if (!buffers[name]) return null
   const s = audio.createBufferSource(), g = audio.createGain(), side = audio.createStereoPanner(); s.buffer = buffers[name]; s.playbackRate.value = rate; g.gain.value = volume; side.pan.value = Math.max(-1, Math.min(1, pan)) * 0.8
   let from = s; if (dull) { const f = audio.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = dull; from = s.connect(f) }
+  if (drive) { const w = audio.createWaveShaper(); w.curve = Float32Array.from({length: 1025}, (_, i) => Math.tanh((i / 512 - 1) * drive)); w.oversample = '2x'; from = from.connect(w) } // fuller, and so louder, also on the small speaker of a phone
   from.connect(g).connect(side).connect(out); if (wet) { const send = audio.createGain(); send.gain.value = wet; g.connect(send).connect(echo) }
   s.start(audio.currentTime + wait); return {stop() { g.gain.setTargetAtTime(0, audio.currentTime, 0.04); s.stop(audio.currentTime + 0.3) }}
 }
@@ -45,10 +46,12 @@ function ohh() {
   if (audio.currentTime - groaned < 2) return; groaned = audio.currentTime
   groan = [[0.92, -0.6, 0.28], [1, 0.1, 0.33], [1.06, 0.6, 0.38]].map(([rate, pan, wait]) => sample('ohh', 0.3, {rate, pan, wait, wet: 0.4}))
 }
+/** The crowd steps back for a moment, so that the kick stands out */
+function duck() { const at = audio.currentTime, g = murmur.gain; g.cancelScheduledValues(at); g.setTargetAtTime(level * 0.35, at, 0.01); g.setTargetAtTime(level, at + 0.2, 0.25) }
 const here = {pan: 0, near: 1}
 const all = {
-  kick({pan, near}, p) { sample(any('kick', 3), (0.45 + 0.55 * p) * (0.3 + 0.7 * near), {rate: about(1.08 - 0.18 * p), pan, wet: 0.12 + 0.25 * p}) },
-  pass({pan, near}) { sample(any('touch', 3), 0.65 * near, {rate: about(1), pan}) },
+  kick({pan, near}, p) { sample(any('kick', 3), (0.75 + 0.25 * p) * (0.3 + 0.7 * near), {rate: about(1.08 - 0.18 * p), pan, wet: 0.12 + 0.2 * p, drive: 4.5 + 2.5 * p}); duck() },
+  pass({pan, near}) { sample(any('touch', 3), 0.8 * near, {rate: about(1), pan, drive: 4.5}) },
   miss() { whoosh() },
   bounce({pan, near}, hit = 3) { sample(any('bounce', 2), Math.min(0.8, hit * 0.09) * near, {rate: about(1), pan}) },
   save({pan, near}) { sample('kick2', 0.9 * Math.sqrt(near), {rate: about(0.75), pan, dull: 1800, wet: 0.3}); ohh() },
