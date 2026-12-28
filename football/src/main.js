@@ -91,8 +91,8 @@ function key(e, on) {
   if (e.code === 'Space' && mode === 'play' && !sensors) { e.preventDefault(); on ? held ||= now : release() }
 }
 function release() { if (!held) return; hit(clamp((now - held) / 700, 0.15, 1)); held = 0 }
-/** The curl of the next hit: -1 to the left, 1 to the right */
-function bendBy(d) { curl = clamp(curl + d, -1, 1) }
+/** Bends the next hit by a slide, d > 0 to the right: the ball sets off to the side of the slide, and curls back the other way. The curl is -1 to the left, 1 to the right */
+function bendBy(d) { curl = clamp(curl - d, -1, 1) }
 let swipe = null
 canvas.addEventListener('pointerdown', e => {
   canvas.setPointerCapture(e.pointerId)
@@ -112,7 +112,7 @@ canvas.addEventListener('pointermove', e => {
 // The screens
 const button = (text, act, props) => h('button', {onclick: act, ...props}, text)
 const retreatButton = () => h('button', {class: 'retreat', id: 'retreat', 'aria-label': t.retreat, onpointerdown: e => { e.target.setPointerCapture(e.pointerId); retreat(true) }, onpointerup: () => retreat(false), onpointercancel: () => { back = 0 }, oncontextmenu: e => e.preventDefault()}, '▼')
-const press = (name, text, cls = '') => h('button', {class: cls, 'aria-label': name, onpointerdown: e => { e.target.setPointerCapture(e.pointerId); name === 'hit' ? (held = now, bendFrom = e.clientX) : pad[name] = 1 }, onpointermove: e => { if (name === 'hit' && held) { const d = e.clientX - bendFrom; curl = Math.sign(d) * clamp((Math.abs(d) - 12) / 60, 0, 1) } }, onpointerup: () => name === 'hit' ? release() : pad[name] = 0, onpointercancel: () => { held = 0; if (name !== 'hit') pad[name] = 0 }, oncontextmenu: e => e.preventDefault()}, text)
+const press = (name, text, cls = '') => h('button', {class: cls, 'aria-label': name, onpointerdown: e => { e.target.setPointerCapture(e.pointerId); name === 'hit' ? (held = now, bendFrom = e.clientX) : pad[name] = 1 }, onpointermove: e => { if (name === 'hit' && held) { const d = e.clientX - bendFrom; curl = -Math.sign(d) * clamp((Math.abs(d) - 12) / 60, 0, 1) } }, onpointerup: () => name === 'hit' ? release() : pad[name] = 0, onpointercancel: () => { held = 0; if (name !== 'hit') pad[name] = 0 }, oncontextmenu: e => e.preventDefault()}, text)
 let bendFrom = 0
 const parts = {}
 function draw() {

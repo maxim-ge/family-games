@@ -5,7 +5,7 @@ A prototype, not a game yet, and not listed on the start page: football in the f
 - Jog in place to run, turn to look around, lean the phone to step aside, and push it to hit the ball, which goes where the marker is, as high as you look
 - Look at Frosty, the teammate, and push: that is a pass; he gives it back, or shoots
 - A shot comes down somewhere within the circle of the marker, a harder one further from its middle
-- Swipe left or right before the push, and the ball curls, back to where you look; dots on the grass show its way. A tap makes it straight again, and so does a hit
+- Swipe left or right before the push, and the ball sets off to that side, then curls back to where you look: a swipe to the right curls it to the left; dots on the grass show its way. A tap makes it straight again, and so does a hit
 - Or play with buttons: hold "Hit" for a stronger one, and slide it aside to curl. On a PC: W, A, D, the mouse, the space bar, Q and E to curl, and R for the ball
 - Hold ▼ and jog to run backwards, still looking ahead; tap it to turn right round, without turning yourself. S on a PC
 - Hold a finger on the screen for a moment, then slide it, to look around while running the same way; let go, and the view comes back. A hit still goes ahead
