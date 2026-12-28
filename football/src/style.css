@@ -5,12 +5,12 @@ nav { top: calc(8px + env(safe-area-inset-top)) }
 [data-mode=play] nav, [data-mode=show] nav { display: none }
 main { position: fixed; inset: 0; pointer-events: none }
 main button, .panel { pointer-events: auto }
-.menu { position: absolute; inset: 0; overflow: auto; pointer-events: auto; padding: calc(64px + env(safe-area-inset-top)) 18px 24px; display: grid; gap: 14px; align-content: center; justify-items: center; background: #0a143399 }
+.menu { position: absolute; inset: 0; overflow: auto; pointer-events: auto; padding: calc(64px + env(safe-area-inset-top)) 18px 24px; display: grid; gap: 14px; align-content: safe center; justify-items: center; background: #0a143399 }
 .menu > * { width: min(100%, 460px) }
 .menu .title { text-align: center }
 .menu ul { background: var(--panel); border-radius: 14px; padding: 12px 14px 12px 32px; display: grid; gap: 6px }
 .menu .care { background: #6d1b27e6; border-radius: 14px; padding: 10px 14px; font-weight: 600 }
-.menu .bad { background: var(--panel); border-radius: 14px; padding: 10px 14px }
+.menu .bad { background: #fff3d6; color: #6d1b27; border: 3px solid #ffd23f; border-radius: 14px; padding: 10px 14px; font-weight: 700 }
 .menu .credit { text-align: center }
 .menu .credit a { color: inherit }
 .menu .main { font-size: 1.2rem; padding: 12px }

@@ -27,7 +27,12 @@ try {
   await until(phone, () => !test.play.celebrating); await phone.evaluate(() => { person.yaw = 100 }); await until(phone, () => test.look.yaw > 1.5); await shot(phone, 'arrow'); await phone.tap('#center'); await phone.waitForTimeout(300)
   assert.ok(await phone.evaluate(() => Math.abs(test.look.yaw - Math.atan2(test.play.player.x, test.play.player.z + 15)) < 0.05)); await phone.tap('#settings'); await until(phone, () => /pushes 1/.test(document.querySelector('.numbers').textContent)); await shot(phone, 'settings'); console.log('the goal ahead again, and the numbers')
 
-  const pc = await open({viewport: {width: 1100, height: 700}}); await pc.click('#start'); await pc.waitForSelector('.bad'); console.log('a PC with no sensors is told so')
+  const pc = await open({viewport: {width: 1100, height: 700}}); await pc.click('#start'); await until(pc, () => document.querySelector('#start').textContent.includes('Asking')); await until(pc, () => document.querySelector('.bad')?.textContent.includes('not a phone')); console.log('the button answers at once, and a PC with no sensors is told so')
+  for (const [answer, told] of [["Promise.resolve('denied')", 'not allowed'], ["(() => { throw new Error('no gesture') })()", 'no gesture'], ["Promise.resolve('granted')", 'turning: no, movement: no']]) {
+    const iphone = await open({viewport: {width: 375, height: 553}, isMobile: true, hasTouch: true}); await iphone.evaluate(a => { for (const E of [DeviceMotionEvent, DeviceOrientationEvent]) E.requestPermission = new Function(`return ${a}`) }, answer)
+    assert.ok(await iphone.evaluate(() => document.querySelector('.title').getBoundingClientRect().top >= 0)); await iphone.tap('#start'); await until(iphone, told => { const b = document.querySelector('.bad'), r = b?.getBoundingClientRect(); return b?.textContent.includes(told) && r.top >= 0 && r.bottom <= innerHeight }, told); await shot(iphone, 'refused'); await iphone.close()
+  }
+  console.log('an iPhone that refuses, fails, or gives nothing says so')
   await pc.click('#show'); for (const [name, a] of [['front', 0], ['side', 1.2], ['back', 3.1]]) { await pc.evaluate(a => { test.orbit.a = a }, a); await pc.waitForTimeout(400); await shot(pc, `show-${name}`) }
   await pc.click('text=Back'); await pc.click('#hands'); await pc.keyboard.down('KeyW'); await until(pc, () => test.play.hasBall); await pc.keyboard.up('KeyW'); await shot(pc, 'pc')
   await pc.keyboard.down('Space'); await pc.waitForTimeout(400); await pc.keyboard.up('Space'); await until(pc, () => test.play.shots === 1); console.log(`with the keyboard; ${await pc.evaluate(() => test.fps)} frames a second with no graphics card`)

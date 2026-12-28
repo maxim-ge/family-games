@@ -37,20 +37,35 @@ function listen() {
   addEventListener('deviceorientation', e => { if (e.alpha === null || e.beta === null) return; motion.orientation(e.alpha, e.beta, e.gamma, screenAngle()); last = e })
   addEventListener('devicemotion', e => {
     const of = a => a && a.x !== null ? [a.x, a.y, a.z] : null, a = of(e.acceleration), g = of(e.accelerationIncludingGravity), at = performance.now(), steps = motion.steps
+    if (!g) return // with no sensor Chrome still sends one, empty
     motion.motion(a, g, at); if (motion.steps > steps && mode === 'play') sounds.step()
     rate.push(at); while (rate[0] < at - 1000) rate.shift()
-    if (g) record.push([Math.round(at), ...[last?.alpha, last?.beta, last?.gamma, ...(a ?? [null, null, null]), ...g].map(x => typeof x === 'number' ? Math.round(x * 100) / 100 : null), motion.steps, motion.pushes]); while (record.length && record[0][0] < at - 30000) record.shift()
+    record.push([Math.round(at), ...[last?.alpha, last?.beta, last?.gamma, ...(a ?? [null, null, null]), ...g].map(x => typeof x === 'number' ? Math.round(x * 100) / 100 : null), motion.steps, motion.pushes]); while (record.length && record[0][0] < at - 30000) record.shift()
   })
 }
 let last
 async function askSensors() { // an iPhone asks for a permission, only after a tap
-  for (const E of [globalThis.DeviceMotionEvent, globalThis.DeviceOrientationEvent]) if (E?.requestPermission && await E.requestPermission().catch(() => 'denied') !== 'granted') return t.refused
-  listen(); for (let i = 0; i < 20 && !(motion.attitude && rate.length); i++) await new Promise(r => setTimeout(r, 75))
-  return motion.attitude && rate.length ? '' : t.noSensors
+  const wait = ms => new Promise(r => setTimeout(r, ms))
+  try { // both within the tap itself; whatever comes, or does not, the player is told
+    const asked = [globalThis.DeviceMotionEvent, globalThis.DeviceOrientationEvent].filter(E => E?.requestPermission).map(E => E.requestPermission())
+    const answers = await Promise.race([Promise.all(asked), wait(20000).then(() => null)])
+    if (!answers) return t.noAnswer
+    if (answers.some(x => x !== 'granted')) return t.refused
+  } catch (error) { return `${t.refused} (${error.message})` }
+  listen(); for (let i = 0; i < 27 && !(motion.attitude && rate.length); i++) await wait(75)
+  if (motion.attitude && rate.length) return ''
+  return matchMedia('(pointer: coarse)').matches ? t.noSensors(Boolean(motion.attitude), rate.length > 0) : t.notPhone
 }
 /** The way the phone looks now becomes the way to the goal */
 function goalAhead() { const a = motion.attitude, p = play.player; if (!a) return; const goal = Math.atan2(p.x, p.z - GOAL.z); center.yaw = turn(goal, a.yaw); center.pitch = a.pitch + 0.08; Object.assign(look, {yaw: goal, pitch: -0.08, roll: a.roll}) }
 
+async function start(e) {
+  const b = e.currentTarget; b.disabled = true; b.textContent = t.asking; document.querySelector('.menu .bad')?.remove()
+  try { const answer = askSensors(); wake(); stayAwake(); message = await answer } catch (error) { message = error.message }
+  if (mode !== 'menu') return // buttons were chosen meanwhile
+  if (!message) return begin(true)
+  draw(); document.querySelector('.menu .bad').scrollIntoView({block: 'center'})
+}
 function begin(withSensors) { play = newPlay(); sensors = withSensors; kicked = -9; Object.assign(look, {yaw: 0, pitch: -0.1, roll: 0}); if (sensors) goalAhead(); go('play') }
 function go(next) { mode = next; details = false; document.body.dataset.mode = next; draw() }
 addEventListener('keydown', e => key(e, 1)); addEventListener('keyup', e => key(e, 0))
@@ -72,8 +87,8 @@ const press = (name, text, cls = '') => h('button', {class: cls, 'aria-label': n
 const parts = {}
 function draw() {
   main.className = mode === 'play' && !sensors ? 'hands' : ''
-  if (mode === 'menu') return main.replaceChildren(h('div', {class: 'menu'}, h('h1', {class: 'title'}, t.title), h('ul', {}, t.about.map(x => h('li', {}, x))), h('p', {class: 'care'}, t.care), message && h('p', {class: 'bad'}, message), h('p', {class: 'hint'}, t.hold),
-    button(t.start, async () => { wake(); stayAwake(); message = await askSensors(); message ? draw() : begin(true) }, {class: 'main', id: 'start'}), button(t.hands, () => { wake(); message = ''; begin(false) }, {id: 'hands'}), button(t.show, () => go('show'), {id: 'show'}), h('small', {class: 'credit'}, '3D: ', h('a', {href: 'https://github.com/mrdoob/three.js'}, 'three.js'), ' (MIT)')))
+  if (mode === 'menu') return main.replaceChildren(h('div', {class: 'menu'}, h('h1', {class: 'title'}, t.title), h('ul', {}, t.about.map(x => h('li', {}, x))), h('p', {class: 'care'}, t.care), h('p', {class: 'hint'}, t.hold), message && h('p', {class: 'bad', role: 'alert'}, message),
+    button(t.start, start, {class: 'main', id: 'start'}), button(t.hands, () => { wake(); message = ''; begin(false) }, {id: 'hands'}), button(t.show, () => go('show'), {id: 'show'}), h('small', {class: 'credit'}, '3D: ', h('a', {href: 'https://github.com/mrdoob/three.js'}, 'three.js'), ' (MIT)')))
   if (mode === 'show') return main.replaceChildren(h('div', {class: 'top'}, button(t.back, () => go('menu'))), h('p', {class: 'tip'}, t.turn))
   Object.assign(parts, {score: h('span', {class: 'scores', id: 'goals'}), tip: h('p', {class: 'tip'}), big: h('p', {class: 'big', hidden: true}, t.goal), arrow: h('div', {class: 'arrow', hidden: true}), numbers: h('p', {class: 'numbers'})})
   parts.arrow.innerHTML = '<svg viewBox="0 0 46 46"><path d="M23 3l15 34-15-9-15 9z" fill="#ffd23f" stroke="#0c1c3f" stroke-width="3" stroke-linejoin="round"/></svg>'
