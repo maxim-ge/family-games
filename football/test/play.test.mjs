@@ -36,9 +36,9 @@ test('the ball never leaves, whatever the kicks', () => {
 })
 
 // Where the ball crosses the goal line, with nobody in goal
-function crosses(power, yaw, pitch, spin, late = 0) {
-  const p = new Play(); p.keeper = {x: 99, z: 99}; p.mate.x = -9; go(p, 1.2, {run: 1}); p.keeper.x = 99; p.kick(power, yaw, pitch, late ? 0 : spin); let widest = 0
-  for (let i = 0; i < 240; i++) { p.tick(1 / 120, {}); p.keeper.x = 99; if (late && i === late) p.twist(spin); if (Math.abs(p.ball.x) > Math.abs(widest)) widest = p.ball.x; if (p.ball.z < GOAL.z || p.celebrating) return {x: p.ball.x, y: p.ball.y, widest} }
+function crosses(power, yaw, pitch, spin) {
+  const p = new Play(); p.keeper = {x: 99, z: 99}; p.mate.x = -9; go(p, 1.2, {run: 1}); p.keeper.x = 99; p.kick(power, yaw, pitch, spin); let widest = 0
+  for (let i = 0; i < 240; i++) { p.tick(1 / 120, {}); p.keeper.x = 99; if (Math.abs(p.ball.x) > Math.abs(widest)) widest = p.ball.x; if (p.ball.z < GOAL.z || p.celebrating) return {x: p.ball.x, y: p.ball.y, widest} }
   return null
 }
 test('the ball goes as high as the player looks', () => {
@@ -55,11 +55,15 @@ test('shots scatter within the circle, harder ones more', () => {
   const [soft, hard] = [land(0), land(1)], mean = l => l.reduce((a, b) => a + b) / l.length
   assert.ok(Math.max(...soft, ...hard) < 1.15, String(Math.max(...soft, ...hard))); assert.ok(mean(hard) > 0.4 && mean(hard) > mean(soft) * 1.5, `${mean(soft)} ${mean(hard)}`)
 })
-test('the spin takes it aside, and back to where the player looked, also when it comes a little late', () => {
-  for (const pitch of [-0.2, 0]) for (const late of [0, 12]) {
-    const right = crosses(0.7, 0, pitch, 1, late), left = crosses(0.7, 0, pitch, -1, late)
+test('the spin takes it aside, and back to where the player looked', () => {
+  for (const pitch of [-0.2, 0]) {
+    const right = crosses(0.7, 0, pitch, 1), left = crosses(0.7, 0, pitch, -1)
     assert.ok(right.widest < -0.5 && left.widest > 0.5, JSON.stringify([right, left])); assert.ok(Math.abs(right.x) < 0.45 && Math.abs(left.x) < 0.45, JSON.stringify([right, left]))
   }
+})
+test('the ball takes the way that was shown', () => {
+  for (const spin of [-1, 0.5, 1]) { const p = new Play(); p.mate.x = -9; go(p, 1.2, {run: 1}); p.keeper = {x: 99, z: 99}; const way = p.way(0, 0, spin, 200); p.kick(0.7, 0, 0, spin)
+    for (let i = 0; i < 40; i++) { p.tick(1 / 120, {}); p.keeper.x = 99; const near = Math.min(...way.map(w => Math.hypot(w.x - p.ball.x, w.z - p.ball.z))); assert.ok(near < 0.2, `${spin}: ${near}`) } }
 })
 test('a push while looking at the teammate is a pass, who gives it back', () => {
   const [log, on] = events(); let passes = 0; const p = new Play({...on, pass: () => { passes += 1 }}); go(p, 1.4, {run: 1})

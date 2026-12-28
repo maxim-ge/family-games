@@ -14,7 +14,7 @@ export class Play {
   player = {x: 0, z: 1, vx: 0, vz: 0, yaw: 0}; ball = {x: 0, y: R, z: -3, vx: 0, vy: 0, vz: 0, spin: 0}; keeper = {x: 0, z: GOAL.z + 0.7}
   mate = {x: -5, z: -5, vx: 0, vz: 0, yaw: 0, has: false, waits: false, side: -1}
   goals = 0; shots = 0; passes = 0; hasBall = false
-  #scored = 0; #free = 0; #lost = 0; #curl = null; #last = null; #held = 0; #time = 0
+  #scored = 0; #free = 0; #lost = 0; #curl = null; #held = 0; #time = 0
   /** The speeds of the weakest and of the strongest shot, in m/s, and how far a strong one may miss, in radians */
   constructor(on = {}, random = Math.random, speeds = {weak: 5.5, strong: 26, scatter: 0}) { this.on = on; this.random = random; this.speeds = speeds }
 
@@ -71,20 +71,23 @@ export class Play {
     const {weak, strong} = this.speeds, speed = weak + (strong - weak) * power
     this.shots += 1; this.#launch(this.#scattered(this.target(yaw, pitch), power), speed, spin); this.on.kick?.(power, speed); return true
   }
-  /** The twist of the phone goes on for a moment after the hit: the ball is sent to the same place another way */
-  twist(spin) { const l = this.#last; if (l && this.#time - l.at < 0.3 && this.#free && !this.#scored) this.#launch(l.to, l.speed, spin, l.at) }
   /** Along the ground, to where the other one will be, and not too fast to stop */
   #pass(to, spin) {
     const arrives = 4.5; let d = far(this.ball, to), at = to
     for (let i = 0; i < 3; i++) { const t = Math.log((arrives + GROUND * d) / arrives) / GROUND; at = {x: clamp(to.x + to.vx * t * 0.8, -FIELD.x, FIELD.x), z: clamp(to.z + to.vz * t * 0.8, GOAL.z + 1.5, FIELD.z)}; d = far(this.ball, at) }
-    this.#launch({...at, y: R}, arrives + GROUND * d, spin)
+    return this.#launch({...at, y: R}, arrives + GROUND * d, spin)
   }
-  #launch(to, speed, spin, at = this.#time) {
+  #launch(to, speed, spin) {
     const b = this.ball, dx = to.x - b.x, dz = to.z - b.z, d = Math.max(0.3, Math.hypot(dx, dz)), u = {x: dx / d, z: dz / d}, low = to.y < 0.45, k = low ? GROUND : AIR
     const time = -Math.log(Math.max(0.12, 1 - k * d / speed)) / k // with the speed it loses on the way
     const push = 2 * CURL * d * spin / time ** 2, off = -push * time / 2 // off to one side at first, back at the end
     Object.assign(b, {vx: u.x * speed - u.z * off, vz: u.z * speed + u.x * off, vy: low ? 0 : clamp((to.y - b.y) / time + 4.9 * time, 0, Math.min(11, speed * 0.75)), spin})
-    this.#curl = spin ? {x: -u.z * push, z: u.x * push, left: time} : null; this.#last = {to, speed, at}
+    this.#curl = spin ? {x: -u.z * push, z: u.x * push, left: time} : null
+  }
+  /** Where a hit would take the ball over the ground, for the picture: n points up to its target */
+  way(yaw, pitch, spin, n) {
+    const b = this.ball, to = this.passing(yaw) ? this.mate : this.target(yaw, pitch), dx = to.x - b.x, dz = to.z - b.z
+    return Array.from({length: n}, (_, i) => { const u = (i + 1) / n, off = CURL * spin * (u * u - u); return {x: b.x + dx * u - dz * off, z: b.z + dz * u + dx * off} })
   }
   /** A look that nearly meets the goal is bent towards it */
   aim(yaw) {
@@ -135,7 +138,7 @@ export class Play {
     if (b.y < GOAL.y) for (const x of [-GOAL.x, GOAL.x]) this.#bounceOff('x', 'z', {x, z: GOAL.z}, POST, 0.7, 'post')
     if (Math.abs(b.x) < GOAL.x) this.#bounceOff('y', 'z', {y: GOAL.y, z: GOAL.z}, POST, 0.7, 'post')
   }
-  #touched() { this.#curl = this.#last = null }
+  #touched() { this.#curl = null }
   #bounceOff(u, w, at, r, spring, name) {
     const b = this.ball, du = b[u] - at[u], dw = b[w] - at[w], d = Math.hypot(du, dw); if (d >= r + R || d === 0) return
     const nu = du / d, nw = dw / d, into = b['v' + u] * nu + b['v' + w] * nw; this.#touched()

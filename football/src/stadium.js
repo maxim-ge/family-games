@@ -105,6 +105,11 @@ function trail(to) {
     m.uniforms.seen.value += ((speed > 7 ? 1 : 0) - m.uniforms.seen.value) * 0.15; m.uniforms.tint.value.set(Math.abs(b.spin) > 0.05 ? '#ffc94d' : '#cfe6ff')
   }
 }
+/** Dots on the grass: the way a curled ball would take */
+function dots(to) {
+  const n = 26, m = new T.InstancedMesh(new T.CircleGeometry(0.085, 16).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({color: '#ffe04d', transparent: true, opacity: 0.95, depthWrite: false}), n), o = new T.Object3D(); m.frustumCulled = false; m.visible = false; to.add(m)
+  return Object.assign(points => { m.visible = Boolean(points); points?.forEach((p, i) => { o.position.set(p.x, 0.035, p.z); o.scale.setScalar(1 + i / n * 0.9); o.updateMatrix(); m.setMatrixAt(i, o.matrix) }); m.instanceMatrix.needsUpdate = true }, {n})
+}
 /** Under the feet of the teammate who would get a pass */
 function ring(to) {
   const m = new T.MeshBasicMaterial({color: '#ffe04d', transparent: true, opacity: 0.95, depthWrite: false, side: T.DoubleSide}), g = new T.Group(); g.visible = false; to.add(g)
@@ -120,6 +125,6 @@ export function stadium(small) {
   scene.add(new T.HemisphereLight('#b9ccff', '#5d7a78', 1.5))
   const sun = new T.DirectionalLight('#fff3dc', 2.6), fill = new T.DirectionalLight('#a9c4ff', 0.9), offset = new T.Vector3(9, 15, 8); fill.position.set(-12, 9, 14); scene.add(sun, sun.target, fill)
   sun.castShadow = true; sun.shadow.mapSize.setScalar(small ? 1024 : 2048); Object.assign(sun.shadow.camera, {left: -11, right: 11, top: 11, bottom: -11, near: 1, far: 45}); sun.shadow.normalBias = 0.03; sun.shadow.radius = 3
-  const bob = crowd(scene), flakes = snowfall(scene), ball = football(scene), tail = trail(scene), circle = ring(scene); bob(0, false)
-  return {scene, ball, tail, circle, light: at => { sun.target.position.set(at.x, 0, at.z); sun.position.copy(sun.target.position).add(offset) }, live(t, joy, pixels) { bob(t, joy); flakes.t.value = t; flakes.px.value = pixels }}
+  const bob = crowd(scene), flakes = snowfall(scene), ball = football(scene), tail = trail(scene), circle = ring(scene), path = dots(scene); bob(0, false)
+  return {scene, ball, tail, circle, path, light: at => { sun.target.position.set(at.x, 0, at.z); sun.position.copy(sun.target.position).add(offset) }, live(t, joy, pixels) { bob(t, joy); flakes.t.value = t; flakes.px.value = pixels }}
 }

@@ -4,9 +4,8 @@ const RAD = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x))
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 export const turn = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from))
 
-/** What a step and a twist must reach; a player makes them more sensitive by a number over 1; a twist of 0 is off */
-export const LIMITS = {step: 1.1, twist: 15 * RAD}
-const TWIST = {before: 130, after: 280, full: 38 * RAD} // when it is looked for around the start of a push, in ms
+/** What a step must reach; a player makes them more sensitive by a number over 1 */
+export const LIMITS = {step: 1.1}
 const LEAN = {from: 12 * RAD, full: 32 * RAD}
 
 /**
@@ -26,11 +25,11 @@ export function attitude(alpha, beta, gamma, screen = 0) {
 }
 
 export class Motion {
-  steps = 0; pushes = 0; vertical = 0; forward = 0; peak = 0; twisted = 0
-  #at = null; #last = null; #low = null; #armed = true; #times = []; #pushing = null; #quietUntil = 0; #rolls = []; #twist = null; #side = 0
+  steps = 0; pushes = 0; vertical = 0; forward = 0; peak = 0
+  #at = null; #last = null; #low = null; #armed = true; #times = []; #pushing = null; #quietUntil = 0; #side = 0
   /** from and full: the acceleration, in m/s², that makes a push, and that makes the strongest one.
-   * onPush(strength from 0 to 1, spin), then onTwist(spin) while the twist goes on; the spin is -1 to the left, 1 to the right */
-  constructor({onPush = () => {}, onTwist = () => {}, step = 1, twist = 1, from = 5, full = 21} = {}) { Object.assign(this, {onPush, onTwist, step, twist, from, full}) }
+   * onPush(strength from 0 to 1) */
+  constructor({onPush = () => {}, step = 1, from = 5, full = 21} = {}) { Object.assign(this, {onPush, step, from, full}) }
 
   orientation(alpha, beta, gamma, screen) { this.#at = attitude(alpha, beta, gamma, screen); return this.#at }
   get attitude() { return this.#at }
@@ -47,8 +46,7 @@ export class Motion {
     const a = (acceleration ?? withGravity.map((v, i) => v - this.#low[i])).map(v => v * sign)
     this.vertical += (dot(a, up) - this.vertical) * (1 - Math.exp(-dt / 35))
     this.forward += (dot(a, ahead) - this.forward) * (1 - Math.exp(-dt / 12))
-    this.#rolls.push([t, this.#at.roll]); while (this.#rolls[0][0] < t - TWIST.before) this.#rolls.shift()
-    this.#findPush(t); this.#findTwist(t); this.#findStep(t); if (!this.busy(t)) this.#side = this.#lean()
+    this.#findPush(t); this.#findStep(t); if (!this.busy(t)) this.#side = this.#lean()
   }
   #findPush(t) {
     const limit = this.from
@@ -56,21 +54,12 @@ export class Motion {
       const p = this.#pushing; p.peak = Math.max(p.peak, this.forward)
       if (this.forward > p.peak * 0.6 && t - p.from < 120) return
       this.#pushing = null; this.pushes += 1; this.peak = p.peak
-      this.#findTwist(t); this.onPush(clamp((p.peak - limit) / Math.max(1, this.full - limit), 0, 1), this.spin()); if (this.#twist) this.#twist.told = this.spin(); return
+      this.onPush(clamp((p.peak - limit) / Math.max(1, this.full - limit), 0, 1)); return
     }
     // A heavy step is felt mostly up and down, a push mostly ahead
     if (t < this.#quietUntil || this.forward < limit || this.forward < Math.abs(this.vertical) * 1.2) return
     this.#pushing = {from: t, peak: this.forward}; this.#quietUntil = t + 700
-    this.#twist = {from: t, roll: this.#rolls[0][1], told: null}; this.twisted = 0
   }
-  /** The furthest the phone was twisted, like a key, since just before the push */
-  #findTwist(t) {
-    const w = this.#twist; if (!w) return
-    if (t - w.from > TWIST.after) { this.#twist = null; return }
-    const by = -turn(w.roll, this.#at.roll); if (Math.abs(by) > Math.abs(this.twisted)) this.twisted = by
-    if (w.told !== null && Math.abs(this.spin() - w.told) > 0.05) { w.told = this.spin(); this.onTwist(w.told) }
-  }
-  spin() { const by = Math.abs(this.twisted) * this.twist; return Math.sign(this.twisted) * clamp((by - LIMITS.twist) / (TWIST.full - LIMITS.twist), 0, 1) }
   /** While the arm pushes, and shortly after */
   busy(t) { return this.#pushing !== null || t < this.#quietUntil - 300 }
   #findStep(t) {
@@ -91,6 +80,6 @@ export class Motion {
   /** How fast to run, 0 to 1 */
   run(t) { const c = this.cadence(t); return c ? clamp(0.3 + (c - 1.4) / 2.2 * 0.7, 0.3, 1) : 0 }
   /** How far the phone leans: -1 to the left, 1 to the right */
-  side() { return this.#side } // kept during a push, whose twist is not a step aside
+  side() { return this.#side } // kept during a push, which shakes the phone
   #lean() { const lean = -(this.#at?.roll ?? 0); return Math.sign(lean) * clamp((Math.abs(lean) - LEAN.from) / (LEAN.full - LEAN.from), 0, 1) }
 }
