@@ -3,10 +3,10 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "workspaces": ["connection", "shared", "word-game", "snowball-fight"],
+  "workspaces": ["connection", "shared", "word-game", "snowball-fight", "football"],
   "scripts": {
-    "build": "npm run build -w word-game && npm run build -w snowball-fight",
-    "test": "npm test -w connection && npm test -w shared && npm test -w word-game && npm test -w snowball-fight"
+    "build": "npm run build -w word-game && npm run build -w snowball-fight && npm run build -w football",
+    "test": "npm test -w connection && npm test -w shared && npm test -w word-game && npm test -w snowball-fight && npm test -w football"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",

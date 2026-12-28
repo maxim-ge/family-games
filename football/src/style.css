@@ -1,0 +1,33 @@
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none }
+body { padding: 0; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none }
+#view { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none }
+nav { top: calc(8px + env(safe-area-inset-top)) }
+[data-mode=play] nav, [data-mode=show] nav { display: none }
+main { position: fixed; inset: 0; pointer-events: none }
+main button, .panel { pointer-events: auto }
+.menu { position: absolute; inset: 0; overflow: auto; pointer-events: auto; padding: calc(64px + env(safe-area-inset-top)) 18px 24px; display: grid; gap: 14px; align-content: center; justify-items: center; background: #0a143399 }
+.menu > * { width: min(100%, 460px) }
+.menu .title { text-align: center }
+.menu ul { background: var(--panel); border-radius: 14px; padding: 12px 14px 12px 32px; display: grid; gap: 6px }
+.menu .care { background: #6d1b27e6; border-radius: 14px; padding: 10px 14px; font-weight: 600 }
+.menu .bad { background: var(--panel); border-radius: 14px; padding: 10px 14px }
+.menu .credit { text-align: center }
+.menu .credit a { color: inherit }
+.menu .main { font-size: 1.2rem; padding: 12px }
+.top { position: absolute; top: calc(10px + env(safe-area-inset-top)); left: 12px; right: 12px; display: flex; gap: 8px; align-items: center }
+.top .scores { margin-right: auto; font-weight: 800 }
+.top button { min-height: 44px; padding: 4px 12px; background: #102148cc }
+.big { position: absolute; top: 24%; left: 0; right: 0; text-align: center; font: 800 clamp(2.4rem, 13vw, 5rem)/1.1 ui-rounded, system-ui, sans-serif; text-shadow: 0 4px 0 #b3202b, 0 8px 24px #000a; animation: hop .7s ease-in-out infinite }
+.tip { position: absolute; bottom: calc(18px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); width: max-content; max-width: 88%; text-align: center; background: var(--panel); border-radius: 12px; padding: 8px 14px; font-weight: 600 }
+.hands .tip { bottom: calc(190px + env(safe-area-inset-bottom)) }
+.arrow { position: absolute; top: 50%; left: 50%; width: 46px; height: 46px; margin: -23px; filter: drop-shadow(0 2px 4px #000a) }
+.panel { position: absolute; left: 12px; right: 12px; top: calc(66px + env(safe-area-inset-top)); max-width: 420px; background: #0c1a3af2; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; display: grid; gap: 10px }
+.panel .row { display: flex; align-items: center; gap: 8px }
+.panel .row span { margin-right: auto }
+.panel .row b { min-width: 3.2em; text-align: center }
+.panel button { min-height: 42px; padding: 4px 14px }
+.numbers { font: 13px/1.5 ui-monospace, monospace; white-space: pre-wrap; color: var(--dim) }
+.pad { position: absolute; bottom: calc(18px + env(safe-area-inset-bottom)); left: 14px; right: 14px; display: flex; align-items: end; gap: 10px }
+.pad button { min-width: 62px; min-height: 62px; font-size: 1.4rem; background: #102148cc; touch-action: none }
+.pad .run { min-height: 128px }
+.pad .hit { margin-left: auto; min-width: 104px; min-height: 104px; border-radius: 50%; font-size: 1.1rem }

@@ -1,0 +1,35 @@
+// The whole prototype in Chrome, as a phone with made-up sensors, and with buttons. SHOTS=<folder> keeps pictures.
+import assert from 'node:assert/strict'
+import {spawn} from 'node:child_process'
+import {once} from 'node:events'
+import {fileURLToPath} from 'node:url'
+import {chromium} from 'playwright-core'
+
+const server = spawn(process.execPath, [fileURLToPath(new URL('../../shared/serve.mjs', import.meta.url))], {cwd: fileURLToPath(new URL('..', import.meta.url)), env: {...process.env, PORT: '0'}})
+const url = String((await once(server.stdout, 'data'))[0]).trim(), browser = await chromium.launch({channel: 'chrome', args: ['--enable-unsafe-swiftshader']}), problems = []
+const open = async options => { const p = await (await browser.newContext({locale: 'en-US', ...options})).newPage(); p.on('pageerror', e => problems.push(e.message)); p.on('console', m => { if (m.type() === 'error') problems.push(m.text()) }); await p.goto(`${url}?test`); return p }
+const shot = async (page, name) => { if (process.env.SHOTS) await page.screenshot({path: `${process.env.SHOTS}/${name}.png`}) }
+const until = (page, f, arg) => page.waitForFunction(f, arg, {timeout: 20000})
+try {
+  const phone = await open({viewport: {width: 390, height: 760}, isMobile: true, hasTouch: true}); await phone.waitForTimeout(800); await shot(phone, 'menu')
+  // A person who holds the phone: person.jog steps a second, person.yaw degrees to the left, person.push() once
+  await phone.evaluate(() => {
+    const p = globalThis.person = {jog: 0, yaw: 0, beta: 75, push: () => { p.pushed = performance.now() }, pushed: -9999}, start = performance.now()
+    setInterval(() => {
+      const now = performance.now(), b = p.beta * Math.PI / 180, d = now - p.pushed, up = p.jog ? 4 * Math.sin(2 * Math.PI * p.jog * (now - start) / 1000) : 0, ahead = d < 120 ? 26 * Math.sin(Math.PI * d / 120) : d < 260 ? -20 * Math.sin(Math.PI * (d - 120) / 140) : 0
+      const [y, z] = [up * Math.sin(b) + ahead * Math.cos(b), up * Math.cos(b) - ahead * Math.sin(b)], g = [9.8 * Math.sin(b), 9.8 * Math.cos(b)]
+      dispatchEvent(new DeviceOrientationEvent('deviceorientation', {alpha: (p.yaw + 400) % 360, beta: p.beta, gamma: 0})); dispatchEvent(new DeviceMotionEvent('devicemotion', {acceleration: {x: 0, y, z}, accelerationIncludingGravity: {x: 0, y: y + g[0], z: z + g[1]}, interval: 16}))
+    }, 16)
+  })
+  await phone.tap('#start'); await phone.waitForSelector('#goals'); assert.ok(Math.abs(await phone.evaluate(() => test.look.yaw)) < 0.05); await shot(phone, 'start'); console.log('starts with the goal ahead, however the phone was turned')
+  await phone.evaluate(() => { person.jog = 2.6 }); await until(phone, () => test.play.hasBall); await phone.waitForTimeout(500); await phone.evaluate(() => { person.jog = 0 }); await shot(phone, 'ball'); console.log('jogs to the ball, and takes it along')
+  await phone.evaluate(() => { test.play.keeper.x = 1.9; person.yaw = 8 }); await phone.waitForTimeout(700); await phone.evaluate(() => { test.play.keeper.x = 1.9; person.push() }); await until(phone, () => test.play.shots === 1); await shot(phone, 'kick'); await until(phone, () => test.play.goals === 1); await phone.waitForTimeout(250); await shot(phone, 'goal'); console.log('turns, pushes, and scores')
+  await until(phone, () => !test.play.celebrating); await phone.evaluate(() => { person.yaw = 100 }); await until(phone, () => test.look.yaw > 1.5); await shot(phone, 'arrow'); await phone.tap('#center'); await phone.waitForTimeout(300)
+  assert.ok(await phone.evaluate(() => Math.abs(test.look.yaw - Math.atan2(test.play.player.x, test.play.player.z + 15)) < 0.05)); await phone.tap('#settings'); await until(phone, () => /pushes 1/.test(document.querySelector('.numbers').textContent)); await shot(phone, 'settings'); console.log('the goal ahead again, and the numbers')
+
+  const pc = await open({viewport: {width: 1100, height: 700}}); await pc.click('#start'); await pc.waitForSelector('.bad'); console.log('a PC with no sensors is told so')
+  await pc.click('#show'); for (const [name, a] of [['front', 0], ['side', 1.2], ['back', 3.1]]) { await pc.evaluate(a => { test.orbit.a = a }, a); await pc.waitForTimeout(400); await shot(pc, `show-${name}`) }
+  await pc.click('text=Back'); await pc.click('#hands'); await pc.keyboard.down('KeyW'); await until(pc, () => test.play.hasBall); await pc.keyboard.up('KeyW'); await shot(pc, 'pc')
+  await pc.keyboard.down('Space'); await pc.waitForTimeout(400); await pc.keyboard.up('Space'); await until(pc, () => test.play.shots === 1); console.log(`with the keyboard; ${await pc.evaluate(() => test.fps)} frames a second with no graphics card`)
+  assert.deepEqual(problems, []); console.log('prototype PASSED')
+} catch (error) { console.error('prototype FAILED', error, problems); process.exitCode = 1 } finally { await browser.close(); server.kill() }
