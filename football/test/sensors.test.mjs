@@ -57,6 +57,10 @@ for (const kind of [{beta: 45}, {beta: 45, iphone: true}]) test(`a twist during 
   const spin = by => { const p = hold(kind); p.move(500); p.move(900, undefined, push(22), twist(by)); assert.equal(p.pushes.length, 1); assert.equal(Math.abs(p.m.side()), 0); return p.spins[0] }
   assert.ok(spin(50) > 0.4, 'to the right'); assert.ok(spin(-50) < -0.4, 'to the left'); assert.ok(spin(70) > spin(40)); assert.equal(Math.abs(spin(12)), 0); assert.equal(Math.abs(spin(0)), 0)
 })
+test('how hard a push must be, and how hard for full strength, can be changed', () => {
+  const push1 = (size, options) => { const p = hold(options); p.move(500); p.move(900, undefined, push(size)); return p.pushes }
+  assert.ok(push1(14)[0] < 0.25, 'a light push is weak'); assert.equal(push1(14, {from: 16}).length, 0); assert.equal(push1(60)[0], 1); assert.equal(push1(28, {full: 16})[0], 1); assert.ok(push1(28, {full: 60})[0] < 0.4)
+})
 test('a phone held leaning is not a twist', () => { const p = hold({beta: 45, gamma: 40}); p.move(500); p.move(900, undefined, push(22)); assert.equal(Math.abs(p.spins[0]), 0) })
 test('heavy steps are not pushes', () => { const p = hold({beta: 50}); p.move(4000, jog(2.8, 14)); assert.equal(p.pushes.length, 0) })
 test('standing, with a trembling hand, does nothing', () => { const p = hold(); p.move(5000); assert.equal(p.m.steps, 0); assert.equal(p.pushes.length, 0) })

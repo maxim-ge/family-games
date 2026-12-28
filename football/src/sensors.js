@@ -4,8 +4,8 @@ const RAD = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x))
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 export const turn = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from))
 
-/** The limits a player can change: 1 is usual, more is more sensitive */
-export const LIMITS = {step: 1.1, push: 8, twist: 15 * RAD}
+/** What a step and a twist must reach; a player makes them more sensitive by a number over 1 */
+export const LIMITS = {step: 1.1, twist: 15 * RAD}
 const TWIST = {before: 130, after: 280, full: 38 * RAD} // when it is looked for around the start of a push, in ms
 const LEAN = {from: 12 * RAD, full: 32 * RAD}
 
@@ -28,8 +28,9 @@ export function attitude(alpha, beta, gamma, screen = 0) {
 export class Motion {
   steps = 0; pushes = 0; vertical = 0; forward = 0; peak = 0; twisted = 0
   #at = null; #last = null; #low = null; #armed = true; #times = []; #pushing = null; #quietUntil = 0; #rolls = []; #twist = null; #side = 0
-  /** onPush(strength, spin), then onTwist(spin) while the twist goes on; the spin is -1 to the left, 1 to the right */
-  constructor({onPush = () => {}, onTwist = () => {}, step = 1, push = 1, twist = 1} = {}) { Object.assign(this, {onPush, onTwist, step, push, twist}) }
+  /** from and full: the acceleration, in m/s², that makes a push, and that makes the strongest one.
+   * onPush(strength from 0 to 1, spin), then onTwist(spin) while the twist goes on; the spin is -1 to the left, 1 to the right */
+  constructor({onPush = () => {}, onTwist = () => {}, step = 1, twist = 1, from = 8, full = 35} = {}) { Object.assign(this, {onPush, onTwist, step, twist, from, full}) }
 
   orientation(alpha, beta, gamma, screen) { this.#at = attitude(alpha, beta, gamma, screen); return this.#at }
   get attitude() { return this.#at }
@@ -50,12 +51,12 @@ export class Motion {
     this.#findPush(t); this.#findTwist(t); this.#findStep(t); if (!this.busy(t)) this.#side = this.#lean()
   }
   #findPush(t) {
-    const limit = LIMITS.push / this.push
+    const limit = this.from
     if (this.#pushing) {
       const p = this.#pushing; p.peak = Math.max(p.peak, this.forward)
       if (this.forward > p.peak * 0.6 && t - p.from < 120) return
       this.#pushing = null; this.pushes += 1; this.peak = p.peak
-      this.#findTwist(t); this.onPush(clamp((p.peak - limit * 0.8) / (limit * 2), 0.1, 1), this.spin()); if (this.#twist) this.#twist.told = this.spin(); return
+      this.#findTwist(t); this.onPush(clamp((p.peak - limit) / Math.max(1, this.full - limit), 0, 1), this.spin()); if (this.#twist) this.#twist.told = this.spin(); return
     }
     // A heavy step is felt mostly up and down, a push mostly ahead
     if (t < this.#quietUntil || this.forward < limit || this.forward < Math.abs(this.vertical) * 1.2) return

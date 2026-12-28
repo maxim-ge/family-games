@@ -15,7 +15,8 @@ export class Play {
   mate = {x: -5, z: -5, vx: 0, vz: 0, yaw: 0, has: false, waits: false, side: -1}
   goals = 0; shots = 0; passes = 0; hasBall = false
   #scored = 0; #free = 0; #lost = 0; #curl = null; #last = null; #held = 0; #time = 0
-  constructor(on = {}, random = Math.random) { this.on = on; this.random = random }
+  /** The speeds of the weakest and of the strongest shot, in m/s */
+  constructor(on = {}, random = Math.random, speeds = {weak: 5.5, strong: 26}) { this.on = on; this.random = random; this.speeds = speeds }
 
   /** One step of time: run 0 to 1, side -1 to 1, and where the player looks */
   tick(dt, {run = 0, side = 0, yaw = 0}) {
@@ -59,7 +60,8 @@ export class Play {
     if (!this.canHit) { this.on.miss?.(); return false }
     this.#free = 0.6; this.hasBall = false
     if (this.passing(yaw)) { this.passes += 1; this.mate.waits = true; this.#pass(this.mate, spin); this.on.pass?.(); return true }
-    this.shots += 1; this.#launch(this.target(yaw, pitch), 10 + 16 * power, spin); this.on.kick?.(power); return true
+    const {weak, strong} = this.speeds, speed = weak + (strong - weak) * power
+    this.shots += 1; this.#launch(this.target(yaw, pitch), speed, spin); this.on.kick?.(power, speed); return true
   }
   /** The twist of the phone goes on for a moment after the hit: the ball is sent to the same place another way */
   twist(spin) { const l = this.#last; if (l && this.#time - l.at < 0.3 && this.#free && !this.#scored) this.#launch(l.to, l.speed, spin, l.at) }
@@ -73,7 +75,7 @@ export class Play {
     const b = this.ball, dx = to.x - b.x, dz = to.z - b.z, d = Math.max(0.3, Math.hypot(dx, dz)), u = {x: dx / d, z: dz / d}, low = to.y < 0.45, k = low ? GROUND : AIR
     const time = -Math.log(Math.max(0.12, 1 - k * d / speed)) / k // with the speed it loses on the way
     const push = 2 * CURL * d * spin / time ** 2, off = -push * time / 2 // off to one side at first, back at the end
-    Object.assign(b, {vx: u.x * speed - u.z * off, vz: u.z * speed + u.x * off, vy: low ? 0 : clamp((to.y - b.y) / time + 4.9 * time, 0, 11), spin})
+    Object.assign(b, {vx: u.x * speed - u.z * off, vz: u.z * speed + u.x * off, vy: low ? 0 : clamp((to.y - b.y) / time + 4.9 * time, 0, Math.min(11, speed * 0.75)), spin})
     this.#curl = spin ? {x: -u.z * push, z: u.x * push, left: time} : null; this.#last = {to, speed, at}
   }
   /** A look that nearly meets the goal is bent towards it */

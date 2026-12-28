@@ -40,6 +40,10 @@ test('the ball goes as high as the player looks', () => {
   assert.ok(low < 0.4, `low ${low}`); assert.ok(Math.abs(middle - 1.45) < 0.25, `middle ${middle}`); assert.ok(high > middle && high < GOAL.y, `high ${high}`); assert.ok(over > GOAL.y + 0.5, `over ${over}`)
   assert.ok(Math.abs(crosses(1, 0, 0, 0).y - crosses(0.4, 0, 0, 0).y) < 0.3, 'however hard the push')
 })
+test('the weakest and the strongest shot are as fast as set', () => {
+  const speed = (power, speeds) => { let v; const p = new Play({kick: (_, s) => { v = s }}, Math.random, speeds); go(p, 1.2, {run: 1}); p.kick(power, 0); return v }
+  assert.equal(speed(0), 5.5); assert.equal(speed(1), 26); assert.equal(speed(0.5, {weak: 2, strong: 12}), 7)
+})
 test('the spin takes it aside, and back to where the player looked, also when it comes a little late', () => {
   for (const pitch of [-0.2, 0]) for (const late of [0, 12]) {
     const right = crosses(0.7, 0, pitch, 1, late), left = crosses(0.7, 0, pitch, -1, late)

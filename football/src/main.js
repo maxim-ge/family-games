@@ -16,19 +16,25 @@ const size = () => { renderer.setPixelRatio(pixels); renderer.setSize(innerWidth
 addEventListener('resize', size); size()
 
 const world = stadium(small), keeper = footballer(1, 'Rudolf'), friend = footballer(0, 'Frosty'), shoe = boot(); world.scene.add(keeper.root, friend.root, camera); camera.add(shoe); shoe.visible = false
+// What can be tuned, for now, with the usual value, the step, and the limits. The speeds are in km/h
+const KNOBS = {from: [8, 1, 2, 25, 'ms2'], full: [35, 2, 9, 80, 'ms2'], weak: [20, 2, 6, 60, 'kmh'], strong: [95, 5, 30, 160, 'kmh'], step: [1, 0.1, 0.4, 2.5], twist: [1, 0.1, 0.4, 2.5]}
+const knob = name => store.get(`knob.${name}`) ?? KNOBS[name][0], speeds = {}
+function tune() { for (const n of ['from', 'full', 'step', 'twist']) motion[n] = knob(n); speeds.weak = knob('weak') / 3.6; speeds.strong = Math.max(knob('strong'), knob('weak') + 5) / 3.6 }
+let shot = {speed: 0, at: -9, best: false}
 let mode = 'menu', sensors = false, play, motion, kicked = -9, power = 0.5, bend = 0, message = '', details = false, listening = false
 const look = {yaw: 0, pitch: -0.08, roll: 0}, center = {yaw: 0, pitch: 0}, pad = {run: 0, left: 0, right: 0}, orbit = {a: 0.35, b: 0.12}, record = [], rate = []
 let held = 0, bow = 0, now = performance.now()
 
 function newPlay() {
   const on = Object.fromEntries(['miss', 'save', 'post', 'bounce', 'pass'].map(n => [n, sounds[n]]))
-  return new Play({...on, kick: sounds.kick, goal: () => { sounds.goal(); navigator.vibrate?.([80, 60, 80, 60, 200]) }})
+  return new Play({...on, kick: (p, speed) => { sounds.kick(p); if (!speed) return // the teammate's
+    const v = Math.round(speed * 3.6), best = v > (store.get('best') ?? 0); if (best) store.set('best', v); shot = {speed: v, at: now / 1000, best} }, goal: () => { sounds.goal(); navigator.vibrate?.([80, 60, 80, 60, 200]) }}, Math.random, speeds)
 }
 /** Where the player looked when the push began: the push itself moves the phone */
 let steady = {yaw: 0, pitch: 0}
 function hit(p, spin = 0) { power = p; kicked = now / 1000; if (play.kick(p, steady.yaw, steady.pitch, spin)) navigator.vibrate?.(30 + 50 * p) }
-const newMotion = () => new Motion({step: store.get('step') ?? 1, push: store.get('push') ?? 1, twist: store.get('twist') ?? 1, onPush: (p, spin) => { if (mode === 'play' && sensors) hit(p, spin) }, onTwist: spin => { if (mode === 'play' && sensors) play.twist(spin) }})
-motion = newMotion()
+const newMotion = () => new Motion({onPush: (p, spin) => { if (mode === 'play' && sensors) hit(p, spin) }, onTwist: spin => { if (mode === 'play' && sensors) play.twist(spin) }})
+motion = newMotion(); tune()
 
 // The sensors
 const screenAngle = () => screen.orientation?.angle ?? globalThis.orientation ?? 0
@@ -91,15 +97,20 @@ function draw() {
   if (mode === 'menu') return main.replaceChildren(h('div', {class: 'menu'}, h('h1', {class: 'title'}, t.title), h('p', {class: 'care'}, t.care), h('p', {class: 'hint'}, t.hold), message && h('p', {class: 'bad', role: 'alert'}, message),
     button(t.start, start, {class: 'main', id: 'start'}), button(t.hands, () => { wake(); message = ''; begin(false) }, {id: 'hands'}), button(t.show, () => go('show'), {id: 'show'}), h('ul', {}, t.about.map(x => h('li', {}, x))), h('small', {class: 'credit'}, '3D: ', h('a', {href: 'https://github.com/mrdoob/three.js'}, 'three.js'), ' (MIT)')))
   if (mode === 'show') return main.replaceChildren(h('div', {class: 'top'}, button(t.back, () => go('menu'))), h('p', {class: 'tip'}, t.turn))
-  Object.assign(parts, {score: h('span', {class: 'scores', id: 'goals'}), tip: h('p', {class: 'tip'}), big: h('p', {class: 'big', hidden: true}, t.goal), arrow: h('div', {class: 'arrow', hidden: true}), aim: h('div', {class: 'aim', hidden: true}), numbers: h('p', {class: 'numbers'})})
+  Object.assign(parts, {score: h('span', {class: 'scores', id: 'goals'}), tip: h('p', {class: 'tip'}), big: h('p', {class: 'big', hidden: true}, t.goal), arrow: h('div', {class: 'arrow', hidden: true}), aim: h('div', {class: 'aim', hidden: true}), speed: h('p', {class: 'speed', hidden: true}), last: h('p', {class: 'last'}), numbers: h('p', {class: 'numbers'})})
   parts.arrow.innerHTML = '<svg viewBox="0 0 46 46"><path d="M23 3l15 34-15-9-15 9z" fill="#ffd23f" stroke="#0c1c3f" stroke-width="3" stroke-linejoin="round"/></svg>'
-  main.replaceChildren(...[parts.aim, parts.arrow, parts.big, parts.tip, h('div', {class: 'top'}, parts.score, sensors && button(t.center, goalAhead, {id: 'center'}), button(t.settings, () => { details = !details; draw() }, {id: 'settings'}), button(t.back, () => go('menu'))),
+  main.replaceChildren(...[parts.speed, parts.aim, parts.arrow, parts.big, parts.tip, h('div', {class: 'top'}, parts.score, sensors && button(t.center, goalAhead, {id: 'center'}), button(t.settings, () => { details = !details; draw() }, {id: 'settings'}), button(t.back, () => go('menu'))),
     details && panel(), !sensors && h('div', {class: 'pad'}, press('left', '◀'), press('run', '▲', 'run'), press('right', '▶'), press('hit', t.hit, 'hit main'))].filter(Boolean))
 }
 function panel() {
-  const level = name => { const now = motion[name], set = v => { motion[name] = Math.round(clamp(v, 0.4, 2.5) * 10) / 10; store.set(name, motion[name]); draw() }; return h('div', {class: 'row'}, h('span', {}, {step: t.steps, push: t.pushes, twist: t.twists}[name]), button('−', () => set(now - 0.1), {'aria-label': t.less}), h('b', {}, `${Math.round(now * 100)}%`), button('+', () => set(now + 0.1), {'aria-label': t.more})) }
-  const copy = button(t.copy, async () => { const ok = await navigator.clipboard.writeText(JSON.stringify({phone: navigator.userAgent, step: motion.step, push: motion.push, columns: 't alpha beta gamma ax ay az gx gy gz steps pushes', rows: record})).then(() => true, () => false); copy.textContent = ok ? t.copied : t.failed })
-  return h('div', {class: 'panel'}, sensors && level('step'), sensors && level('push'), sensors && level('twist'), h('div', {class: 'row'}, h('span', {}, t.sound), button(muted() ? t.off : t.on, () => { store.set('muted', !muted()); draw() })), parts.numbers, sensors && copy)
+  const level = name => {
+    const [, by, least, most, unit] = KNOBS[name], label = {step: t.steps, twist: t.twists}[name] ?? t[name], value = h('b', {}), show = () => { value.textContent = unit ? `${knob(name)} ${t[unit]}` : `${Math.round(knob(name) * 100)}%` }
+    const change = d => { store.set(`knob.${name}`, Math.round(clamp(knob(name) + d, least, most) * 10) / 10); if (name === 'strong') store.set('best', 0); tune(); show() }; show()
+    return h('div', {class: 'row', 'data-knob': name}, h('span', {}, label), button('−', () => change(-by), {'aria-label': `${label}: ${t.less}`}), value, button('+', () => change(by), {'aria-label': `${label}: ${t.more}`}))
+  }
+  const reset = button(t.reset, () => { for (const n of Object.keys(KNOBS)) store.set(`knob.${n}`, KNOBS[n][0]); store.set('best', 0); tune(); draw() }, {id: 'reset'})
+  const copy = button(t.copy, async () => { const ok = await navigator.clipboard.writeText(JSON.stringify({phone: navigator.userAgent, knobs: Object.fromEntries(Object.keys(KNOBS).map(n => [n, knob(n)])), columns: 't alpha beta gamma ax ay az gx gy gz steps pushes', rows: record})).then(() => true, () => false); copy.textContent = ok ? t.copied : t.failed })
+  return h('div', {class: 'panel'}, parts.last, sensors && level('from'), sensors && level('full'), level('weak'), level('strong'), sensors && level('step'), sensors && level('twist'), reset, h('div', {class: 'row'}, h('span', {}, t.sound), button(muted() ? t.off : t.on, () => { store.set('muted', !muted()); draw() })), parts.numbers, sensors && copy)
 }
 for (const b of document.querySelectorAll('[data-lang]')) b.onclick = () => { setLang(b.dataset.lang); languages(); draw() }
 const languages = () => { for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', b.dataset.lang === lang) }
@@ -129,14 +140,14 @@ function playing(dt, s) {
   const near = Math.hypot(b.x - play.keeper.x, b.z - play.keeper.z) < 2
   keeper.root.position.set(play.keeper.x, 0, play.keeper.z); keeper.root.rotation.y = Math.atan2(b.x - play.keeper.x, b.z - play.keeper.z); keeper.animate({t: s, run: Math.abs(b.x - play.keeper.x) > 0.1 && !play.celebrating ? 0.5 : 0, kick: 0, cheer: near && !play.celebrating ? 0.6 : 0})
   const m = play.mate, moves = Math.min(1, Math.hypot(m.vx, m.vz) / 4.5), passing = play.canHit && play.passing(look.yaw); friend.root.position.set(m.x, 0, m.z); friend.root.rotation.y = m.yaw + Math.PI; friend.animate({t: s, run: moves > 0.12 ? moves : 0, kick: play.mateKicks, cheer: play.celebrating ? 1 : 0}); world.circle(s, m, passing)
-  text(parts.score, `⚽ ${play.goals}`); parts.big.hidden = !play.celebrating; parts.tip.hidden = play.celebrating || (play.goals > 1 && speed > 1 && !passing && !m.has)
+  const best = store.get('best'); text(parts.score, `⚽ ${play.goals}`); parts.speed.hidden = details || s - shot.at > 1.8; parts.speed.className = shot.best ? 'speed new' : 'speed'; text(parts.speed, `${shot.speed} ${t.kmh}${best && !shot.best ? ` · ${t.best(best)}` : ''}`); if (details) text(parts.last, t.last(motion.peak.toFixed(0), shot.speed)); parts.big.hidden = !play.celebrating; parts.tip.hidden = play.celebrating || (play.goals > 1 && speed > 1 && !passing && !m.has)
   const close = play.canHit; text(parts.tip, m.has ? t.mate : passing ? sensors ? t.pass : t.passHands : sensors ? close ? t.shoot : t.find : close ? t.shootHands : t.findHands)
   parts.aim.hidden = !close || passing || play.celebrating
   if (!parts.aim.hidden) { const a = play.target(look.yaw, look.pitch); eye.set(a.x, a.y, a.z).project(camera); parts.aim.hidden = eye.z > 1; parts.aim.style.transform = `translate(${(eye.x + 1) * innerWidth / 2}px, ${(1 - eye.y) * innerHeight / 2}px)` }
   eye.set(b.x, b.y, b.z).project(camera); const f = ahead(look.yaw), before = (b.x - p.x) * f.x + (b.z - p.z) * f.z > 0, seen = before && Math.abs(eye.x) < 0.95 && Math.abs(eye.y) < 0.95
   parts.arrow.hidden = seen || close || play.celebrating
   if (!parts.arrow.hidden) { const side = turn(look.yaw, Math.atan2(p.x - b.x, p.z - b.z)), w = innerWidth / 2 - 40; parts.arrow.style.transform = `translate(${-Math.sign(side) * w}px, 0) rotate(${side > 0 ? -90 : 90}deg)` }
-  if (details && !(frames % 6)) { const n = x => x.toFixed(1); text(parts.numbers, t.numbers({steps: motion.steps, cadence: n(motion.cadence(now)), run: n(input.run), side: n(input.side), pushes: motion.pushes, peak: n(motion.peak), twist: Math.round(motion.twisted * 180 / Math.PI), up: n(motion.vertical), ahead: n(motion.forward), fps, rate: rate.length})) }
+  if (details && !(frames % 6)) { const n = x => x.toFixed(1); text(parts.numbers, t.numbers({ steps: motion.steps, cadence: n(motion.cadence(now)), run: n(input.run), side: n(input.side), pushes: motion.pushes, peak: n(motion.peak), twist: Math.round(motion.twisted * 180 / Math.PI), up: n(motion.vertical), ahead: n(motion.forward), fps, rate: rate.length})) }
 }
 function posing(s) { // the two footballers in the middle of the field
   shoe.visible = false; world.circle(s, friend, false); world.tail(s, {x: 0, y: -1, z: 0, vx: 0, vy: 0, vz: 0, spin: 0}, pixels); const cycle = s % 9, run = cycle < 4 ? 1 : 0, kick = cycle > 4.6 && cycle < 5.2 ? (cycle - 4.6) / 0.6 : 0, cheer = cycle > 5.8 && cycle < 8 ? 1 : 0

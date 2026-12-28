@@ -6,7 +6,8 @@ A prototype, not a game yet, and not listed on the start page: football in the f
 - Look at Frosty, the teammate, and push: that is a pass; he gives it back, or shoots. Twist the phone like a key while you push, and the ball curls, back to where you looked
 - Or play with buttons: hold "Hit" for a stronger one, and slide it aside to curl. On a PC: W, A, D, the mouse, the space bar, and Q or E held to curl
 - "Goal ahead" makes the way the phone looks now the way to the goal, as the sense of direction of a phone drifts
-- The settings, ⚙, show what the sensors say, and how sensitive the steps and the pushes are; "Copy the last 30 seconds" copies the signals, to tune the limits by. They stay on the phone until they are pasted somewhere
+- After a shot its speed is shown, and the best one is kept. How hard a push must be, and how fast the weakest and the strongest shots are, can be changed in the settings, ⚙, for as long as the usual values are being found
+- The settings also show what the sensors say; "Copy the last 30 seconds" copies the signals, to tune the limits by. They stay on the phone until they are pasted somewhere
 
 In the code:
 
