@@ -12,6 +12,7 @@ function hiss(frequency, q, volume, length, attack = 0.01) { const at = audio.cu
 const play = make => (...a) => { if (audio && !muted()) make(...a) }
 export const sounds = {
   kick: play(p => { tone('sine', 190, 55, 0.5 + 0.4 * p, 0.16); hiss(1400, 0.8, 0.25, 0.07) }),
+  pass: play(() => { tone('sine', 230, 90, 0.4, 0.11); hiss(1800, 0.9, 0.14, 0.05) }),
   miss: play(() => hiss(700, 1.2, 0.16, 0.22, 0.06)),
   bounce: play(hit => tone('sine', 150, 70, Math.min(0.35, hit * 0.04), 0.1)),
   save: play(() => { tone('sine', 130, 60, 0.6, 0.18); hiss(500, 0.9, 0.35, 0.8, 0.12) }),

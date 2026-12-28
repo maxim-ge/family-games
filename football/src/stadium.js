@@ -89,12 +89,37 @@ function football(to) {
   const m = mesh(to, new T.SphereGeometry(R, 32, 24), new T.MeshStandardMaterial({map, roughness: 0.45, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.12}), 0, R, 0); m.castShadow = true; return m
 }
 
+/** Behind a fast ball: the last places it was at, evenly apart, however many frames a second there are */
+function trail(to) {
+  const n = 48, apart = 0.09, places = new Float32Array(n * 3), g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(places, 3)); g.setAttribute('age', new T.BufferAttribute(new Float32Array(n).map((_, i) => i / n), 1))
+  const m = new T.ShaderMaterial({transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: {tint: {value: new T.Color('#cfe6ff')}, seen: {value: 0}, px: {value: 1}},
+    vertexShader: 'attribute float age; uniform float px; varying float a; void main() { a = 1. - age; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); gl_PointSize = px * 150. * (1. - age * .8) / max(gl_Position.w, .8); }',
+    fragmentShader: 'uniform vec3 tint; uniform float seen; varying float a; void main() { gl_FragColor = vec4(tint, seen * a * a * .28 * smoothstep(.5, .1, length(gl_PointCoord - .5))); }'})
+  const p = new T.Points(g, m); p.frustumCulled = false; to.add(p)
+  return (t, b, pixels) => {
+    const speed = Math.hypot(b.vx, b.vy, b.vz), far = Math.hypot(b.x - places[0], b.z - places[2]) > 3
+    if (far) for (let i = 0; i < n; i++) places.set([b.x, b.y, b.z], i * 3)
+    for (let d; (d = Math.hypot(b.x - places[0], b.y - places[1], b.z - places[2])) > apart;) { const k = apart / d, next = [b.x, b.y, b.z].map((v, i) => places[i] + (v - places[i]) * k); places.copyWithin(3, 0, (n - 1) * 3); places.set(next, 0) }
+    if (speed < 7 && m.uniforms.seen.value < 0.02) for (let i = 0; i < n; i++) places.set([b.x, b.y, b.z], i * 3)
+    g.attributes.position.needsUpdate = true; m.uniforms.px.value = pixels
+    m.uniforms.seen.value += ((speed > 7 ? 1 : 0) - m.uniforms.seen.value) * 0.15; m.uniforms.tint.value.set(Math.abs(b.spin) > 0.05 ? '#ffc94d' : '#cfe6ff')
+  }
+}
+/** Under the feet of the teammate who would get a pass */
+function ring(to) {
+  const m = new T.MeshBasicMaterial({color: '#ffe04d', transparent: true, opacity: 0.95, depthWrite: false, side: T.DoubleSide}), g = new T.Group(); g.visible = false; to.add(g)
+  mesh(g, new T.RingGeometry(0.62, 0.78, 40).rotateX(-Math.PI / 2), m, 0, 0.03, 0)
+  const light = canvas(4, 64, (c, w, h) => { const s = c.createLinearGradient(0, 0, 0, h); s.addColorStop(0, '#ffe04d00'); s.addColorStop(1, '#ffe04d99'); c.fillStyle = s; c.fillRect(0, 0, w, h) })
+  mesh(g, new T.CylinderGeometry(0.7, 0.7, 1.7, 32, 1, true), new T.MeshBasicMaterial({map: light, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending}), 0, 0.87, 0)
+  return (t, at, on) => { g.visible = on; if (on) { g.position.set(at.x, 0, at.z); g.scale.set(1 + Math.sin(t * 6) * 0.06, 1, 1 + Math.sin(t * 6) * 0.06) } }
+}
+
 export function stadium(small) {
   const scene = new T.Scene(); scene.fog = new T.Fog('#4a5590', 45, 150); sky(scene); around(scene); goal(scene); floodlights(scene)
   const field = mesh(scene, new T.PlaneGeometry(2 * FIELD.edgeX, 2 * FIELD.edgeZ).rotateX(-Math.PI / 2), std('#ffffff', {map: grass()}), 0, 0, 0); field.receiveShadow = true; field.material.map.anisotropy = 8
   scene.add(new T.HemisphereLight('#b9ccff', '#5d7a78', 1.5))
   const sun = new T.DirectionalLight('#fff3dc', 2.6), fill = new T.DirectionalLight('#a9c4ff', 0.9), offset = new T.Vector3(9, 15, 8); fill.position.set(-12, 9, 14); scene.add(sun, sun.target, fill)
   sun.castShadow = true; sun.shadow.mapSize.setScalar(small ? 1024 : 2048); Object.assign(sun.shadow.camera, {left: -11, right: 11, top: 11, bottom: -11, near: 1, far: 45}); sun.shadow.normalBias = 0.03; sun.shadow.radius = 3
-  const bob = crowd(scene), flakes = snowfall(scene), ball = football(scene); bob(0, false)
-  return {scene, ball, light: at => { sun.target.position.set(at.x, 0, at.z); sun.position.copy(sun.target.position).add(offset) }, live(t, joy, pixels) { bob(t, joy); flakes.t.value = t; flakes.px.value = pixels }}
+  const bob = crowd(scene), flakes = snowfall(scene), ball = football(scene), tail = trail(scene), circle = ring(scene); bob(0, false)
+  return {scene, ball, tail, circle, light: at => { sun.target.position.set(at.x, 0, at.z); sun.position.copy(sun.target.position).add(offset) }, live(t, joy, pixels) { bob(t, joy); flakes.t.value = t; flakes.px.value = pixels }}
 }

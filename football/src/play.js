@@ -1,44 +1,80 @@
-// The field, the player, the goalkeeper, and the ball, in metres and seconds; draws nothing. The goal is at -z,
-// x goes to the right when looking at it, and y up. A yaw of 0 looks at the goal, more to the left.
+// The field, the player, a teammate, the goalkeeper, and the ball, in metres and seconds; draws nothing. The goal is
+// at -z, x goes to the right when looking at it, and y up. A yaw of 0 looks at the goal, more to the left.
 import {turn} from './sensors.js'
 
-export const FIELD = {x: 10, z: 15, edgeX: 12.5, edgeZ: 17.5}, GOAL = {x: 2.5, y: 2.2, z: -15, deep: 1.4}, R = 0.2
+export const FIELD = {x: 10, z: 15, edgeX: 12.5, edgeZ: 17.5}, GOAL = {x: 2.5, y: 2.2, z: -15, deep: 1.4}, R = 0.2, EYES = 1.45
 const KEEPER = {r: 0.5, h: 1.5, speed: 1.9, reach: 1.9}, POST = 0.07, SPEED = 6.5, SIDE = 3.2, REACH = 2.5, AT_FEET = 1.75 // so far ahead that the player sees it
-const clamp = (x, a, b) => Math.min(b, Math.max(a, x))
+const MATE = {speed: 4.6, near: 2.5, far: 17, look: 0.19, takes: 1.3}, AIR = 0.12, GROUND = 0.9 // how much speed the ball loses in a second
+const CURL = 0.5 // the furthest the spin carries the ball aside, as a part of its way
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 export const ahead = yaw => ({x: -Math.sin(yaw), z: -Math.cos(yaw)})
+const yawTo = (from, to) => Math.atan2(from.x - to.x, from.z - to.z)
 
 export class Play {
-  player = {x: 0, z: 1, vx: 0, vz: 0, yaw: 0}; ball = {x: 0, y: R, z: -3, vx: 0, vy: 0, vz: 0}; keeper = {x: 0, z: GOAL.z + 0.7}
-  goals = 0; shots = 0; hasBall = false
-  #scored = 0; #free = 0; #lost = 0
+  player = {x: 0, z: 1, vx: 0, vz: 0, yaw: 0}; ball = {x: 0, y: R, z: -3, vx: 0, vy: 0, vz: 0, spin: 0}; keeper = {x: 0, z: GOAL.z + 0.7}
+  mate = {x: -5, z: -5, vx: 0, vz: 0, yaw: 0, has: false, waits: false, side: -1}
+  goals = 0; shots = 0; passes = 0; hasBall = false
+  #scored = 0; #free = 0; #lost = 0; #curl = null; #last = null; #held = 0; #time = 0
   constructor(on = {}, random = Math.random) { this.on = on; this.random = random }
 
   /** One step of time: run 0 to 1, side -1 to 1, and where the player looks */
   tick(dt, {run = 0, side = 0, yaw = 0}) {
-    const p = this.player, f = ahead(yaw), k = 1 - Math.exp(-dt * 7); p.yaw = yaw
+    const p = this.player, f = ahead(yaw), k = 1 - Math.exp(-dt * 7); p.yaw = yaw; this.#time += dt
     p.vx += (f.x * run * SPEED - f.z * side * SIDE - p.vx) * k; p.vz += (f.z * run * SPEED + f.x * side * SIDE - p.vz) * k
     p.x = clamp(p.x + p.vx * dt, -FIELD.edgeX + 0.6, FIELD.edgeX - 0.6); p.z = clamp(p.z + p.vz * dt, GOAL.z + 0.4, FIELD.edgeZ - 0.6)
     this.keeper.x += clamp(clamp(this.ball.x, -KEEPER.reach, KEEPER.reach) - this.keeper.x, -KEEPER.speed * dt, KEEPER.speed * dt)
     this.#free = Math.max(0, this.#free - dt)
-    this.#dribble(f, dt); this.#fly(dt); this.#rules(dt)
+    this.#dribble(f, dt); this.#help(dt); this.#fly(dt); this.#rules(dt)
   }
-  distance() { return Math.hypot(this.ball.x - this.player.x, this.ball.z - this.player.z) }
+  distance() { return far(this.ball, this.player) }
   /** The ball stays lightly at the feet, and is lost by a quick turn */
   #dribble(f, dt) {
     const {player: p, ball: b} = this
-    this.hasBall = !this.#scored && !this.#free && b.y < 0.6 && this.distance() < (this.hasBall ? 2.5 : 1.9)
-    if (!this.hasBall) return
-    const k = 1 - Math.exp(-dt * 12)
-    b.vx += (p.vx + (p.x + f.x * AT_FEET - b.x) * 6 - b.vx) * k; b.vz += (p.vz + (p.z + f.z * AT_FEET - b.z) * 6 - b.vz) * k
+    this.hasBall = !this.#scored && !this.#free && !this.mate.has && b.y < 0.6 && this.distance() < (this.hasBall ? 2.5 : 1.9)
+    if (this.hasBall) { this.mate.waits = false; this.#carry(p, f, AT_FEET, dt) }
   }
-  get canHit() { return !this.#scored && this.distance() <= REACH && this.ball.y <= 1.4 }
-  /** Hits the ball where the player looks; false when it is too far */
-  kick(power, yaw = this.player.yaw, lift = 0) {
-    const b = this.ball
+  #carry(who, f, at, dt) {
+    const b = this.ball, k = 1 - Math.exp(-dt * 12); this.#curl = null; b.spin = 0
+    b.vx += (who.vx + (who.x + f.x * at - b.x) * 6 - b.vx) * k; b.vz += (who.vz + (who.z + f.z * at - b.z) * 6 - b.vz) * k
+  }
+
+  // What a hit does
+  get canHit() { return !this.#scored && !this.mate.has && this.distance() <= REACH && this.ball.y <= 1.4 }
+  /** A look at the teammate means a pass; but close to the goal, a look between its posts is a shot */
+  passing(yaw) {
+    const {player: p, mate: m} = this, d = far(p, m)
+    if (m.has || d < MATE.near || d > MATE.far || Math.abs(turn(yaw, yawTo(p, m))) > MATE.look) return false
+    const [left, right] = [-GOAL.x, GOAL.x].map(x => yawTo(p, {x, z: GOAL.z}))
+    return !(p.z - GOAL.z < 8 && turn(left, yaw) <= 0 && turn(right, yaw) >= 0)
+  }
+  /** Where a shot goes: as far to the side and as high as the player looks */
+  target(yaw, pitch) {
+    const b = this.ball, w = ahead(this.aim(yaw)), dz = b.z - GOAL.z, d = w.z < -0.2 && dz > 0.5 ? Math.min(dz / -w.z, 18) : 10, x = b.x + w.x * d, z = b.z + w.z * d
+    let y = EYES + Math.tan(clamp(pitch, -1.2, 1.2)) * (d + this.distance())
+    if (Math.abs(x) < GOAL.x && y > GOAL.y - 0.4 && y < GOAL.y + 0.9) y = GOAL.y - 0.4 // just over the bar is bent under it
+    return {x, y: clamp(y, R, 7), z}
+  }
+  /** Hits the ball; false when it is too far. The spin is -1 to the left, 1 to the right */
+  kick(power, yaw = this.player.yaw, pitch = -0.08, spin = 0) {
     if (!this.canHit) { this.on.miss?.(); return false }
-    const way = ahead(this.aim(yaw)), speed = 9 + 16 * power
-    Object.assign(b, {vx: way.x * speed, vz: way.z * speed, vy: clamp(1.2 + 4.6 * power + lift * 5, 0, 8)})
-    this.#free = 0.6; this.hasBall = false; this.shots += 1; this.on.kick?.(power); return true
+    this.#free = 0.6; this.hasBall = false
+    if (this.passing(yaw)) { this.passes += 1; this.mate.waits = true; this.#pass(this.mate, spin); this.on.pass?.(); return true }
+    this.shots += 1; this.#launch(this.target(yaw, pitch), 10 + 16 * power, spin); this.on.kick?.(power); return true
+  }
+  /** The twist of the phone goes on for a moment after the hit: the ball is sent to the same place another way */
+  twist(spin) { const l = this.#last; if (l && this.#time - l.at < 0.3 && this.#free && !this.#scored) this.#launch(l.to, l.speed, spin, l.at) }
+  /** Along the ground, to where the other one will be, and not too fast to stop */
+  #pass(to, spin) {
+    const arrives = 4.5; let d = far(this.ball, to), at = to
+    for (let i = 0; i < 3; i++) { const t = Math.log((arrives + GROUND * d) / arrives) / GROUND; at = {x: clamp(to.x + to.vx * t * 0.8, -FIELD.x, FIELD.x), z: clamp(to.z + to.vz * t * 0.8, GOAL.z + 1.5, FIELD.z)}; d = far(this.ball, at) }
+    this.#launch({...at, y: R}, arrives + GROUND * d, spin)
+  }
+  #launch(to, speed, spin, at = this.#time) {
+    const b = this.ball, dx = to.x - b.x, dz = to.z - b.z, d = Math.max(0.3, Math.hypot(dx, dz)), u = {x: dx / d, z: dz / d}, low = to.y < 0.45, k = low ? GROUND : AIR
+    const time = -Math.log(Math.max(0.12, 1 - k * d / speed)) / k // with the speed it loses on the way
+    const push = 2 * CURL * d * spin / time ** 2, off = -push * time / 2 // off to one side at first, back at the end
+    Object.assign(b, {vx: u.x * speed - u.z * off, vz: u.z * speed + u.x * off, vy: low ? 0 : clamp((to.y - b.y) / time + 4.9 * time, 0, 11), spin})
+    this.#curl = spin ? {x: -u.z * push, z: u.x * push, left: time} : null; this.#last = {to, speed, at}
   }
   /** A look that nearly meets the goal is bent towards it */
   aim(yaw) {
@@ -47,33 +83,61 @@ export class Play {
     const off = turn(left, yaw) > 0 ? turn(yaw, left) : turn(right, yaw) < 0 ? turn(yaw, right) : 0
     return Math.abs(off) < 0.24 ? yaw + off * 0.75 : yaw
   }
+
+  /** The teammate: runs into free space, stops a pass, and gives it back, or shoots */
+  #help(dt) {
+    const {mate: m, player: p, ball: b} = this; let to = null, speed = MATE.speed
+    if (this.#scored) { m.has = m.waits = false } else if (m.has) {
+      this.#held += dt; const goal = {x: 0, z: GOAL.z}, good = far(p, goal) < 13 && far(p, m) > 3, shoots = !good && far(m, goal) < 9.5
+      m.yaw += turn(m.yaw, yawTo(m, shoots ? goal : p)) * (1 - Math.exp(-dt * 6)); this.#carry(m, ahead(m.yaw), 0.7, dt)
+      if (this.#held > (good ? 0.9 : 2.2)) {
+        m.has = false; m.kicked = this.#time; this.#free = shoots ? 0.6 : 0.15
+        if (shoots) { this.#launch({x: this.keeper.x > 0 ? -1.8 : 1.8, y: 0.5 + this.random(), z: GOAL.z}, 17, 0); this.on.kick?.(0.5) } else { this.#pass(p, 0); this.on.pass?.() }
+      }
+    } else {
+      const slow = Math.hypot(b.vx, b.vz) < 3, d = far(b, m)
+      if (b.y < 1.2 && !this.hasBall && d < MATE.takes && (m.waits || slow) && this.distance() > 1.9) { m.has = true; m.waits = false; this.#held = 0; this.#curl = null; this.on.bounce?.(4) }
+      else if (m.waits && d < 14 && !slow) { const s = Math.hypot(b.vx, b.vz), t = clamp(((m.x - b.x) * b.vx + (m.z - b.z) * b.vz) / (s * s), 0, 2); to = {x: b.x + b.vx * t, z: b.z + b.vz * t}; speed = 5.5 } // to where the ball comes by
+      else if (m.waits) to = b
+      else { if (p.x * m.side > 2) m.side *= -1; to = {x: m.side * 4.6, z: clamp(p.z - 5, GOAL.z + 4.5, 7)} }
+      if (m.waits && slow && this.distance() < 2) m.waits = false
+    }
+    const d = to ? far(to, m) : 0, k = 1 - Math.exp(-dt * 6), v = d > 0.25 ? Math.min(speed, d * 3) / d : 0
+    m.vx += ((to ? (to.x - m.x) * v : 0) - m.vx) * k; m.vz += ((to ? (to.z - m.z) * v : 0) - m.vz) * k; m.x += m.vx * dt; m.z += m.vz * dt
+    if (!m.has) m.yaw += turn(m.yaw, Math.hypot(m.vx, m.vz) > 1 ? Math.atan2(-m.vx, -m.vz) : yawTo(m, b)) * (1 - Math.exp(-dt * 7))
+  }
+  /** 0 to 1 while the teammate hits the ball */
+  get mateKicks() { const k = (this.#time - (this.mate.kicked ?? -9)) / 0.45; return k < 1 ? k : 0 }
+
   #fly(dt) {
-    const b = this.ball
+    const b = this.ball, c = this.#curl
+    if (c) { b.vx += c.x * dt; b.vz += c.z * dt; c.left -= dt; if (c.left <= 0) this.#curl = null }
     b.vy -= 9.8 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt
     if (b.y < R) { b.y = R; const hit = -b.vy; b.vy = hit > 1 ? hit * 0.55 : 0; if (hit > 2) this.on.bounce?.(hit) }
-    const drag = Math.exp(-dt * (b.y <= R + 0.01 ? 0.9 : 0.12)); b.vx *= drag; b.vz *= drag
+    const drag = Math.exp(-dt * (b.y <= R + 0.01 ? GROUND : AIR)); b.vx *= drag; b.vz *= drag; b.spin *= Math.exp(-dt * 0.5)
     if (this.#scored) { // the net holds it
       const soft = (axis, v, a, c) => { if (b[axis] < a || b[axis] > c) { b[axis] = clamp(b[axis], a, c); b[v] *= -0.1 } }
       soft('x', 'vx', -GOAL.x + R, GOAL.x - R); soft('z', 'vz', GOAL.z - GOAL.deep + R, GOAL.z - R); if (b.y > GOAL.y - R) { b.y = GOAL.y - R; b.vy = Math.min(0, b.vy) } return
     }
-    const wall = (axis, v, a) => { if (Math.abs(b[axis]) > a - R) { b[axis] = Math.sign(b[axis]) * (a - R); b[v] *= -0.5 } }
+    const wall = (axis, v, a) => { if (Math.abs(b[axis]) > a - R) { b[axis] = Math.sign(b[axis]) * (a - R); b[v] *= -0.5; this.#touched() } }
     wall('x', 'vx', FIELD.edgeX); wall('z', 'vz', FIELD.edgeZ)
     if (b.y < KEEPER.h + R) this.#bounceOff('x', 'z', this.keeper, KEEPER.r, 0.45, 'save')
     if (b.y < GOAL.y) for (const x of [-GOAL.x, GOAL.x]) this.#bounceOff('x', 'z', {x, z: GOAL.z}, POST, 0.7, 'post')
     if (Math.abs(b.x) < GOAL.x) this.#bounceOff('y', 'z', {y: GOAL.y, z: GOAL.z}, POST, 0.7, 'post')
   }
+  #touched() { this.#curl = this.#last = null }
   #bounceOff(u, w, at, r, spring, name) {
     const b = this.ball, du = b[u] - at[u], dw = b[w] - at[w], d = Math.hypot(du, dw); if (d >= r + R || d === 0) return
-    const nu = du / d, nw = dw / d, into = b['v' + u] * nu + b['v' + w] * nw
+    const nu = du / d, nw = dw / d, into = b['v' + u] * nu + b['v' + w] * nw; this.#touched()
     b[u] = at[u] + nu * (r + R); b[w] = at[w] + nw * (r + R); if (into >= 0) return
     b['v' + u] -= (1 + spring) * into * nu; b['v' + w] -= (1 + spring) * into * nw; if (into < -2) this.on[name]?.()
   }
   #rules(dt) {
     const b = this.ball
     if (this.#scored) { this.#scored -= dt; if (this.#scored <= 0) { this.#scored = 0; this.newBall() } return }
-    if (b.z < GOAL.z - R && b.z > GOAL.z - 0.8 && Math.abs(b.x) < GOAL.x && b.y < GOAL.y) { this.#scored = 3; this.goals += 1; this.hasBall = false; this.on.goal?.(this.goals); return }
+    if (b.z < GOAL.z - R && b.z > GOAL.z - 0.8 && Math.abs(b.x) < GOAL.x && b.y < GOAL.y) { this.#scored = 3; this.goals += 1; this.hasBall = false; this.#touched(); this.on.goal?.(this.goals); return }
     this.#lost = b.z < GOAL.z ? this.#lost + dt : 0; if (this.#lost > 1.5) this.newBall()
   }
   get celebrating() { return this.#scored > 0 }
-  newBall() { this.#lost = 0; this.#free = 0; Object.assign(this.ball, {x: (this.random() - 0.5) * 12, y: 3, z: -8 + this.random() * 12, vx: 0, vy: 0, vz: 0}) }
+  newBall() { this.#lost = 0; this.#free = 0; this.#touched(); this.mate.waits = this.mate.has = false; Object.assign(this.ball, {x: (this.random() - 0.5) * 12, y: 3, z: -8 + this.random() * 12, vx: 0, vy: 0, vz: 0, spin: 0}) }
 }
