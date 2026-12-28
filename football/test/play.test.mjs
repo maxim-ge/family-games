@@ -24,6 +24,12 @@ test('the goalkeeper stops a kick at them', () => { const [log, on] = events(), 
 test('a kick just past the goal is bent to it, one far off is not', () => {
   const p = new Play(); assert.equal(p.aim(0), 0); assert.ok(p.aim(0.3) < 0.3); assert.ok(p.aim(-0.3) > -0.3); assert.equal(p.aim(1), 1); assert.equal(p.aim(Math.PI), Math.PI)
 })
+test('the ball comes back to the player from anywhere, also from the teammate, but not during a goal', () => {
+  for (const [x, z, yaw] of [[0, 1, 0], [11.9, 16.9, -2], [-11.9, 0, 1.6], [0, -14.6, 3], [4, 8, 3.1]]) {
+    const p = new Play(); Object.assign(p.player, {x, z, yaw}); Object.assign(p.ball, {x: -9, z: 9}); p.mate.has = true; assert.ok(p.fetch()); go(p, 0.5, {yaw}); assert.ok(p.hasBall && !p.mate.has, JSON.stringify([x, z, yaw, p.ball]))
+  }
+  const p = new Play({}, () => 0.5); Object.assign(p.ball, {x: 0.5, y: 0.5, z: GOAL.z + 0.1, vz: -15}); p.keeper.x = -1.9; go(p, 0.1); assert.ok(p.celebrating); assert.equal(p.fetch(), false)
+})
 test('the ball never leaves, whatever the kicks', () => {
   const p = new Play()
   for (let i = 0; i < 300; i++) { Object.assign(p.player, {x: p.ball.x, z: p.ball.z}); p.kick(Math.random(), Math.random() * 7, Math.random()); go(p, 0.4); const b = p.ball; assert.ok(Math.abs(b.x) < 13 && Math.abs(b.z) < 18 && b.y >= 0.19 && b.y < 9, JSON.stringify(b)) }

@@ -21,6 +21,8 @@ main button, .panel { pointer-events: auto }
 .tip { position: absolute; bottom: calc(18px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); width: max-content; max-width: 88%; text-align: center; background: var(--panel); border-radius: 12px; padding: 8px 14px; font-weight: 600 }
 .hands .tip { bottom: calc(190px + env(safe-area-inset-bottom)) }
 .arrow { position: absolute; top: 50%; left: 50%; width: 46px; height: 46px; margin: -23px; filter: drop-shadow(0 2px 4px #000a) }
+.fetch { position: absolute; bottom: calc(76px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); min-height: 60px; padding: 8px 26px; font-weight: 700; background: #102148e6; border: 2px solid #ffe04d; white-space: nowrap }
+.hands .fetch { bottom: calc(250px + env(safe-area-inset-bottom)) }
 .aim { position: absolute; top: 0; left: 0; width: 40px; height: 40px; margin: -20px; border: 3px solid #ffe04d; border-radius: 50%; box-shadow: 0 0 0 2px #0c1c3f99, inset 0 0 0 2px #0c1c3f99 }
 .aim::after { content: ''; position: absolute; inset: 14px; border-radius: 50%; background: #ffe04d }
 .panel { position: absolute; left: 12px; right: 12px; top: calc(66px + env(safe-area-inset-top)); max-width: 420px; background: #0c1a3af2; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; display: grid; gap: 10px }

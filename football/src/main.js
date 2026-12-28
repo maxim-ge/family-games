@@ -72,12 +72,14 @@ async function start(e) {
   if (!message) return begin(true)
   draw(); document.querySelector('.menu .bad').scrollIntoView({block: 'center'})
 }
+function fetchBall() { if (play.fetch()) sounds.pass() }
 function begin(withSensors) { play = newPlay(); sensors = withSensors; kicked = -9; Object.assign(look, {yaw: 0, pitch: -0.1, roll: 0}); if (sensors) goalAhead(); go('play') }
 function go(next) { mode = next; details = false; document.body.dataset.mode = next; draw() }
 addEventListener('keydown', e => key(e, 1)); addEventListener('keyup', e => key(e, 0))
 function key(e, on) {
   const to = {KeyW: 'run', ArrowUp: 'run', KeyA: 'left', KeyD: 'right'}[e.code]; if (to) pad[to] = on; if (e.code === 'KeyQ' || e.code === 'KeyE') bend = on * (e.code === 'KeyE' ? 1 : -1)
   if (mode === 'play' && e.code.startsWith('Arrow') && on) { look.pitch = clamp(look.pitch, -1, 0.8); look.yaw += {ArrowLeft: 0.08, ArrowRight: -0.08}[e.code] ?? 0; e.preventDefault() }
+  if (e.code === 'KeyR' && on && mode === 'play') fetchBall()
   if (e.code === 'Space' && mode === 'play' && !sensors) { e.preventDefault(); on ? held ||= now : release() }
 }
 function release() { if (!held) return; hit(clamp((now - held) / 700, 0.15, 1), bend); held = 0; bend = 0 }
@@ -97,9 +99,9 @@ function draw() {
   if (mode === 'menu') return main.replaceChildren(h('div', {class: 'menu'}, h('h1', {class: 'title'}, t.title), h('p', {class: 'care'}, t.care), h('p', {class: 'hint'}, t.hold), message && h('p', {class: 'bad', role: 'alert'}, message),
     button(t.start, start, {class: 'main', id: 'start'}), button(t.hands, () => { wake(); message = ''; begin(false) }, {id: 'hands'}), button(t.show, () => go('show'), {id: 'show'}), h('ul', {}, t.about.map(x => h('li', {}, x))), h('small', {class: 'credit'}, '3D: ', h('a', {href: 'https://github.com/mrdoob/three.js'}, 'three.js'), ' (MIT)')))
   if (mode === 'show') return main.replaceChildren(h('div', {class: 'top'}, button(t.back, () => go('menu'))), h('p', {class: 'tip'}, t.turn))
-  Object.assign(parts, {score: h('span', {class: 'scores', id: 'goals'}), tip: h('p', {class: 'tip'}), big: h('p', {class: 'big', hidden: true}, t.goal), arrow: h('div', {class: 'arrow', hidden: true}), aim: h('div', {class: 'aim', hidden: true}), speed: h('p', {class: 'speed', hidden: true}), last: h('p', {class: 'last'}), numbers: h('p', {class: 'numbers'})})
+  Object.assign(parts, {score: h('span', {class: 'scores', id: 'goals'}), tip: h('p', {class: 'tip'}), big: h('p', {class: 'big', hidden: true}, t.goal), arrow: h('div', {class: 'arrow', hidden: true}), aim: h('div', {class: 'aim', hidden: true}), fetch: button(t.fetch, fetchBall, {class: 'fetch', id: 'fetch', hidden: true}), speed: h('p', {class: 'speed', hidden: true}), last: h('p', {class: 'last'}), numbers: h('p', {class: 'numbers'})})
   parts.arrow.innerHTML = '<svg viewBox="0 0 46 46"><path d="M23 3l15 34-15-9-15 9z" fill="#ffd23f" stroke="#0c1c3f" stroke-width="3" stroke-linejoin="round"/></svg>'
-  main.replaceChildren(...[parts.speed, parts.aim, parts.arrow, parts.big, parts.tip, h('div', {class: 'top'}, parts.score, sensors && button(t.center, goalAhead, {id: 'center'}), button(t.settings, () => { details = !details; draw() }, {id: 'settings'}), button(t.back, () => go('menu'))),
+  main.replaceChildren(...[parts.fetch, parts.speed, parts.aim, parts.arrow, parts.big, parts.tip, h('div', {class: 'top'}, parts.score, sensors && button(t.center, goalAhead, {id: 'center'}), button(t.settings, () => { details = !details; draw() }, {id: 'settings'}), button(t.back, () => go('menu'))),
     details && panel(), !sensors && h('div', {class: 'pad'}, press('left', '◀'), press('run', '▲', 'run'), press('right', '▶'), press('hit', t.hit, 'hit main'))].filter(Boolean))
 }
 function panel() {
@@ -141,7 +143,7 @@ function playing(dt, s) {
   keeper.root.position.set(play.keeper.x, 0, play.keeper.z); keeper.root.rotation.y = Math.atan2(b.x - play.keeper.x, b.z - play.keeper.z); keeper.animate({t: s, run: Math.abs(b.x - play.keeper.x) > 0.1 && !play.celebrating ? 0.5 : 0, kick: 0, cheer: near && !play.celebrating ? 0.6 : 0})
   const m = play.mate, moves = Math.min(1, Math.hypot(m.vx, m.vz) / 4.5), passing = play.canHit && play.passing(look.yaw); friend.root.position.set(m.x, 0, m.z); friend.root.rotation.y = m.yaw + Math.PI; friend.animate({t: s, run: moves > 0.12 ? moves : 0, kick: play.mateKicks, cheer: play.celebrating ? 1 : 0}); world.circle(s, m, passing)
   const best = store.get('best'); text(parts.score, `⚽ ${play.goals}`); parts.speed.hidden = details || s - shot.at > 1.8; parts.speed.className = shot.best ? 'speed new' : 'speed'; text(parts.speed, `${shot.speed} ${t.kmh}${best && !shot.best ? ` · ${t.best(best)}` : ''}`); if (details) text(parts.last, t.last(motion.peak.toFixed(0), shot.speed)); parts.big.hidden = !play.celebrating; parts.tip.hidden = play.celebrating || (play.goals > 1 && speed > 1 && !passing && !m.has)
-  const close = play.canHit; text(parts.tip, m.has ? t.mate : passing ? sensors ? t.pass : t.passHands : sensors ? close ? t.shoot : t.find : close ? t.shootHands : t.findHands)
+  const close = play.canHit; parts.fetch.hidden = close || details || play.celebrating; text(parts.tip, m.has ? t.mate : passing ? sensors ? t.pass : t.passHands : sensors ? close ? t.shoot : t.find : close ? t.shootHands : t.findHands)
   parts.aim.hidden = !close || passing || play.celebrating
   if (!parts.aim.hidden) { const a = play.target(look.yaw, look.pitch); eye.set(a.x, a.y, a.z).project(camera); parts.aim.hidden = eye.z > 1; parts.aim.style.transform = `translate(${(eye.x + 1) * innerWidth / 2}px, ${(1 - eye.y) * innerHeight / 2}px)` }
   eye.set(b.x, b.y, b.z).project(camera); const f = ahead(look.yaw), before = (b.x - p.x) * f.x + (b.z - p.z) * f.z > 0, seen = before && Math.abs(eye.x) < 0.95 && Math.abs(eye.y) < 0.95

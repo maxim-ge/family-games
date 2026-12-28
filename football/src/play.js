@@ -140,6 +140,12 @@ export class Play {
     if (b.z < GOAL.z - R && b.z > GOAL.z - 0.8 && Math.abs(b.x) < GOAL.x && b.y < GOAL.y) { this.#scored = 3; this.goals += 1; this.hasBall = false; this.#touched(); this.on.goal?.(this.goals); return }
     this.#lost = b.z < GOAL.z ? this.#lost + dt : 0; if (this.#lost > 1.5) this.newBall()
   }
+  /** Brings the ball to the feet of the player, wherever it is, also from the teammate */
+  fetch() {
+    if (this.#scored) return false
+    const p = this.player, f = ahead(p.yaw); this.#lost = 0; this.#free = 0; this.#touched(); this.mate.waits = this.mate.has = false
+    Object.assign(this.ball, {x: clamp(p.x + f.x * AT_FEET, 0.5 - FIELD.edgeX, FIELD.edgeX - 0.5), y: 0.5, z: clamp(p.z + f.z * AT_FEET, GOAL.z + 0.5, FIELD.edgeZ - 0.5), vx: p.vx, vy: 0, vz: p.vz, spin: 0}); return true
+  }
   get celebrating() { return this.#scored > 0 }
   newBall() { this.#lost = 0; this.#free = 0; this.#touched(); this.mate.waits = this.mate.has = false; Object.assign(this.ball, {x: (this.random() - 0.5) * 12, y: 3, z: -8 + this.random() * 12, vx: 0, vy: 0, vz: 0, spin: 0}) }
 }
