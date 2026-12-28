@@ -15,37 +15,46 @@ main button, .panel { pointer-events: auto }
 .menu .credit a { color: inherit }
 .menu .main { font-size: 1.2rem; padding: 12px }
 .top { position: absolute; top: calc(10px + env(safe-area-inset-top)); left: 12px; right: 12px; display: flex; gap: 8px; align-items: center }
-.top .scores { margin-right: auto; font-weight: 800 }
 .top button { min-height: 44px; padding: 4px 12px; background: #102148cc }
 .big { position: absolute; top: 24%; left: 0; right: 0; text-align: center; font: 800 clamp(2.4rem, 13vw, 5rem)/1.1 ui-rounded, system-ui, sans-serif; text-shadow: 0 4px 0 #b3202b, 0 8px 24px #000a; animation: hop .7s ease-in-out infinite }
-.tip { position: absolute; bottom: calc(18px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); width: max-content; max-width: 88%; text-align: center; background: var(--panel); border-radius: 12px; padding: 8px 14px; font-weight: 600 }
-.hands .tip { bottom: calc(196px + env(safe-area-inset-bottom)) }
+/* Only what can be tapped has a box */
+.tip { position: absolute; bottom: calc(22px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); width: max-content; max-width: 88%; text-align: center; font-size: 1.15rem; font-weight: 700; text-shadow: 0 1px 3px #000, 0 0 10px #000, 0 0 18px #000a }
+[data-mode=play] .tip { pointer-events: none }
+.hands .tip { bottom: calc(190px + env(safe-area-inset-bottom)) }
+.gear { position: absolute; top: calc(12px + env(safe-area-inset-top)); left: 12px; width: 48px; height: 48px; min-height: 48px; padding: 0; font-size: 1.4rem; background: #102148cc }
+main > .scores { position: absolute; top: calc(16px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); font: 800 1.7rem/1.3 ui-rounded, system-ui, sans-serif; background: none; padding: 0; text-shadow: 0 2px 6px #000c }
+.map { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: 12px; width: 92px; opacity: .92 }
+.map svg { display: block; width: 100% }
 .arrow { position: absolute; top: 50%; left: 50%; width: 46px; height: 46px; margin: -23px; filter: drop-shadow(0 2px 4px #000a) }
-.fetch { position: absolute; bottom: calc(76px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); min-height: 60px; padding: 8px 26px; font-weight: 700; background: #102148e6; border: 2px solid #ffe04d; white-space: nowrap }
-.hands .fetch { bottom: calc(250px + env(safe-area-inset-bottom)) }
-.retreat { position: absolute; left: 14px; bottom: calc(150px + env(safe-area-inset-bottom)); width: 78px; height: 78px; padding: 0; font-size: 1.7rem; background: #102148cc; touch-action: none }
-.view { position: absolute; right: 12px; top: calc(64px + env(safe-area-inset-top)); width: 48px; height: 48px; padding: 0; font-size: 1.4rem; background: #102148cc }
-.view svg { display: block; width: 28px; margin: auto; fill: #fff }
+.pad .retreat { width: 62px; height: 62px; min-height: 62px; padding: 0; font-size: 1.4rem }
 /* From behind, with the buttons: nothing over the player and the ball */
-[data-behind=true] .hands .tip { bottom: auto; top: calc(122px + env(safe-area-inset-top)) }
-@media (min-width: 700px) { [data-behind=true] .hands .tip { top: 12px; max-width: 50% } }
-[data-behind=true] .hands .fetch { bottom: calc(212px + env(safe-area-inset-bottom)); left: 14px; transform: none; min-height: 48px; padding: 6px 12px }
-.pad .retreat { position: static; width: 62px; height: 62px; min-height: 62px; font-size: 1.4rem }
+[data-behind=true] .hands .tip { bottom: auto; top: calc(66px + env(safe-area-inset-top)); max-width: calc(100% - 220px); font-size: 1rem }
 .pad .column { display: grid; gap: 8px }
 .retreat:active { background: #1f5a94 }
 .aim { position: absolute; top: 0; left: 0; border: 3px solid #ffe04d; border-radius: 50%; box-shadow: 0 0 0 2px #0c1c3f99, inset 0 0 0 2px #0c1c3f99 }
 .aim::after { content: ''; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #ffe04d }
-.panel { position: absolute; left: 12px; right: 12px; top: calc(66px + env(safe-area-inset-top)); max-width: 420px; background: #0c1a3af2; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; display: grid; gap: 10px }
+/* The settings leave the score, the map, and some of the field in sight */
+.sheet, .panel { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom)); width: min(420px, 100% - 24px); max-height: calc(100% - 190px - env(safe-area-inset-top)); overflow: auto; background: #0c1a3af2; border: 1px solid var(--line); border-radius: 16px; padding: 14px; display: grid; gap: 10px; pointer-events: auto; font-size: 16px }
+.sheet h2, .panel h2 { margin: 0; text-align: center; font-size: 1.2rem }
+.sheet ul { margin: 0; padding-left: 20px; display: grid; gap: 6px }
+.sheet button { min-height: 46px; padding: 6px 14px }
+.sheet .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; text-align: left }
+@media (max-height: 640px) { .sheet, .panel { max-height: calc(100% - 76px - env(safe-area-inset-top)) } }
+/* The tools of the developer mode are marked */
+.panel, .tools button { border: 1px dashed #ffe04d }
+.panel { max-height: calc(100% - 76px - env(safe-area-inset-top)); padding: 12px 14px; gap: 7px }
+.tools { position: absolute; left: 12px; right: 12px; bottom: calc(66px + env(safe-area-inset-bottom)); display: flex; justify-content: center; gap: 8px; pointer-events: none }
+.tools button { min-height: 44px; padding: 4px 14px; background: #102148cc }
+.hands .tools { bottom: auto; top: calc(160px + env(safe-area-inset-top)) }
 .panel .row { display: flex; align-items: center; gap: 8px }
 .panel .row span { margin-right: auto }
 .panel .row b { min-width: 3.2em; text-align: center }
-.panel button { min-height: 42px; padding: 4px 14px }
-.panel { max-height: calc(100% - 84px - env(safe-area-inset-top)); overflow: auto; font-size: 16px }
+.panel button { min-height: 38px; padding: 2px 14px }
 .panel .row b { min-width: 5.6em }
 .panel .last { font-weight: 700; color: #ffe04d }
-.speed { position: absolute; top: calc(66px + env(safe-area-inset-top)); left: 0; right: 0; text-align: center; font: 800 2.2rem/1.2 ui-rounded, system-ui, sans-serif; text-shadow: 0 3px 10px #000c; font-variant-numeric: tabular-nums }
+.speed { position: absolute; top: calc(140px + env(safe-area-inset-top)); left: 0; right: 0; text-align: center; font: 800 2.2rem/1.2 ui-rounded, system-ui, sans-serif; text-shadow: 0 3px 10px #000c; font-variant-numeric: tabular-nums }
 .speed.new { color: #ffe04d }
-.numbers { font: 13px/1.5 ui-monospace, monospace; white-space: pre-wrap; color: var(--dim) }
+.numbers { position: absolute; left: 12px; top: calc(68px + env(safe-area-inset-top)); font: 700 11px/1.45 ui-monospace, monospace; white-space: pre-wrap; color: #ffe04d; text-shadow: 0 1px 3px #000; pointer-events: none }
 .pad { position: absolute; bottom: calc(18px + env(safe-area-inset-bottom)); left: 14px; right: 14px; display: flex; align-items: end; gap: 10px }
 .pad button { min-width: 62px; min-height: 62px; font-size: 1.4rem; background: #102148cc; touch-action: none }
 .pad .run { min-height: 86px }

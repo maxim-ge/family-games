@@ -10,6 +10,10 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), far = (a, b) => Math.hyp
 export const ahead = yaw => ({x: -Math.sin(yaw), z: -Math.cos(yaw)})
 const yawTo = (from, to) => Math.atan2(from.x - to.x, from.z - to.z)
 
+/** What jogging does: ahead, or back, with left or right added by leaning, -1 to 1; no faster aslant than straight */
+export function course(run, lean, back) {
+  const n = Math.hypot(1, lean); return {run: (back ? -1 : 1) * run / n, side: run * lean / n * (back ? BACKWARDS : 1) * SPEED / SIDE}
+}
 export class Play {
   player = {x: 0, z: 1, vx: 0, vz: 0, yaw: 0}; ball = {x: 0, y: R, z: -3, vx: 0, vy: 0, vz: 0, spin: 0}; keeper = {x: 0, z: GOAL.z + 0.7}
   mate = {x: -5, z: -5, vx: 0, vz: 0, yaw: 0, has: false, waits: false, side: -1}

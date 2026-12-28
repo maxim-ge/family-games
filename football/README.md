@@ -2,20 +2,19 @@
 
 A prototype, not a game yet, and not listed on the start page: football in the first person, on one phone, played by moving. It is there to find out whether the screen can be read while jogging, and whether steps, pushes, and leaning can be told apart.
 
-- Jog in place to run, turn to look around, lean the phone to step aside, and push it to hit the ball, which goes where the marker is, as high as you look
+- Jog in place to run, turn to look around, and push the phone to hit the ball, which goes where the marker is, as high as you look
 - Look at Frosty, the teammate, and push: that is a pass; he gives it back, or shoots
 - A shot comes down somewhere within the circle of the marker, a harder one further from its middle
 - Swipe left or right before the push, and the ball sets off to that side, then curls back to where you look: a swipe to the right curls it to the left; dots on the grass show its way. A tap makes it straight again, and so does a hit
 - Or play with buttons: hold "Hit" for a stronger one, and slide it aside to curl. On a PC: W, A, D, the mouse, the space bar, Q and E to curl, and R for the ball
-- Hold ▼ and jog to run backwards, still looking ahead; tap it to turn right round, without turning yourself. S on a PC
-- Hold a finger on the screen for a moment, then slide it, to look around while running the same way; let go, and the view comes back. A hit still goes ahead
-- 🎥 switches between the view from the eyes of the player and one from behind and above them; the page remembers it. V on a PC. The game is played the same way in both
-- With the ball the player runs 15% slower, so that a defender can catch up; it can be changed in the settings
-- "Ball to me" brings the ball back to the feet of the player, wherever it is
-- "Goal ahead" makes the way the phone looks now the way to the goal, as the sense of direction of a phone drifts
+- Leaning the phone adds left or right to the way of running, and a finger held on the screen turns ahead into back: hold and lean to the left, and you run back and to the left, still looking ahead. With no jogging neither does anything. A double tap turns right round
+- With the buttons: hold ▼, or S on a PC, to run backwards; tap it to turn right round
+- The map at the top right shows everybody, with the opponents' goal at the top: you are the yellow arrow, and the wedge is what you see
+- With the ball the player runs 15% slower, so that a defender can catch up
+- ⚙ has the view, from the eyes of the player or from behind and above them, V on a PC; the sound; "Turn the field to face me", which makes the way the phone looks now the way to the goal; and how to play. While it is open the player stands still, and pushes do not count
+- With `?dev` at the end of its address the page is in the developer mode: it shows what the sensors say, "Ball to me", which brings the ball to the feet of the player, and the knobs: how hard a push must be, how fast the shots are, how far they scatter, and how much the ball slows the player down. The knobs work only there; "Copy the last 30 seconds" copies the signals, to tune the limits by, and they stay on the phone until they are pasted somewhere
 - The crowd murmurs, louder as the ball nears the goal, groans when a shot is saved, hits a post, or just misses, and roars at a goal; the ball is heard from the side where it is. The sound is turned off in the settings
-- After a shot its speed is shown, and the best one is kept. How hard a push must be, how fast the weakest and the strongest shots are, and how far they scatter, can be changed in the settings, ⚙, for as long as the usual values are being found
-- The settings also show what the sensors say; "Copy the last 30 seconds" copies the signals, to tune the limits by. They stay on the phone until they are pasted somewhere
+- After a shot its speed is shown, and the best one is kept
 
 In the code:
 
