@@ -3,7 +3,7 @@
 import {turn} from './sensors.js'
 
 export const FIELD = {x: 10, z: 15, edgeX: 12.5, edgeZ: 17.5}, GOAL = {x: 2.5, y: 2.2, z: -15, deep: 1.4}, R = 0.2, EYES = 1.45
-const KEEPER = {r: 0.5, h: 1.5, speed: 1.9, reach: 1.9}, POST = 0.07, SPEED = 6.5, SIDE = 3.2, REACH = 2.5, AT_FEET = 1.75 // so far ahead that the player sees it
+const KEEPER = {r: 0.5, h: 1.5, speed: 1.9, reach: 1.9}, POST = 0.07, SPEED = 6.5, SIDE = 3.2, BACKWARDS = 0.65, REACH = 2.5, AT_FEET = 1.75 // so far ahead that the player sees it
 const MATE = {speed: 4.6, near: 2.5, far: 17, look: 0.19, takes: 1.3}, AIR = 0.12, GROUND = 0.9 // how much speed the ball loses in a second
 const CURL = 0.5 // the furthest the spin carries the ball aside, as a part of its way
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
@@ -18,9 +18,9 @@ export class Play {
   /** The speeds of the weakest and of the strongest shot, in m/s, and how far a strong one may miss, in radians */
   constructor(on = {}, random = Math.random, speeds = {weak: 5.5, strong: 26, scatter: 0}) { this.on = on; this.random = random; this.speeds = speeds }
 
-  /** One step of time: run 0 to 1, side -1 to 1, and where the player looks */
+  /** One step of time: run -1, backwards, to 1, side -1 to 1, and where the player looks */
   tick(dt, {run = 0, side = 0, yaw = 0}) {
-    const p = this.player, f = ahead(yaw), k = 1 - Math.exp(-dt * 7); p.yaw = yaw; this.#time += dt
+    const p = this.player, f = ahead(yaw), k = 1 - Math.exp(-dt * 7); p.yaw = yaw; if (run < 0) run *= BACKWARDS; this.#time += dt
     p.vx += (f.x * run * SPEED - f.z * side * SIDE - p.vx) * k; p.vz += (f.z * run * SPEED + f.x * side * SIDE - p.vz) * k
     p.x = clamp(p.x + p.vx * dt, -FIELD.edgeX + 0.6, FIELD.edgeX - 0.6); p.z = clamp(p.z + p.vz * dt, GOAL.z + 0.4, FIELD.edgeZ - 0.6)
     this.keeper.x += clamp(clamp(this.ball.x, -KEEPER.reach, KEEPER.reach) - this.keeper.x, -KEEPER.speed * dt, KEEPER.speed * dt)

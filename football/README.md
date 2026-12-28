@@ -7,6 +7,8 @@ A prototype, not a game yet, and not listed on the start page: football in the f
 - A shot comes down somewhere within the circle of the marker, a harder one further from its middle
 - Swipe left or right before the push, and the ball curls, back to where you look; dots on the grass show its way. A tap makes it straight again, and so does a hit
 - Or play with buttons: hold "Hit" for a stronger one, and slide it aside to curl. On a PC: W, A, D, the mouse, the space bar, Q and E to curl, and R for the ball
+- Hold ▼ and jog to run backwards, still looking ahead; tap it to turn right round, without turning yourself. S on a PC
+- Hold a finger on the screen for a moment, then slide it, to look around while running the same way; let go, and the view comes back. A hit still goes ahead
 - "Ball to me" brings the ball back to the feet of the player, wherever it is
 - "Goal ahead" makes the way the phone looks now the way to the goal, as the sense of direction of a phone drifts
 - After a shot its speed is shown, and the best one is kept. How hard a push must be, how fast the weakest and the strongest shots are, and how far they scatter, can be changed in the settings, ⚙, for as long as the usual values are being found

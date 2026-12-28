@@ -19,10 +19,14 @@ main button, .panel { pointer-events: auto }
 .top button { min-height: 44px; padding: 4px 12px; background: #102148cc }
 .big { position: absolute; top: 24%; left: 0; right: 0; text-align: center; font: 800 clamp(2.4rem, 13vw, 5rem)/1.1 ui-rounded, system-ui, sans-serif; text-shadow: 0 4px 0 #b3202b, 0 8px 24px #000a; animation: hop .7s ease-in-out infinite }
 .tip { position: absolute; bottom: calc(18px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); width: max-content; max-width: 88%; text-align: center; background: var(--panel); border-radius: 12px; padding: 8px 14px; font-weight: 600 }
-.hands .tip { bottom: calc(190px + env(safe-area-inset-bottom)) }
+.hands .tip { bottom: calc(196px + env(safe-area-inset-bottom)) }
 .arrow { position: absolute; top: 50%; left: 50%; width: 46px; height: 46px; margin: -23px; filter: drop-shadow(0 2px 4px #000a) }
 .fetch { position: absolute; bottom: calc(76px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); min-height: 60px; padding: 8px 26px; font-weight: 700; background: #102148e6; border: 2px solid #ffe04d; white-space: nowrap }
 .hands .fetch { bottom: calc(250px + env(safe-area-inset-bottom)) }
+.retreat { position: absolute; left: 14px; bottom: calc(150px + env(safe-area-inset-bottom)); width: 78px; height: 78px; padding: 0; font-size: 1.7rem; background: #102148cc; touch-action: none }
+.pad .retreat { position: static; width: 62px; height: 62px; min-height: 62px; font-size: 1.4rem }
+.pad .column { display: grid; gap: 8px }
+.retreat:active { background: #1f5a94 }
 .aim { position: absolute; top: 0; left: 0; border: 3px solid #ffe04d; border-radius: 50%; box-shadow: 0 0 0 2px #0c1c3f99, inset 0 0 0 2px #0c1c3f99 }
 .aim::after { content: ''; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #ffe04d }
 .panel { position: absolute; left: 12px; right: 12px; top: calc(66px + env(safe-area-inset-top)); max-width: 420px; background: #0c1a3af2; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; display: grid; gap: 10px }
@@ -38,5 +42,5 @@ main button, .panel { pointer-events: auto }
 .numbers { font: 13px/1.5 ui-monospace, monospace; white-space: pre-wrap; color: var(--dim) }
 .pad { position: absolute; bottom: calc(18px + env(safe-area-inset-bottom)); left: 14px; right: 14px; display: flex; align-items: end; gap: 10px }
 .pad button { min-width: 62px; min-height: 62px; font-size: 1.4rem; background: #102148cc; touch-action: none }
-.pad .run { min-height: 128px }
+.pad .run { min-height: 86px }
 .pad .hit { margin-left: auto; min-width: 104px; min-height: 104px; border-radius: 50%; font-size: 1.1rem }

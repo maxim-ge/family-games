@@ -11,6 +11,7 @@ test('runs where the player looks, and steps aside', () => {
   const b = new Play(); go(b, 1, {run: 1, yaw: Math.PI / 2}); assert.ok(b.player.x < -3)
   const c = new Play(); go(c, 1, {side: 1}); assert.ok(c.player.x > 1.5 && Math.abs(c.player.z - 1) < 0.01)
 })
+test('runs backwards, more slowly than ahead', () => { const [a, b] = [1, -1].map(run => { const p = new Play(); Object.assign(p.ball, {x: 9, z: 9}); go(p, 1, {run}); return p.player.z - 1 }); assert.ok(a < 0 && b > 1.5 && b < -a * 0.8, `${a} ${b}`) })
 test('takes the ball along, and a kick from too far misses', () => {
   const [log, on] = events(), p = new Play(on); assert.equal(p.kick(0.5), false); assert.deepEqual(log, ['miss'])
   go(p, 1.6, {run: 1}); assert.ok(p.hasBall); assert.ok(p.distance() < 2.4); assert.ok(p.ball.z < -6)
