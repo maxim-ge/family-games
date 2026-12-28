@@ -50,6 +50,11 @@ test('the weakest and the strongest shot are as fast as set', () => {
   const speed = (power, speeds) => { let v; const p = new Play({kick: (_, s) => { v = s }}, Math.random, speeds); go(p, 1.2, {run: 1}); p.kick(power, 0); return v }
   assert.equal(speed(0), 5.5); assert.equal(speed(1), 26); assert.equal(speed(0.5, {weak: 2, strong: 12}), 7)
 })
+test('shots scatter within the circle, harder ones more', () => {
+  const land = power => Array.from({length: 300}, () => { const p = new Play({}, Math.random, {weak: 14, strong: 26, scatter: 0.07}); p.mate.x = -9; go(p, 1.2, {run: 1}); p.keeper = {x: 99, z: 99}; const to = p.target(0, 0), r = p.spread(to); p.kick(power, 0, 0); for (let i = 0; i < 200 && p.ball.z > GOAL.z; i++) { p.tick(1 / 120, {}); p.keeper.x = 99 } return Math.hypot(p.ball.x - to.x, p.ball.y - to.y) / r })
+  const [soft, hard] = [land(0), land(1)], mean = l => l.reduce((a, b) => a + b) / l.length
+  assert.ok(Math.max(...soft, ...hard) < 1.15, String(Math.max(...soft, ...hard))); assert.ok(mean(hard) > 0.4 && mean(hard) > mean(soft) * 1.5, `${mean(soft)} ${mean(hard)}`)
+})
 test('the spin takes it aside, and back to where the player looked, also when it comes a little late', () => {
   for (const pitch of [-0.2, 0]) for (const late of [0, 12]) {
     const right = crosses(0.7, 0, pitch, 1, late), left = crosses(0.7, 0, pitch, -1, late)

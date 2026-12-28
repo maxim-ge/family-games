@@ -4,7 +4,7 @@ const RAD = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x))
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 export const turn = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from))
 
-/** What a step and a twist must reach; a player makes them more sensitive by a number over 1 */
+/** What a step and a twist must reach; a player makes them more sensitive by a number over 1; a twist of 0 is off */
 export const LIMITS = {step: 1.1, twist: 15 * RAD}
 const TWIST = {before: 130, after: 280, full: 38 * RAD} // when it is looked for around the start of a push, in ms
 const LEAN = {from: 12 * RAD, full: 32 * RAD}

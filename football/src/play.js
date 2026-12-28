@@ -15,8 +15,8 @@ export class Play {
   mate = {x: -5, z: -5, vx: 0, vz: 0, yaw: 0, has: false, waits: false, side: -1}
   goals = 0; shots = 0; passes = 0; hasBall = false
   #scored = 0; #free = 0; #lost = 0; #curl = null; #last = null; #held = 0; #time = 0
-  /** The speeds of the weakest and of the strongest shot, in m/s */
-  constructor(on = {}, random = Math.random, speeds = {weak: 5.5, strong: 26}) { this.on = on; this.random = random; this.speeds = speeds }
+  /** The speeds of the weakest and of the strongest shot, in m/s, and how far a strong one may miss, in radians */
+  constructor(on = {}, random = Math.random, speeds = {weak: 5.5, strong: 26, scatter: 0}) { this.on = on; this.random = random; this.speeds = speeds }
 
   /** One step of time: run 0 to 1, side -1 to 1, and where the player looks */
   tick(dt, {run = 0, side = 0, yaw = 0}) {
@@ -55,13 +55,21 @@ export class Play {
     if (Math.abs(x) < GOAL.x && y > GOAL.y - 0.4 && y < GOAL.y + 0.9) y = GOAL.y - 0.4 // just over the bar is bent under it
     return {x, y: clamp(y, R, 7), z}
   }
+  /** How far from its target a shot may come down, at the most */
+  spread(to) { return Math.tan(this.speeds.scatter ?? 0) * far(to, this.ball) }
+  /** Nobody is exact: a harder shot is less so; more to the sides than up and down */
+  #scattered(to, power) {
+    const r = this.spread(to); if (!r) return to
+    const by = r * (0.4 + 0.6 * power) * Math.sqrt(this.random()), a = this.random() * 2 * Math.PI, d = far(to, this.ball) || 1, u = {x: (to.x - this.ball.x) / d, z: (to.z - this.ball.z) / d}
+    return {x: to.x - u.z * by * Math.cos(a), y: Math.max(R, to.y + by * Math.sin(a) * 0.6), z: to.z + u.x * by * Math.cos(a)}
+  }
   /** Hits the ball; false when it is too far. The spin is -1 to the left, 1 to the right */
   kick(power, yaw = this.player.yaw, pitch = -0.08, spin = 0) {
     if (!this.canHit) { this.on.miss?.(); return false }
     this.#free = 0.6; this.hasBall = false
     if (this.passing(yaw)) { this.passes += 1; this.mate.waits = true; this.#pass(this.mate, spin); this.on.pass?.(); return true }
     const {weak, strong} = this.speeds, speed = weak + (strong - weak) * power
-    this.shots += 1; this.#launch(this.target(yaw, pitch), speed, spin); this.on.kick?.(power, speed); return true
+    this.shots += 1; this.#launch(this.#scattered(this.target(yaw, pitch), power), speed, spin); this.on.kick?.(power, speed); return true
   }
   /** The twist of the phone goes on for a moment after the hit: the ball is sent to the same place another way */
   twist(spin) { const l = this.#last; if (l && this.#time - l.at < 0.3 && this.#free && !this.#scored) this.#launch(l.to, l.speed, spin, l.at) }
