@@ -14,7 +14,7 @@ export class Play {
   player = {x: 0, z: 1, vx: 0, vz: 0, yaw: 0}; ball = {x: 0, y: R, z: -3, vx: 0, vy: 0, vz: 0, spin: 0}; keeper = {x: 0, z: GOAL.z + 0.7}
   mate = {x: -5, z: -5, vx: 0, vz: 0, yaw: 0, has: false, waits: false, side: -1}
   goals = 0; shots = 0; passes = 0; hasBall = false
-  #scored = 0; #free = 0; #lost = 0; #curl = null; #held = 0; #time = 0
+  #scored = 0; #free = 0; #lost = 0; #curl = null; #held = 0; #time = 0; #netted = false; #past = false
   /** The speeds of the weakest and of the strongest shot, in m/s, and how far a strong one may miss, in radians */
   constructor(on = {}, random = Math.random, speeds = {weak: 5.5, strong: 26, scatter: 0}) { this.on = on; this.random = random; this.speeds = speeds }
 
@@ -129,10 +129,10 @@ export class Play {
     if (b.y < R) { b.y = R; const hit = -b.vy; b.vy = hit > 1 ? hit * 0.55 : 0; if (hit > 2) this.on.bounce?.(hit) }
     const drag = Math.exp(-dt * (b.y <= R + 0.01 ? GROUND : AIR)); b.vx *= drag; b.vz *= drag; b.spin *= Math.exp(-dt * 0.5)
     if (this.#scored) { // the net holds it
-      const soft = (axis, v, a, c) => { if (b[axis] < a || b[axis] > c) { b[axis] = clamp(b[axis], a, c); b[v] *= -0.1 } }
+      const soft = (axis, v, a, c) => { if (b[axis] < a || b[axis] > c) { if (!this.#netted && b[axis] < c) { this.#netted = true; this.on.net?.(Math.abs(b[v])) } b[axis] = clamp(b[axis], a, c); b[v] *= -0.1 } }
       soft('x', 'vx', -GOAL.x + R, GOAL.x - R); soft('z', 'vz', GOAL.z - GOAL.deep + R, GOAL.z - R); if (b.y > GOAL.y - R) { b.y = GOAL.y - R; b.vy = Math.min(0, b.vy) } return
     }
-    const wall = (axis, v, a) => { if (Math.abs(b[axis]) > a - R) { b[axis] = Math.sign(b[axis]) * (a - R); b[v] *= -0.5; this.#touched() } }
+    const wall = (axis, v, a) => { if (Math.abs(b[axis]) > a - R) { b[axis] = Math.sign(b[axis]) * (a - R); const hit = Math.abs(b[v]); b[v] *= -0.5; this.#touched(); if (hit > 2) this.on.bounce?.(hit) } }
     wall('x', 'vx', FIELD.edgeX); wall('z', 'vz', FIELD.edgeZ)
     if (b.y < KEEPER.h + R) this.#bounceOff('x', 'z', this.keeper, KEEPER.r, 0.45, 'save')
     if (b.y < GOAL.y) for (const x of [-GOAL.x, GOAL.x]) this.#bounceOff('x', 'z', {x, z: GOAL.z}, POST, 0.7, 'post')
@@ -147,8 +147,9 @@ export class Play {
   }
   #rules(dt) {
     const b = this.ball
-    if (this.#scored) { this.#scored -= dt; if (this.#scored <= 0) { this.#scored = 0; this.newBall() } return }
-    if (b.z < GOAL.z - R && b.z > GOAL.z - 0.8 && Math.abs(b.x) < GOAL.x && b.y < GOAL.y) { this.#scored = 3; this.goals += 1; this.hasBall = false; this.#touched(); this.on.goal?.(this.goals); return }
+    if (this.#scored) { this.#scored -= dt; if (this.#scored <= 0) { this.#scored = 0; this.newBall(); this.on.restart?.() } return }
+    if (b.z < GOAL.z - R && b.z > GOAL.z - 0.8 && Math.abs(b.x) < GOAL.x && b.y < GOAL.y) { this.#scored = 3; this.#netted = false; this.goals += 1; this.hasBall = false; this.#touched(); this.on.goal?.(this.goals); return }
+    const past = b.z < GOAL.z - 0.85; if (past && !this.#past && b.vz < -3 && Math.abs(b.x) < GOAL.x + 3.5) this.on.wide?.(); this.#past = past
     this.#lost = b.z < GOAL.z ? this.#lost + dt : 0; if (this.#lost > 1.5) this.newBall()
   }
   /** Brings the ball to the feet of the player, wherever it is, also from the teammate */

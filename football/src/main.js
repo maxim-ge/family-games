@@ -6,7 +6,7 @@ import {Play, GOAL, EYES, ahead} from './play.js'
 import {stadium} from './stadium.js'
 import {footballer, boot} from './characters.js'
 import {t, lang, setLang, store} from './i18n.js'
-import {sounds, wake, muted} from './sound.js'
+import {sounds, wake, muted, mute, heard, output} from './sound.js'
 
 const main = document.querySelector('main'), canvas = document.querySelector('#view'), clamp = (x, a, b) => Math.min(b, Math.max(a, x))
 const small = matchMedia('(pointer: coarse)').matches, camera = new T.PerspectiveCamera(70, 1, 0.05, 300); camera.rotation.order = 'YXZ'
@@ -24,11 +24,19 @@ let shot = {speed: 0, at: -9, best: false}
 let mode = 'menu', sensors = false, play, motion, kicked = -9, power = 0.5, curl = 0, message = '', details = false, listening = false
 const look = {yaw: 0, pitch: -0.08, roll: 0}, center = {yaw: 0, pitch: 0}, glance = {yaw: 0, pitch: 0}, pad = {run: 0, left: 0, right: 0}, orbit = {a: 0.35, b: 0.12}, record = [], rate = []
 const TAP = 220, HOLD = 250 // ms: shorter is a tap, longer is a hold
-let held = 0, back = 0, bow = 0, now = performance.now()
+let held = 0, way = 0, back = 0, bow = 0, now = performance.now()
 
+/** Where the ball is heard: -1 on the left to 1 on the right, and from 1, at the feet, down to 0, far away */
+function place() {
+  const {player: p, ball: b} = play, x = b.x - p.x, z = b.z - p.z, d = Math.hypot(x, z), f = ahead(look.yaw + glance.yaw)
+  return {pan: (z * f.x - x * f.z) / Math.max(d, 1.5), near: 1 / (1 + d / 14)}
+}
+const step = () => sounds.step(play.hasBall)
+/** The crowd is louder when the ball is close to the goal, and most of all when a shot is on its way */
+function thrill() { const b = play.ball, close = clamp(1 - Math.hypot(b.x, b.z - GOAL.z) / 18, 0, 1); return 0.35 + 0.4 * close + (b.vz < -7 && close > 0.1 ? 0.25 : 0) }
 function newPlay() {
-  const on = Object.fromEntries(['miss', 'save', 'post', 'bounce', 'pass'].map(n => [n, sounds[n]]))
-  return new Play({...on, kick: (p, speed) => { sounds.kick(p); if (!speed) return // the teammate's
+  const on = Object.fromEntries(['miss', 'save', 'post', 'bounce', 'pass', 'net', 'wide', 'restart'].map(n => [n, x => sounds[n](place(), x)]))
+  return new Play({...on, kick: (p, speed) => { sounds.kick(place(), p); if (!speed) return // the teammate's
     const v = Math.round(speed * 3.6), best = v > (store.get('best') ?? 0); if (best) store.set('best', v); shot = {speed: v, at: now / 1000, best} }, goal: () => { sounds.goal(); navigator.vibrate?.([80, 60, 80, 60, 200]) }}, Math.random, speeds)
 }
 /** Where the player looked when the push began: the push itself moves the phone */
@@ -45,7 +53,7 @@ function listen() {
   addEventListener('devicemotion', e => {
     const of = a => a && a.x !== null ? [a.x, a.y, a.z] : null, a = of(e.acceleration), g = of(e.accelerationIncludingGravity), at = performance.now(), steps = motion.steps
     if (!g) return // with no sensor Chrome still sends one, empty
-    motion.motion(a, g, at); if (motion.steps > steps && mode === 'play') sounds.step()
+    motion.motion(a, g, at); if (motion.steps > steps && mode === 'play') step()
     rate.push(at); while (rate[0] < at - 1000) rate.shift()
     record.push([Math.round(at), ...[last?.alpha, last?.beta, last?.gamma, ...(a ?? [null, null, null]), ...g].map(x => typeof x === 'number' ? Math.round(x * 100) / 100 : null), motion.steps, motion.pushes]); while (record.length && record[0][0] < at - 30000) record.shift()
   })
@@ -79,8 +87,8 @@ function retreat(on) {
   if (back && now - back < TAP && mode === 'play') { if (sensors) center.yaw += Math.PI; else look.yaw += Math.PI }
   back = 0
 }
-function fetchBall() { if (play.fetch()) sounds.pass() }
-function begin(withSensors) { play = newPlay(); sensors = withSensors; kicked = -9; curl = 0; back = 0; swipe = null; Object.assign(glance, {yaw: 0, pitch: 0}); Object.assign(look, {yaw: 0, pitch: -0.1, roll: 0}); if (sensors) goalAhead(); go('play') }
+function fetchBall() { if (play.fetch()) sounds.pass(place()) }
+function begin(withSensors) { play = newPlay(); sensors = withSensors; kicked = -9; curl = 0; back = 0; swipe = null; Object.assign(glance, {yaw: 0, pitch: 0}); Object.assign(look, {yaw: 0, pitch: -0.1, roll: 0}); if (sensors) goalAhead(); go('play'); sounds.restart() }
 function go(next) { mode = next; details = false; document.body.dataset.mode = next; draw() }
 addEventListener('keydown', e => key(e, 1)); addEventListener('keyup', e => key(e, 0))
 function key(e, on) {
@@ -133,7 +141,7 @@ function panel() {
   }
   const reset = button(t.reset, () => { for (const n of Object.keys(KNOBS)) store.set(`knob.${n}`, KNOBS[n][0]); store.set('best', 0); tune(); draw() }, {id: 'reset'})
   const copy = button(t.copy, async () => { const ok = await navigator.clipboard.writeText(JSON.stringify({phone: navigator.userAgent, knobs: Object.fromEntries(Object.keys(KNOBS).map(n => [n, knob(n)])), columns: 't alpha beta gamma ax ay az gx gy gz steps pushes', rows: record})).then(() => true, () => false); copy.textContent = ok ? t.copied : t.failed })
-  return h('div', {class: 'panel'}, parts.last, sensors && level('from'), sensors && level('full'), level('weak'), level('strong'), level('scatter'), sensors && level('step'), reset, h('div', {class: 'row'}, h('span', {}, t.sound), button(muted() ? t.off : t.on, () => { store.set('muted', !muted()); draw() })), parts.numbers, sensors && copy)
+  return h('div', {class: 'panel'}, parts.last, sensors && level('from'), sensors && level('full'), level('weak'), level('strong'), level('scatter'), sensors && level('step'), reset, h('div', {class: 'row'}, h('span', {}, t.sound), button(muted() ? t.off : t.on, () => { mute(!muted()); draw() })), parts.numbers, sensors && copy)
 }
 for (const b of document.querySelectorAll('[data-lang]')) b.onclick = () => { setLang(b.dataset.lang); languages(); draw() }
 const languages = () => { for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', b.dataset.lang === lang) }
@@ -144,7 +152,7 @@ const eye = new T.Vector3(), text = (el, s) => { if (el.textContent !== s) el.te
 function frame(time) {
   requestAnimationFrame(frame); now = performance.now(); const dt = Math.min(0.1, (now - before) / 1000), s = now / 1000; before = now
   frames++; if (now - counted > 1000) { fps = Math.round(frames * 1000 / (now - counted)); frames = 0; counted = now; if (small && document.visibilityState === 'visible' && fps < 42 && pixels > 1) { pixels = Math.max(1, pixels - 0.25); size() } }
-  if (mode === 'play') playing(dt, s); else posing(s)
+  if (mode === 'play') playing(dt, s); else posing(s); sounds.crowd(mode === 'play' ? thrill() : 0)
   world.live(s, mode === 'play' && play.celebrating, pixels); renderer.render(world.scene, camera)
 }
 function playing(dt, s) {
@@ -160,7 +168,7 @@ function playing(dt, s) {
   const input = sensors ? {run: motion.run(now), side: motion.side(), yaw: look.yaw} : {run: pad.run * 0.8, side: pad.right - pad.left, yaw: look.yaw}
   if (backwards) input.run = -(sensors ? input.run : 0.8)
   for (rest += dt; rest > 1 / 120; rest -= 1 / 120) play.tick(1 / 120, input)
-  const {player: p, ball: b} = play, speed = Math.hypot(p.vx, p.vz)
+  const {player: p, ball: b} = play, speed = Math.hypot(p.vx, p.vz); if (!sensors && (way += speed * dt) > 1.6) { way = 0; step() }
   camera.position.set(p.x, EYES + Math.abs(Math.sin(s * 8)) * 0.025 * Math.min(1, speed / 3), p.z); bow += ((play.hasBall ? 0.2 : 0) - bow) * (1 - Math.exp(-dt * 4)); camera.rotation.set(look.pitch - bow + glance.pitch, view, look.roll) // the eyes go down a little to the ball at the feet
   world.ball.position.set(b.x, b.y, b.z); const roll = Math.hypot(b.vx, b.vz) * dt / 0.2; if (roll > 1e-4) world.ball.rotateOnWorldAxis(new T.Vector3(b.vz, 0, -b.vx).normalize(), roll); if (b.spin) world.ball.rotateOnWorldAxis(new T.Vector3(0, 1, 0), -b.spin * 22 * dt); world.tail(s, b, pixels)
   world.light({x: (p.x + b.x) / 2, z: (p.z + b.z) / 2})
@@ -186,4 +194,4 @@ function posing(s) { // the two footballers in the middle of the field
   camera.position.set(Math.sin(a) * Math.cos(b) * d, 1.05 + Math.sin(b) * d, Math.cos(a) * Math.cos(b) * d); camera.up.set(0, 1, 0); camera.lookAt(0, 1.05, 0)
 }
 setLang(lang, false); languages(); go('menu'); requestAnimationFrame(frame)
-if (location.search.includes('test')) globalThis.test = {get play() { return play }, get motion() { return motion }, get curl() { return curl }, look, glance, get fps() { return fps }, orbit}
+if (location.search.includes('test')) globalThis.test = {get play() { return play }, get motion() { return motion }, get curl() { return curl }, look, glance, get fps() { return fps }, orbit, heard, output}

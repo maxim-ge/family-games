@@ -11,6 +11,7 @@ A prototype, not a game yet, and not listed on the start page: football in the f
 - Hold a finger on the screen for a moment, then slide it, to look around while running the same way; let go, and the view comes back. A hit still goes ahead
 - "Ball to me" brings the ball back to the feet of the player, wherever it is
 - "Goal ahead" makes the way the phone looks now the way to the goal, as the sense of direction of a phone drifts
+- The crowd murmurs, louder as the ball nears the goal, groans when a shot is saved, hits a post, or just misses, and roars at a goal; the ball is heard from the side where it is. The sound is turned off in the settings
 - After a shot its speed is shown, and the best one is kept. How hard a push must be, how fast the weakest and the strongest shots are, and how far they scatter, can be changed in the settings, ⚙, for as long as the usual values are being found
 - The settings also show what the sensors say; "Copy the last 30 seconds" copies the signals, to tune the limits by. They stay on the phone until they are pasted somewhere
 
@@ -18,4 +19,5 @@ In the code:
 
 - `npm install` in the folder above, then `npm run build`: makes `index.html`, everything inside
 - `npm test`: the sensors with made-up signals, the ball, then the whole page in Chrome with a simulated phone
-- `src/`: `sensors.js` the steps, the pushes, and the look; `play.js` the ball, the goal, the goalkeeper, and the teammate; `stadium.js` and `characters.js` the 3D, by [three.js](https://github.com/mrdoob/three.js); `main.js` the page; `sound.js` the sounds, all made in code
+- `src/`: `sensors.js` the steps, the pushes, and the look; `play.js` the ball, the goal, the goalkeeper, and the teammate; `stadium.js` and `characters.js` the 3D, by [three.js](https://github.com/mrdoob/three.js); `main.js` the page; `sound.js` the sounds
+- `sounds/`: the [recordings](sounds/README.md), with their sources

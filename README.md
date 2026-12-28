@@ -37,5 +37,5 @@ In this folder: `npm install`, `npm run build`, `npm test`. The tests play whole
 The code is under the [MIT license](LICENSE). What is taken from others keeps its own license:
 
 - The word lists: several sources, some of them under CC BY-SA 4.0, see [Dictionaries](word-game/words/README.md)
-- The recorded sounds: CC0, see those of [Christmas words](word-game/sounds/README.md) and of the [Snowball fight](snowball-fight/sounds/README.md)
+- The recorded sounds: CC0, see those of [Christmas words](word-game/sounds/README.md), of the [Snowball fight](snowball-fight/sounds/README.md), and of [Football](football/sounds/README.md)
 - The libraries built into the pages: credited at the bottom of each game

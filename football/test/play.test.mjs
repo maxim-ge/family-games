@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {Play, GOAL} from '../src/play.js'
 
 const go = (play, seconds, input = {}) => { for (let i = 0; i < seconds * 120; i++) play.tick(1 / 120, input) }
-const events = () => { const log = []; return [log, Object.fromEntries(['kick', 'miss', 'goal', 'save', 'post', 'bounce'].map(n => [n, () => log.push(n)]))] }
+const events = () => { const log = []; return [log, Object.fromEntries(['kick', 'miss', 'goal', 'save', 'post', 'bounce', 'net', 'wide', 'restart'].map(n => [n, () => log.push(n)]))] }
 
 test('runs where the player looks, and steps aside', () => {
   const a = new Play(); go(a, 0.5, {run: 1}); assert.ok(a.player.z < 0 && Math.abs(a.player.x) < 0.01)
@@ -20,6 +20,11 @@ test('a kick into the corner is a goal, and then comes a new ball', () => {
   const [log, on] = events(), p = new Play(on, () => 0.5); go(p, 1.2, {run: 1}); p.keeper.x = -1.9
   assert.ok(p.kick(0.8, Math.atan2(-1.9, p.ball.z - GOAL.z))); go(p, 1.5); assert.equal(p.goals, 1); assert.equal(log.filter(x => x === 'goal').length, 1)
   assert.ok(p.ball.z < GOAL.z && p.ball.z > GOAL.z - GOAL.deep); go(p, 3); assert.ok(p.ball.z > GOAL.z); assert.ok(!p.celebrating)
+})
+test('a goal is heard in the net once, and then the game restarts; a shot just past the goal is wide', () => {
+  const count = (log, n) => log.filter(x => x === n).length, shoot = x => { const [log, on] = events(), p = new Play(on, () => 0.5); p.keeper.x = x > 0 ? -1.9 : 1.9; Object.assign(p.ball, {x, y: 0.4, z: -10, vx: 0, vy: 2, vz: -20}); go(p, 5); return log }
+  const goal = shoot(1.5); assert.deepEqual(['goal', 'net', 'restart', 'wide'].map(n => count(goal, n)), [1, 1, 1, 0])
+  const past = shoot(4); assert.deepEqual(['goal', 'net', 'restart', 'wide'].map(n => count(past, n)), [0, 0, 0, 1]); assert.equal(count(shoot(9), 'wide'), 0)
 })
 test('the goalkeeper stops a kick at them', () => { const [log, on] = events(), p = new Play(on); go(p, 1.2, {run: 1}); p.kick(0.3, 0); go(p, 1.5); assert.ok(log.includes('save')); assert.equal(p.goals, 0) })
 test('a kick just past the goal is bent to it, one far off is not', () => {
