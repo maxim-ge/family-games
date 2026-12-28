@@ -29,7 +29,7 @@ export class Motion {
   #at = null; #last = null; #low = null; #armed = true; #times = []; #pushing = null; #quietUntil = 0; #side = 0
   /** from and full: the acceleration, in m/s², that makes a push, and that makes the strongest one.
    * onPush(strength from 0 to 1) */
-  constructor({onPush = () => {}, step = 1, from = 5, full = 21} = {}) { Object.assign(this, {onPush, step, from, full}) }
+  constructor({onPush = () => {}, step = 1, from = 5, full = 28} = {}) { Object.assign(this, {onPush, step, from, full}) }
 
   orientation(alpha, beta, gamma, screen) { this.#at = attitude(alpha, beta, gamma, screen); return this.#at }
   get attitude() { return this.#at }

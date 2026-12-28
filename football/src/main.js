@@ -17,7 +17,7 @@ addEventListener('resize', size); size()
 
 const world = stadium(small), keeper = footballer(1, 'Rudolf'), friend = footballer(0, 'Frosty'), shoe = boot(); world.scene.add(keeper.root, friend.root, camera); camera.add(shoe); shoe.visible = false
 // What can be tuned, for now, with the usual value, the step, and the limits. The speeds are in km/h
-const KNOBS = {from: [5, 1, 2, 25, 'ms2'], full: [21, 2, 9, 80, 'ms2'], weak: [20, 2, 6, 60, 'kmh'], strong: [95, 5, 30, 160, 'kmh'], scatter: [4, 1, 0, 15, 'deg'], step: [1, 0.1, 0.4, 2.5]}
+const KNOBS = {from: [5, 1, 2, 25, 'ms2'], full: [28, 2, 9, 80, 'ms2'], weak: [20, 2, 6, 60, 'kmh'], strong: [95, 5, 30, 160, 'kmh'], scatter: [4, 1, 0, 15, 'deg'], step: [1, 0.1, 0.4, 2.5]}
 const knob = name => store.get(`knob.${name}`) ?? KNOBS[name][0], speeds = {}
 function tune() { for (const n of ['from', 'full', 'step']) motion[n] = knob(n); speeds.scatter = knob('scatter') * Math.PI / 180; speeds.weak = knob('weak') / 3.6; speeds.strong = Math.max(knob('strong'), knob('weak') + 5) / 3.6 }
 let shot = {speed: 0, at: -9, best: false}
@@ -139,7 +139,7 @@ function panel() {
     const change = d => { store.set(`knob.${name}`, Math.round(clamp(knob(name) + d, least, most) * 10) / 10); if (name === 'strong') store.set('best', 0); tune(); show() }; show()
     return h('div', {class: 'row', 'data-knob': name}, h('span', {}, label), button('−', () => change(-by), {'aria-label': `${label}: ${t.less}`}), value, button('+', () => change(by), {'aria-label': `${label}: ${t.more}`}))
   }
-  const reset = button(t.reset, () => { for (const n of Object.keys(KNOBS)) store.set(`knob.${n}`, KNOBS[n][0]); store.set('best', 0); tune(); draw() }, {id: 'reset'})
+  const reset = button(t.reset, () => { for (const n of Object.keys(KNOBS)) store.set(`knob.${n}`, null); store.set('best', 0); tune(); draw() }, {id: 'reset'})
   const copy = button(t.copy, async () => { const ok = await navigator.clipboard.writeText(JSON.stringify({phone: navigator.userAgent, knobs: Object.fromEntries(Object.keys(KNOBS).map(n => [n, knob(n)])), columns: 't alpha beta gamma ax ay az gx gy gz steps pushes', rows: record})).then(() => true, () => false); copy.textContent = ok ? t.copied : t.failed })
   return h('div', {class: 'panel'}, parts.last, sensors && level('from'), sensors && level('full'), level('weak'), level('strong'), level('scatter'), sensors && level('step'), reset, h('div', {class: 'row'}, h('span', {}, t.sound), button(muted() ? t.off : t.on, () => { mute(!muted()); draw() })), parts.numbers, sensors && copy)
 }
