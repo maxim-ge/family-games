@@ -24,6 +24,12 @@ main button, .panel { pointer-events: auto }
 .fetch { position: absolute; bottom: calc(76px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); min-height: 60px; padding: 8px 26px; font-weight: 700; background: #102148e6; border: 2px solid #ffe04d; white-space: nowrap }
 .hands .fetch { bottom: calc(250px + env(safe-area-inset-bottom)) }
 .retreat { position: absolute; left: 14px; bottom: calc(150px + env(safe-area-inset-bottom)); width: 78px; height: 78px; padding: 0; font-size: 1.7rem; background: #102148cc; touch-action: none }
+.view { position: absolute; right: 12px; top: calc(64px + env(safe-area-inset-top)); width: 48px; height: 48px; padding: 0; font-size: 1.4rem; background: #102148cc }
+.view svg { display: block; width: 28px; margin: auto; fill: #fff }
+/* From behind, with the buttons: nothing over the player and the ball */
+[data-behind=true] .hands .tip { bottom: auto; top: calc(122px + env(safe-area-inset-top)) }
+@media (min-width: 700px) { [data-behind=true] .hands .tip { top: 12px; max-width: 50% } }
+[data-behind=true] .hands .fetch { bottom: calc(212px + env(safe-area-inset-bottom)); left: 14px; transform: none; min-height: 48px; padding: 6px 12px }
 .pad .retreat { position: static; width: 62px; height: 62px; min-height: 62px; font-size: 1.4rem }
 .pad .column { display: grid; gap: 8px }
 .retreat:active { background: #1f5a94 }

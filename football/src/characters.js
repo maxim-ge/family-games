@@ -41,7 +41,7 @@ function label(name, color) {
 /** kind: 0 a Snowman, 1 a Reindeer. animate({t, run, kick, cheer}): time in seconds, the rest 0 to 1 */
 export function footballer(kind, name) {
   const root = new T.Group(), body = group(root, 0, 0, 0), team = TEAM[kind]
-  const made = (kind ? reindeer : snowman)(root, body, team), tag = label(name, kind ? '#ffc2b5' : '#a9dcff'); tag.position.y = kind ? 2.2 : 2.02; root.add(tag)
+  const made = (kind ? reindeer : snowman)(root, body, team), tag = label(name, kind ? '#ffc2b5' : '#a9dcff'); tag.position.y = kind ? 2.2 : 2.02; if (name) root.add(tag)
   let phase = Math.random() * 6, before = 0
   return {root, animate({t, run = 0, kick = 0, cheer = 0}) {
     phase += (t - before) * (run ? 7 + 7 * run : 0); before = t

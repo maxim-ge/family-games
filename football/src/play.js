@@ -14,13 +14,14 @@ export class Play {
   player = {x: 0, z: 1, vx: 0, vz: 0, yaw: 0}; ball = {x: 0, y: R, z: -3, vx: 0, vy: 0, vz: 0, spin: 0}; keeper = {x: 0, z: GOAL.z + 0.7}
   mate = {x: -5, z: -5, vx: 0, vz: 0, yaw: 0, has: false, waits: false, side: -1}
   goals = 0; shots = 0; passes = 0; hasBall = false
-  #scored = 0; #free = 0; #lost = 0; #curl = null; #held = 0; #time = 0; #netted = false; #past = false
-  /** The speeds of the weakest and of the strongest shot, in m/s, and how far a strong one may miss, in radians */
-  constructor(on = {}, random = Math.random, speeds = {weak: 5.5, strong: 26, scatter: 0}) { this.on = on; this.random = random; this.speeds = speeds }
+  #scored = 0; #free = 0; #lost = 0; #curl = null; #held = 0; #time = 0; #netted = false; #past = false; #burden = 0
+  /** The speeds of the weakest and of the strongest shot, in m/s, and how far a strong one may miss, in radians; carry: how much slower the player is with the ball */
+  constructor(on = {}, random = Math.random, speeds = {weak: 5.5, strong: 26, scatter: 0, carry: 0.15}) { this.on = on; this.random = random; this.speeds = speeds }
 
   /** One step of time: run -1, backwards, to 1, side -1 to 1, and where the player looks */
   tick(dt, {run = 0, side = 0, yaw = 0}) {
     const p = this.player, f = ahead(yaw), k = 1 - Math.exp(-dt * 7); p.yaw = yaw; if (run < 0) run *= BACKWARDS; this.#time += dt
+    this.#burden += ((this.hasBall ? 1 : 0) - this.#burden) * (1 - Math.exp(-dt * 5)); const free = 1 - (this.speeds.carry ?? 0) * this.#burden; run *= free; side *= free // little by little, in about half a second
     p.vx += (f.x * run * SPEED - f.z * side * SIDE - p.vx) * k; p.vz += (f.z * run * SPEED + f.x * side * SIDE - p.vz) * k
     p.x = clamp(p.x + p.vx * dt, -FIELD.edgeX + 0.6, FIELD.edgeX - 0.6); p.z = clamp(p.z + p.vz * dt, GOAL.z + 0.4, FIELD.edgeZ - 0.6)
     this.keeper.x += clamp(clamp(this.ball.x, -KEEPER.reach, KEEPER.reach) - this.keeper.x, -KEEPER.speed * dt, KEEPER.speed * dt)
