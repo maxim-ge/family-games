@@ -30,7 +30,7 @@ export class Motion {
   #at = null; #last = null; #low = null; #armed = true; #times = []; #pushing = null; #quietUntil = 0; #rolls = []; #twist = null; #side = 0
   /** from and full: the acceleration, in m/s², that makes a push, and that makes the strongest one.
    * onPush(strength from 0 to 1, spin), then onTwist(spin) while the twist goes on; the spin is -1 to the left, 1 to the right */
-  constructor({onPush = () => {}, onTwist = () => {}, step = 1, twist = 1, from = 8, full = 35} = {}) { Object.assign(this, {onPush, onTwist, step, twist, from, full}) }
+  constructor({onPush = () => {}, onTwist = () => {}, step = 1, twist = 1, from = 5, full = 21} = {}) { Object.assign(this, {onPush, onTwist, step, twist, from, full}) }
 
   orientation(alpha, beta, gamma, screen) { this.#at = attitude(alpha, beta, gamma, screen); return this.#at }
   get attitude() { return this.#at }

@@ -17,7 +17,7 @@ addEventListener('resize', size); size()
 
 const world = stadium(small), keeper = footballer(1, 'Rudolf'), friend = footballer(0, 'Frosty'), shoe = boot(); world.scene.add(keeper.root, friend.root, camera); camera.add(shoe); shoe.visible = false
 // What can be tuned, for now, with the usual value, the step, and the limits. The speeds are in km/h
-const KNOBS = {from: [8, 1, 2, 25, 'ms2'], full: [35, 2, 9, 80, 'ms2'], weak: [20, 2, 6, 60, 'kmh'], strong: [95, 5, 30, 160, 'kmh'], step: [1, 0.1, 0.4, 2.5], twist: [1, 0.1, 0.4, 2.5]}
+const KNOBS = {from: [5, 1, 2, 25, 'ms2'], full: [21, 2, 9, 80, 'ms2'], weak: [20, 2, 6, 60, 'kmh'], strong: [95, 5, 30, 160, 'kmh'], step: [1, 0.1, 0.4, 2.5], twist: [1, 0.1, 0.4, 2.5]}
 const knob = name => store.get(`knob.${name}`) ?? KNOBS[name][0], speeds = {}
 function tune() { for (const n of ['from', 'full', 'step', 'twist']) motion[n] = knob(n); speeds.weak = knob('weak') / 3.6; speeds.strong = Math.max(knob('strong'), knob('weak') + 5) / 3.6 }
 let shot = {speed: 0, at: -9, best: false}
