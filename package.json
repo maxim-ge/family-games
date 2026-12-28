@@ -1,6 +1,7 @@
 {
-  "name": "games",
+  "name": "family-games",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "workspaces": ["connection", "shared", "word-game", "snowball-fight"],
   "scripts": {

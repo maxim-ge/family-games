@@ -1,5 +1,6 @@
 // A whole game: a PC and three phones, over the real public servers
 import assert from 'node:assert/strict'
+import {fileURLToPath} from 'node:url'
 import {family} from 'shared/devices.mjs'
 
 /** Pulls the snowball back and lets go, as a finger does; gives which way the path pointed */
@@ -12,7 +13,7 @@ export async function throwBall(page, pull = [-60, 45]) {
 }
 const ended = pc => pc.evaluate(() => { const {world, game} = test; for (const p of [...world.people]) if (p.side === 1) p.hp = 0.01; return game.state.phase })
 
-if (process.argv[1] === new URL(import.meta.url).pathname) await family('game', async ({step, host, player, until, sure, shot}) => {
+if (process.argv[1] === fileURLToPath(import.meta.url)) await family('game', async ({step, host, player, until, sure, shot}) => {
   const pc = await host('?test'), link = (await pc.textContent('#link')).replace('?test', '')
   const [anna, bob] = await Promise.all([player('Анна', link), player('Боб', link)])
   await pc.waitForFunction(() => document.querySelectorAll('.chip:not(.bot)').length === 2)

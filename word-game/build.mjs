@@ -1,12 +1,13 @@
 // Builds index.html: the page with its styles, scripts, libraries, and dictionaries inside.
 import {readFile, writeFile} from 'node:fs/promises'
+import {fileURLToPath} from 'node:url'
 import {gzipSync} from 'node:zlib'
 import {build} from 'esbuild'
 
 const at = p => new URL(p, import.meta.url)
 const text = p => readFile(at(p), 'utf8')
 const {outputFiles} = await build({
-  entryPoints: [at('src/main.js').pathname],
+  entryPoints: [fileURLToPath(at('src/main.js'))],
   bundle: true, minify: true, format: 'esm', target: 'es2022', write: false, legalComments: 'inline',
 })
 const pack = async p => gzipSync(await readFile(at(p)), {level: 9}).toString('base64')

@@ -2,11 +2,12 @@
 // real public relays, so it needs the internet. SHOTS=<folder> keeps pictures.
 import {spawn} from 'node:child_process'
 import {once} from 'node:events'
+import {fileURLToPath} from 'node:url'
 import {chromium} from 'playwright-core'
 
 const T = {timeout: 20000}
 export async function family(name, play) {
-  const server = spawn(process.execPath, [new URL('serve.mjs', import.meta.url).pathname], {env: {...process.env, PORT: '0'}})
+  const server = spawn(process.execPath, [fileURLToPath(new URL('serve.mjs', import.meta.url))], {env: {...process.env, PORT: '0'}})
   const url = String((await once(server.stdout, 'data'))[0]).trim()
   const browser = await chromium.launch({channel: 'chrome'})
   const started = performance.now(), problems = [], pages = {}
