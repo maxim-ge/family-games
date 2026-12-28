@@ -19,7 +19,7 @@ const world = stadium(small), keeper = footballer(1, 'Rudolf'), friend = footbal
 // The same page with ?dev at the end of its address shows the numbers, the knobs, and other tools
 const asked = new URLSearchParams(location.search), dev = asked.has('dev'); document.body.dataset.dev = dev
 // What can be tuned, only there, with the usual value, the step, and the limits. The speeds are in km/h
-const KNOBS = {from: [5, 1, 2, 25, 'ms2'], full: [28, 2, 9, 80, 'ms2'], weak: [20, 2, 6, 60, 'kmh'], strong: [95, 5, 30, 160, 'kmh'], scatter: [4, 1, 0, 15, 'deg'], carry: [15, 5, 0, 50, '%'], rear: [40, 20, 0, 100, '%'], step: [1, 0.1, 0.4, 2.5]}
+const KNOBS = {from: [5, 1, 2, 25, 'ms2'], full: [28, 2, 9, 80, 'ms2'], weak: [20, 2, 6, 60, 'kmh'], strong: [95, 5, 30, 160, 'kmh'], scatter: [8, 1, 0, 15, 'deg'], carry: [15, 5, 0, 50, '%'], rear: [40, 20, 0, 100, '%'], step: [1, 0.1, 0.4, 2.5]}
 const knob = name => (dev ? store.get(`knob.${name}`) : null) ?? KNOBS[name][0], speeds = {}
 function tune() { for (const n of ['from', 'full', 'step']) motion[n] = knob(n); speeds.scatter = knob('scatter') * Math.PI / 180; speeds.carry = knob('carry') / 100; speeds.rear = knob('rear') / 100; speeds.weak = knob('weak') / 3.6; speeds.strong = Math.max(knob('strong'), knob('weak') + 5) / 3.6 }
 let shot = {speed: 0, at: -9, best: false}
