@@ -1,10 +1,10 @@
 // The ball, the goal, and the goalkeeper, with no picture
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {Play, GOAL, course} from '../src/play.js'
+import {Play, GOAL, course, fromBehind, inArea} from '../src/play.js'
 
 const go = (play, seconds, input = {}) => { for (let i = 0; i < seconds * 120; i++) play.tick(1 / 120, input) }
-const events = () => { const log = []; return [log, Object.fromEntries(['kick', 'miss', 'goal', 'save', 'post', 'bounce', 'net', 'wide', 'restart'].map(n => [n, () => log.push(n)]))] }
+const events = () => { const log = []; Object.defineProperty(log, 'by', {value: {}}); return [log, Object.fromEntries(['kick', 'miss', 'goal', 'save', 'post', 'bounce', 'net', 'wide', 'restart', 'tackle', 'foul'].map(n => [n, x => { log.push(n); if (x?.by) { log[`${n}ed`] = x; const k = `${n} by ${x.by}${x.penalty ? ', penalty' : ''}`; log.by[k] = (log.by[k] ?? 0) + 1 } }]))] }
 
 test('runs where the player looks, and steps aside', () => {
   const a = new Play(); go(a, 0.5, {run: 1}); assert.ok(a.player.z < 0 && Math.abs(a.player.x) < 0.01)
@@ -95,4 +95,49 @@ test('passes arrive from everywhere, straight or curled', () => {
 test('close to the goal a look between the posts is a shot, also with the teammate there', () => { const p = new Play(); Object.assign(p.player, {x: 0, z: -8}); Object.assign(p.mate, {x: 0, z: -12}); assert.ok(!p.passing(0)); p.player.z = 0; assert.ok(p.passing(0)) })
 test('far from the goal and alone, the teammate shoots by himself', () => {
   const [log, on] = events(), p = new Play(on, () => 0.5); Object.assign(p.player, {x: 0, z: 14}); Object.assign(p.mate, {x: 3, z: -9, has: true}); Object.assign(p.ball, {x: 3, z: -9.6}); go(p, 3.5, {}); assert.ok(log.includes('kick'), String(log))
+})
+
+// The opponent
+const match = (random = () => 0.5, rear = 0.4) => { const [log, on] = events(), p = new Play(on, random, {weak: 5.5, strong: 26, scatter: 0, carry: 0.15, rear}); Object.assign(p.foe, {plays: true, rest: 0}); p.mate.x = -11; p.mate.z = 14; return [p, log] }
+const rob = (angle, turned = 0) => { // the player comes to the opponent, who looks at the goal, from an angle: 0 is in front
+  const [p, log] = match(), o = p.foe; Object.assign(p.ball, {x: 0, z: -3.9}); Object.assign(o, {x: 0, z: -3, yaw: 0, has: true, goal: {x: 0, z: -100}}); Object.assign(p.player, {x: 9, z: 9}); go(p, 0.7)
+  const a = o.yaw + angle; Object.assign(p.player, {x: o.x - Math.sin(a) * 1.8, z: o.z - Math.cos(a) * 1.8}); o.yaw += turned; o.calm = 0; p.kick(0.5, Math.atan2(p.player.x - o.x, p.player.z - o.z)); return [p, log]
+}
+test('behind is within 60 degrees of straight back', () => {
+  const who = {x: 1, z: 2}, at = a => ({x: 1 - Math.sin(a), z: 2 - Math.cos(a)}), deg = Math.PI / 180
+  for (const yaw of [0, 1, 3, -2.5]) for (const [a, back] of [[0, false], [90, false], [115, false], [125, true], [180, true], [-125, true], [-115, false]]) assert.equal(fromBehind(who, yaw, at(yaw + a * deg)), back, `${yaw} ${a}`)
+})
+test('a push in front or beside takes the ball; from behind it is a foul, and a free kick for them', () => {
+  for (const a of [0, 1.5, -1.5]) { const [p, log] = rob(a); assert.deepEqual(log.tackleed, {by: 'us'}, String(a)); assert.ok(!p.foe.has && !log.includes('foul')); go(p, 1); assert.ok(p.hasBall, `has the ball after ${a}`) }
+  const [p, log] = rob(Math.PI); assert.deepEqual(log.fouled, {by: 'us', penalty: false}); assert.equal(p.set.to, 'them'); assert.ok(Math.hypot(p.player.x - p.set.spot.x, p.player.z - p.set.spot.z) > 3.9); go(p, 2); assert.ok(!p.set && p.foe.has)
+})
+test('nobody wins a foul by turning their back at the last moment', () => { const [, log] = rob(0, Math.PI); assert.ok(log.includes('tackle') && !log.includes('foul')) })
+test('too far away a push takes nothing', () => { const [p, log] = match(); Object.assign(p.foe, {has: true, x: 0, z: -6}); assert.equal(p.kick(0.5, 0), false); assert.ok(log.includes('miss') && p.foe.has) })
+const chased = (rear, z = 2) => { const [p, log] = match(() => 0.5, rear); Object.assign(p.player, {x: 0, z}); Object.assign(p.ball, {x: 0, z: z - 1.75}); Object.assign(p.foe, {x: 3, z: z + (rear ? 3 : -4)}); for (let i = 0; i < 1200 && !log.includes('tackle') && !log.includes('foul'); i++) p.tick(1 / 120, {}); return [p, log] }
+test('the opponent takes the ball from the front, and from behind makes a foul', () => {
+  const [fair, a] = chased(0); assert.deepEqual(a.tackleed, {by: 'them'}); go(fair, 2); assert.ok(fair.foe.has)
+  const [foul, b] = chased(1); assert.deepEqual(b.fouled, {by: 'them', penalty: false}); assert.deepEqual([foul.set.kind, foul.set.to], ['free', 'us'])
+  const [area, c] = chased(1, -11.6); assert.ok(inArea({x: 0, z: -11.6})); assert.deepEqual(c.fouled, {by: 'them', penalty: true}); assert.equal(area.set.kind, 'penalty')
+})
+test('a penalty: all wait for the whistle, the player shoots, and the game goes on', () => {
+  const [p, log] = match(() => 0.9); go(p, 0.5); assert.ok(p.give('penalty', 'us')); assert.equal(p.kick(1, 0), false); go(p, 1.7, {run: 1}); assert.ok(p.canHit && !p.hasBall && Math.abs(p.player.z - p.ball.z - 1.75) < 0.05, 'stands behind the ball')
+  assert.ok(p.kick(1, Math.atan2(1.9, 5.5))); go(p, 0.8); assert.equal(p.goals, 1); assert.ok(log.includes('goal')); go(p, 3); assert.ok(!p.set)
+  let goals = 0; for (let i = 0; i < 200; i++) { const [q] = match(Math.random); q.speeds.scatter = 4 * Math.PI / 180; q.give('penalty', 'us'); go(q, 1.7); q.kick(0.6, (i % 2 ? 1 : -1) * 0.3, -0.05); go(q, 1.5); goals += q.goals } assert.ok(goals > 90 && goals < 190, `${goals} of 200 penalties go in`)
+})
+test('a set piece nobody takes ends after 10 seconds, and the opponent stays 4 m from a free kick', () => {
+  const [p] = match(); p.give('free', 'us', {x: 3, z: 0}); go(p, 1.7); assert.ok(Math.hypot(p.foe.x - 3, p.foe.z) > 3.8); assert.ok(p.canHit); go(p, 10.1); assert.ok(!p.set); go(p, 0.5); assert.ok(p.hasBall)
+})
+test('long matches of chance never break', () => {
+  let seed = 7; const random = () => (seed = seed * 16807 % 2147483647) / 2147483647, count = {}
+  for (let m = 0; m < 20; m++) {
+    const [p, log] = match(random); let yaw = 0, input = {}, near = false
+    for (let i = 0; i < 90 * 120; i++) {
+      if (i % 40 === 0) { const o = p.foe, to = o.has ? {x: o.x - Math.sin(o.yaw) * 2, z: o.z - Math.cos(o.yaw) * 2} : p.hasBall || p.set ? {x: 0, z: GOAL.z} : p.ball; near = Math.hypot(p.player.x - o.x, p.player.z - o.z) < 2.2; yaw = Math.atan2(p.player.x - to.x, p.player.z - to.z) + (random() - 0.5) * 0.3; input = {run: random() < 0.9 ? 0.7 : -0.7, side: 0} }
+      p.tick(1 / 120, {...input, yaw}); if (i % 30 === 0 && random() < 0.4 && (p.foe.has ? near : p.player.z < -4 || p.set)) p.kick(random(), p.foe.has ? Math.atan2(p.player.x - p.foe.x, p.player.z - p.foe.z) : yaw)
+      for (const w of [p.player, p.foe, p.mate, p.ball]) assert.ok(Number.isFinite(w.x + w.z + w.vx + w.vz) && Math.abs(w.x) <= 12.6 && Math.abs(w.z) <= 17.6, JSON.stringify(w))
+      assert.ok([p.hasBall, p.mate.has, p.foe.has].filter(Boolean).length <= 1)
+    }
+    for (const e of log) count[e] = (count[e] ?? 0) + 1; for (const [k, n] of Object.entries(log.by)) count[k] = (count[k] ?? 0) + n
+  }
+  console.log('in 30 minutes:', JSON.stringify(count)); for (const e of ['goal', 'tackle', 'foul', 'save']) assert.ok(count[e] > 0, e)
 })

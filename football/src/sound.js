@@ -58,6 +58,7 @@ const all = {
   post({pan, near}) { sample('post', 0.9 * Math.sqrt(near), {rate: about(0.9), pan, wet: 0.35}); sample('bounce1', 0.6 * near, {pan}); ohh() },
   net({pan, near}, hit = 10) { sample('net', Math.min(1, 0.35 + hit * 0.04) * Math.sqrt(near), {rate: about(1), pan, wet: 0.05}) },
   wide() { ohh() },
+  tackle({pan, near}) { sample(any('touch', 3), 0.9 * Math.sqrt(near), {rate: about(0.8), pan, drive: 4}); sample(any('snow', 4), 0.5 * near, {rate: about(0.8), pan}) },
   goal() { for (const g of groan ?? []) g?.stop(); groan = null; groaned = audio.currentTime; const [a, b] = Math.random() < 0.5 ? [1, 2] : [2, 1]; sample(`goal${a}`, 0.75, {pan: -0.6, wait: 0.05, wet: 0}); sample(`goal${b}`, 0.6, {pan: 0.6, rate: 1.03, wait: 0.12, wet: 0}) },
   step(_, ball) { feet++; sample(any('snow', 4), 0.16, {rate: about(1), pan: feet % 2 ? 0.2 : -0.2, wet: 0}); if (ball && feet % 2) sample(any('touch', 3), 0.22, {rate: about(1.1), wet: 0}) },
 }
