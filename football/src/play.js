@@ -18,7 +18,7 @@ export const inArea = p => Math.abs(p.x) < AREA.x && p.z < AREA.z
 /** Where somebody faced half a second ago: nobody wins a foul by turning their back at the last moment */
 const memory = () => { const seen = []; return (time, yaw) => { seen.push([time, yaw]); while (seen.length > 1 && seen[1][0] <= time - MEMORY) seen.shift(); return seen[0][1] } }
 
-/** What jogging does: ahead, or back, with left or right added by leaning, -1 to 1; no faster aslant than straight */
+/** What jogging does: ahead, or back, with left or right added by leaning, 1 for 6.5 m/s; no faster aslant than straight */
 export function course(run, lean, back) {
   const n = Math.hypot(1, lean); return {run: (back ? -1 : 1) * run / n, side: run * lean / n * (back ? BACKWARDS : 1) * SPEED / SIDE}
 }
@@ -31,10 +31,10 @@ export class Play {
   #recall = memory(); #recallFoe = memory(); #dive = null
   goals = 0; shots = 0; passes = 0; hasBall = false
   #scored = 0; #free = 0; #lost = 0; #curl = null; #held = 0; #time = 0; #netted = false; #past = false; #burden = 0
-  /** The speeds of the weakest and of the strongest shot, in m/s, and how far a strong one may miss, in radians; carry: how much slower the player is with the ball; rear: how often the opponent tackles from behind */
+  /** The speeds of the weakest and of the strongest shot, in m/s, and how far a strong one may miss, in radians; carry: how much slower the player is with the ball; rear: how often the opponent tackles from behind; foe: how fast the opponent is, 1 as usual */
   constructor(on = {}, random = Math.random, speeds = {weak: 5.5, strong: 26, scatter: 0, carry: 0.15, rear: 0.4}) { this.on = on; this.random = random; this.speeds = speeds }
 
-  /** One step of time: run -1, backwards, to 1, side -1 to 1, and where the player looks */
+  /** One step of time: run below 0 is backwards, 1 is 6.5 m/s, and a sprint is over 1; side -1 to 1, and where the player looks */
   tick(dt, {run = 0, side = 0, yaw = 0}) {
     const p = this.player, f = ahead(yaw), k = 1 - Math.exp(-dt * 7); p.yaw = yaw; if (run < 0) run *= BACKWARDS; this.#time += dt; p.faced = this.#recall(this.#time, yaw)
     if (this.set) { this.#setPiece(dt); if (this.set?.to === 'us' && !this.set.kicked) run = side = 0 }
@@ -164,13 +164,13 @@ export class Play {
     const {foe: o, player: p, ball: b, mate: m, set: s} = this; if (!o.plays) return
     for (const n of ['calm', 'stun', 'rest', 'cool']) o[n] = Math.max(0, o[n] - dt)
     o.faced = this.#recallFoe(this.#time, o.yaw); if (!this.hasBall) { o.plan = null; o.wind = 0 }
-    let to = null, speed = FOE.speed; const f = ahead(p.yaw)
+    let to = null, quick = this.speeds.foe ?? 1, speed = FOE.speed * quick; const f = ahead(p.yaw)
     if (this.#scored) o.has = false
     else if (s) to = s.to === 'them' ? null : s.kind === 'penalty' ? {x: 3.5, z: SPOT.z + 4} : {x: o.x, z: o.z}
     else if (o.has) {
       if (!o.goal || far(o, o.goal) < 1.5) o.goal = {x: (this.random() - 0.5) * 14, z: -7 + this.random() * 19}
       let want = yawTo(o, o.goal); const off = turn(want, yawTo(o, p)); if (far(o, p) < 4.5 && Math.abs(off) < 1) want -= (Math.sign(off) || 1) * 0.8 // round the player
-      o.yaw += clamp(turn(o.yaw, want), -2.2 * dt, 2.2 * dt); const w = ahead(o.yaw), k = 1 - Math.exp(-dt * 6); o.vx += (w.x * FOE.runs - o.vx) * k; o.vz += (w.z * FOE.runs - o.vz) * k; this.#carry(o, w, 0.9, dt)
+      o.yaw += clamp(turn(o.yaw, want), -2.2 * dt, 2.2 * dt); const w = ahead(o.yaw), k = 1 - Math.exp(-dt * 6); o.vx += (w.x * FOE.runs * quick - o.vx) * k; o.vz += (w.z * FOE.runs * quick - o.vz) * k; this.#carry(o, w, 0.9, dt)
     } else if (o.stun || o.rest) to = null
     else if (this.hasBall) {
       o.plan ??= this.random() < (this.speeds.rear ?? 0) ? 'rear' : 'front'; const rear = o.plan === 'rear', close = rear ? far(o, p) < 1.5 : far(o, b) < 1.2 || far(o, p) < 1.7

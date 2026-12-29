@@ -2,7 +2,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none }
 body { padding: 0; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none }
 #view { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none }
 nav { top: calc(8px + env(safe-area-inset-top)) }
-[data-mode=play] nav, [data-mode=show] nav { display: none }
+[data-mode=play] nav, [data-mode=show] nav, [data-mode=jog] nav { display: none }
 main { position: fixed; inset: 0; pointer-events: none }
 main button, .panel { pointer-events: auto }
 .menu { position: absolute; inset: 0; overflow: auto; pointer-events: auto; padding: calc(64px + env(safe-area-inset-top)) 18px 24px; display: grid; gap: 14px; grid-auto-rows: max-content; align-content: safe center; justify-items: center; background: #0a143399 }
@@ -61,3 +61,11 @@ main > .scores { position: absolute; top: calc(16px + env(safe-area-inset-top));
 .pad button { min-width: 62px; min-height: 62px; font-size: 1.4rem; background: #102148cc; touch-action: none }
 .pad .run { min-height: 86px }
 .pad .hit { margin-left: auto; min-width: 104px; min-height: 104px; border-radius: 50%; font-size: 1.1rem }
+/* Measuring the jog: big, to be read while jogging */
+.jog { position: absolute; inset: 0; display: grid; gap: 18px; align-content: center; justify-items: center; padding: 24px; text-align: center; background: #0a143399; pointer-events: auto }
+.jog > * { width: min(100%, 420px); margin: 0 }
+.jog h1 { font-size: clamp(2rem, 10vw, 3rem); line-height: 1.15 }
+.jog p { font-size: 1.2rem; font-weight: 600 }
+.jog .main { font-size: 1.2rem; padding: 12px }
+.bar { height: 26px; border-radius: 13px; background: #0c1c3f; border: 2px solid #fff; overflow: hidden }
+.bar i { display: block; height: 100%; width: 0; background: #ffe04d }

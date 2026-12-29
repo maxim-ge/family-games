@@ -4,8 +4,31 @@ const RAD = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x))
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 export const turn = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from))
 
-/** What a step must reach; a player makes them more sensitive by a number over 1 */
+/** What a step must reach, in m/s² upwards; a player makes them more sensitive by a number over 1 */
 export const LIMITS = {step: 1.1}
+/** The usual comfortable jog, in steps a second; what is measured is kept within the limits */
+export const PACE = 2.4, PACES = [1.6, 3.4]
+
+/** How fast to run, for a jog compared with the comfortable one: 1 is 6.5 m/s, and a comfortable jog 0.75 of it.
+ * There is no top, but beyond a jog a quarter faster than the comfortable one each step adds less */
+export function speedOf(ratio) {
+  const straight = 0.754 + 0.985 * (ratio - 1), more = straight - 1, room = 0.262
+  return more > 0 ? 1 + room * (1 - Math.exp(-more / room)) : Math.max(0.3, straight)
+}
+/** The comfortable jog of a player, from how the phone went up and down, [time, acceleration] each: how many steps a second, and
+ * what a step must reach, less for those who step lightly. Null when there is no steady jog in it */
+export function measure(signal) {
+  const tops = []; let top = null // the highest point each time the phone goes up
+  for (const [t, v] of signal) { if (v > 0) { if (!top || v > top.v) top = {t, v} } else if (top) { tops.push(top); top = null } }
+  const middle = list => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)]
+  const high = [...tops].sort((a, b) => b.v - a.v), typical = high[Math.min(high.length - 1, 5)]?.v ?? 0 // not by one hard shake
+  if (typical < 0.8) return null // a trembling hand
+  const limit = Math.min(LIMITS.step, Math.max(0.5, typical * 0.4)), steps = []
+  for (const s of tops) if (s.v >= limit && !(s.t - steps.at(-1) < 240)) steps.push(s.t)
+  const gaps = steps.slice(1).map((t, i) => t - steps[i]), gap = middle(gaps)
+  if (gaps.length < 6 || gaps.filter(g => Math.abs(g - gap) < gap * 0.25).length < gaps.length * 0.7) return null
+  return {pace: Math.min(PACES[1], Math.max(PACES[0], Math.round(100000 / gap) / 100)), limit: Math.round(limit * 100) / 100}
+}
 const LEAN = {from: 12 * RAD, full: 32 * RAD}
 
 /**
@@ -27,6 +50,8 @@ export function attitude(alpha, beta, gamma, screen = 0) {
 export class Motion {
   steps = 0; pushes = 0; vertical = 0; forward = 0; peak = 0
   #at = null; #last = null; #low = null; #armed = true; #times = []; #pushing = null; #quietUntil = 0; #side = 0
+  /** What a step must reach, and the comfortable jog in steps a second, as measured for this player */
+  limit = LIMITS.step; pace = PACE
   /** from and full: the acceleration, in m/s², that makes a push, and that makes the strongest one.
    * onPush(strength from 0 to 1) */
   constructor({onPush = () => {}, step = 1, from = 5, full = 28} = {}) { Object.assign(this, {onPush, step, from, full}) }
@@ -64,7 +89,7 @@ export class Motion {
   busy(t) { return this.#pushing !== null || t < this.#quietUntil - 300 }
   #findStep(t) {
     if (this.vertical < 0) this.#armed = true
-    if (!this.#armed || this.vertical < LIMITS.step / this.step || this.busy(t)) return
+    if (!this.#armed || this.vertical < this.limit / this.step || this.busy(t)) return
     const last = this.#times.at(-1)
     if (last !== undefined && t - last < 240) return
     this.#armed = false; this.steps += 1
@@ -77,8 +102,8 @@ export class Motion {
     const gap = (l.at(-1) - l[0]) / (l.length - 1), pause = this.busy(t) ? 900 : clamp(gap * 1.7, 450, 900)
     return t - l.at(-1) > pause ? 0 : 1000 / gap
   }
-  /** How fast to run, 0 to 1 */
-  run(t) { const c = this.cadence(t); return c ? clamp(0.3 + (c - 1.4) / 2.2 * 0.7, 0.3, 1) : 0 }
+  /** How fast to run: 0 when the player stands, and over 1 in a sprint, see speedOf */
+  run(t) { const c = this.cadence(t); return c ? speedOf(c / this.pace) : 0 }
   /** How far the phone leans: -1 to the left, 1 to the right */
   side() { return this.#side } // kept during a push, which shakes the phone
   #lean() { const lean = -(this.#at?.roll ?? 0); return Math.sign(lean) * clamp((Math.abs(lean) - LEAN.from) / (LEAN.full - LEAN.from), 0, 1) }
