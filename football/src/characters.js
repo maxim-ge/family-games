@@ -1,5 +1,6 @@
 // The footballers, made of simple shapes: a Snowman and a Reindeer, about 1.6 m high, who look at +z
 import * as T from 'three'
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 
 const mat = (color, more) => new T.MeshStandardMaterial({color, roughness: 0.75, ...more})
 const M = {
@@ -8,9 +9,10 @@ const M = {
   nose: mat('#ff2a2a', {roughness: 0.25, emissive: '#ff1a1a', emissiveIntensity: 0.9}), pink: mat('#ffb0b0'),
 }
 const TEAM = [{main: mat('#2f86e0'), trim: mat('#ffffff')}, {main: mat('#d8303c'), trim: mat('#ffe08a')}]
-const ball = new T.SphereGeometry(1, 28, 20), stick = new T.CylinderGeometry(1, 1, 1, 14), cone = new T.ConeGeometry(1, 1, 16)
+const ball = new T.SphereGeometry(1, 28, 20), bead = new T.SphereGeometry(1, 10, 8), stick = new T.CylinderGeometry(1, 1, 1, 14), cone = new T.ConeGeometry(1, 1, 16)
 
 function add(to, geometry, material, [x, y, z], size, [rx, ry, rz] = [0, 0, 0]) {
+  if (geometry === ball && Math.max(...[size].flat()) < 0.08) geometry = bead // so small that nobody sees the difference
   const m = new T.Mesh(geometry, material); m.position.set(x, y, z); m.rotation.set(rx, ry, rz)
   Array.isArray(size) ? m.scale.set(...size) : m.scale.setScalar(size); m.castShadow = m.receiveShadow = true; to.add(m); return m
 }
@@ -38,10 +40,26 @@ function label(name, color) {
   const s = new T.Sprite(new T.SpriteMaterial({map, transparent: true, depthWrite: false})); s.scale.set(1.3, 0.325, 1); return s
 }
 
+// Many footballers are drawn at once, and each shape of its own costs time: all that moves together, and shines alike, becomes one shape, with the colors in its corners
+const PAINT = [mat('#ffffff', {vertexColors: true}), mat('#ffffff', {vertexColors: true, roughness: 0.35})]
+function bake(root, moving) {
+  const parts = new Map(), old = []; root.updateMatrixWorld(true)
+  root.traverse(m => {
+    if (!m.isMesh) return; let to = m.parent; while (!moving.includes(to)) to = to.parent
+    const own = m.material.emissiveIntensity !== 1, material = own ? m.material : PAINT[m.material.roughness < 0.6 ? 1 : 0], key = `${to.id} ${material.id}`
+    const g = m.geometry.clone().applyMatrix4(to.matrixWorld.clone().invert().multiply(m.matrixWorld)), n = g.attributes.position.count, {r, g: green, b} = m.material.color; g.deleteAttribute('uv')
+    g.setAttribute('color', new T.BufferAttribute(new Float32Array(n * 3).map((_, i) => [r, green, b][i % 3]), 3))
+    if (!parts.has(key)) parts.set(key, {to, material, list: []}); parts.get(key).list.push(g); old.push(m)
+  })
+  for (const m of old) m.removeFromParent()
+  for (const {to, material, list} of parts.values()) { const m = new T.Mesh(mergeGeometries(list), material); m.castShadow = m.receiveShadow = true; to.add(m); for (const g of list) g.dispose() }
+}
+
 /** kind: 0 a Snowman, 1 a Reindeer. animate({t, run, kick, cheer}): time in seconds, the rest 0 to 1 */
 export function footballer(kind, name) {
   const root = new T.Group(), body = group(root, 0, 0, 0), team = TEAM[kind]
   const made = (kind ? reindeer : snowman)(root, body, team), tag = label(name, kind ? '#ffc2b5' : '#a9dcff'); tag.position.y = kind ? 2.2 : 2.02; if (name) root.add(tag)
+  bake(root, [root, body, made.head, made.scarf.tail, ...made.arms, ...made.feet, ...made.eyes])
   let phase = Math.random() * 6, before = 0
   return {root, animate({t, run = 0, kick = 0, cheer = 0}) {
     phase += (t - before) * (run ? 7 + 7 * run : 0); before = t
