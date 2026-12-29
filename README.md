@@ -10,6 +10,8 @@ Games for a family in one room: the PC is the shared screen, and everyone plays 
 2. Scan its QR code with the phones and the tablets, and enter your names
 3. Press Start on the PC. With few people, or none, bots can play too
 
+Football can also be played alone, on a phone with no PC.
+
 All the devices need the internet, and a current browser.
 
 ## The games
@@ -25,6 +27,12 @@ Two teams make words from the letters of one big word, and the first to enter a 
 Two teams, the Snowmen and the Reindeer, throw snowballs at each other's fortress, each player with a slingshot on their phone. In English and Russian. [More](snowball-fight/README.md)
 
 [![Snowball fight: the fortresses of the Snowmen and the Reindeer](screenshots/snowball-fight.png)](https://maxim-ge.github.io/sofarama/snowball-fight/)
+
+### [Football](https://maxim-ge.github.io/sofarama/football/)
+
+Jog in place to run, turn to look around, and push the phone to kick the ball. Alone against the computer, or up to eight people in two teams, the Snowmen and the Reindeer, while the PC shows the match as on TV. It needs phones with motion sensors, and a clear space of about 2 x 2 m for each. In English and Russian. [More](football/README.md)
+
+[![Football: Anna of the Snowmen, and the ball on its way to the goal of the Reindeer](screenshots/football.png)](https://maxim-ge.github.io/sofarama/football/)
 
 ## For developers
 

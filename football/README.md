@@ -1,6 +1,6 @@
 # Football
 
-Football in the first person, played by moving the phone: alone against the computer, or up to eight together, with a PC that shows the match as on TV. Not listed on the start page yet.
+Football in the first person, played by moving the phone: alone against the computer, or up to eight together, with a PC that shows the match as on TV.
 
 ## Together
 
