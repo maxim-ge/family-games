@@ -22,17 +22,17 @@ const which = () => { const name = dev ? store.get('field') : null; return FIELD
 useField(FIELDS[which()])
 const world = stadium(small), keeper = footballer(1, 'Rudolf'), guard = footballer(0, 'Snowy'), NAMES = [['Frosty', 'Chilly', 'Icy'], ['Blitzen', 'Comet', 'Dasher', 'Vixen']], friends = NAMES[0].map(n => footballer(0, n)), rivals = NAMES[1].map(n => footballer(1, n)), friend = friends[0], me = footballer(0, ''), shoe = boot(); world.scene.add(keeper.root, guard.root, ...[...friends, ...rivals].map(x => x.root), me.root, camera); me.root.visible = false; camera.add(shoe); shoe.visible = false
 // What can be tuned, only there, with the usual value, the step, and the limits. The speeds are in km/h
-const KNOBS = {stride: [3, 0.1, 0.5, 5, 'm'], from: [5, 1, 2, 25, 'ms2'], full: [25, 1, 9, 80, 'ms2'], weak: [20, 2, 6, 60, 'kmh'], strong: [100, 5, 30, 160, 'kmh'], scatter: [8, 1, 0, 15, 'deg'], carry: [20, 5, 0, 50, '%'], rear: [40, 20, 0, 100, '%'], foeSpeed: [100, 10, 50, 150, '%'], keeper: [100, 10, 30, 200, '%'], step: [1.3, 0.1, 0.4, 2.5]}
+const KNOBS = {stride: [3, 0.1, 0.5, 5, 'm'], from: [5, 1, 2, 25, 'ms2'], full: [25, 1, 9, 80, 'ms2'], weak: [20, 2, 6, 60, 'kmh'], strong: [100, 5, 30, 160, 'kmh'], scatter: [8, 1, 0, 15, 'deg'], carry: [20, 5, 0, 50, '%'], rear: [40, 20, 0, 100, '%'], foeSpeed: [100, 10, 50, 150, '%'], keeper: [100, 10, 30, 200, '%'], step: [1.3, 0.1, 0.4, 2.5], wait: [130, 10, 100, 250, '%'], brake: [100, 25, 25, 400, '%']}
 const knob = name => (dev ? store.get(`knob.${name}`) : null) ?? KNOBS[name][0], speeds = {}
 /** The metres of a step: the coefficient between the steps a second and the speed */
 let stride = KNOBS.stride[0]
-function tune() { for (const n of ['from', 'full', 'step']) motion[n] = knob(n); speeds.scatter = knob('scatter') * Math.PI / 180; speeds.carry = knob('carry') / 100; speeds.rear = knob('rear') / 100; speeds.foe = knob('foeSpeed') / 100; speeds.keeper = knob('keeper') / 100; stride = knob('stride'); speeds.weak = knob('weak') / 3.6; speeds.strong = Math.max(knob('strong'), knob('weak') + 5) / 3.6 }
+function tune() { for (const n of ['from', 'full', 'step']) motion[n] = knob(n); motion.wait = knob('wait') / 100; speeds.brake = knob('brake') / 100; speeds.scatter = knob('scatter') * Math.PI / 180; speeds.carry = knob('carry') / 100; speeds.rear = knob('rear') / 100; speeds.foe = knob('foeSpeed') / 100; speeds.keeper = knob('keeper') / 100; stride = knob('stride'); speeds.weak = knob('weak') / 3.6; speeds.strong = Math.max(knob('strong'), knob('weak') + 5) / 3.6 }
 /** The fastest run, in m/s, and the most steps a second of this match; a tap on the numbers begins them again */
 const most = {speed: 0, cadence: 0}, forget = () => Object.assign(most, {speed: 0, cadence: 0})
 let shot = {speed: 0, at: -9, best: false}
-let mode = 'menu', sensors = false, play, motion, kicked = -9, power = 0.5, curl = 0, message = '', sheet = '', turned = 0, listening = false
+let mode = 'menu', sensors = false, play, motion, kicked = -9, power = 0.5, curl = 0, message = '', sheet = '', listening = false
 const look = {yaw: 0, pitch: -0.08, roll: 0}, center = {yaw: 0, pitch: 0}, pad = {run: 0, left: 0, right: 0}, orbit = {a: 0.35, b: 0.12}, record = [], rate = []
-const TAP = 220, HOLD = 250, TWICE = 350, STILL = 14 // ms: shorter is a tap, longer is a hold, and two taps so close are a double one; px: a finger that moves less rests
+const TAP = 220, HOLD = 250, STILL = 14 // ms: shorter is a tap, longer is a hold; px: a finger that moves less rests
 /** The camera from behind: so far back and so high, in m, and how far it looks down, so that the ball is seen over the head */
 const BEHIND = {back: 4, up: 6.9, down: 0.56}
 let behind = store.get('behind') === true, rise = behind ? 1 : 0 // on its way from the eyes, 0, to behind, 1
@@ -134,7 +134,7 @@ function key(e, on) {
 function release() { if (!held) return; hit(clamp((now - held) / 700, 0.15, 1)); held = 0 }
 /** Bends the next hit by a slide, d > 0 to the right: the ball sets off to the side of the slide, and curls back the other way. The curl is -1 to the left, 1 to the right */
 function bendBy(d) { curl = clamp(curl - d, -1, 1) }
-// A finger on the screen, when playing by moving: a swipe curls the ball, a tap makes it straight, two taps turn round, and a hold runs backwards
+// A finger on the screen, when playing by moving: a swipe curls the ball, a tap stops the run and makes the ball straight, and a hold runs backwards
 let swipe = null
 canvas.addEventListener('pointerdown', e => {
   canvas.setPointerCapture(e.pointerId)
@@ -142,7 +142,7 @@ canvas.addEventListener('pointerdown', e => {
 })
 canvas.addEventListener('pointerup', e => {
   if (swipe?.id !== e.pointerId) return
-  const at = performance.now(); if (!swipe.moves && !swipe.back) { curl = 0; if (at - turned < TWICE) { turnRound(); turned = 0 } else turned = at }
+  if (!swipe.moves && !swipe.back) { curl = 0; motion.halt() }
   if (Math.abs(curl) < 0.1) curl = 0; swipe = null
 })
 canvas.addEventListener('pointercancel', () => { swipe = null })
@@ -202,7 +202,7 @@ function panel() {
   const fields = h('div', {class: 'who'}, Object.entries(t.fields).map(([key, name]) => button(name, () => { if (key !== which()) { changeField(key); draw() } }, {id: `field-${key}`, 'aria-pressed': String(which() === key)})))
   const reset = button(t.reset, () => { for (const n of Object.keys(KNOBS)) store.set(`knob.${n}`, null); store.set('best', 0); store.set('who', null); if (which() !== 'futsal') changeField(null); gather(play); tune(); draw() }, {id: 'reset'})
   const copy = button(t.copy, async () => { const ok = await navigator.clipboard.writeText(JSON.stringify({phone: navigator.userAgent, knobs: Object.fromEntries(Object.keys(KNOBS).map(n => [n, knob(n)])), columns: 't alpha beta gamma ax ay az gx gy gz steps pushes', rows: record})).then(() => true, () => false); copy.textContent = ok ? t.copied : t.failed })
-  return h('div', {class: 'panel'}, h('h2', {}, t.knobs), group(t.field, fields), group(t.whoPlays, people, level('foeSpeed'), level('rear'), level('keeper')), group(t.run, sensors && level('stride'), sensors && level('step'), level('carry')), group(t.shot, parts.last, sensors && level('from'), sensors && level('full'), level('weak'), level('strong'), level('scatter')), reset, sensors && copy, resume())
+  return h('div', {class: 'panel'}, h('h2', {}, t.knobs), group(t.field, fields), group(t.whoPlays, people, level('foeSpeed'), level('rear'), level('keeper')), group(t.run, sensors && level('stride'), sensors && level('step'), sensors && level('wait'), level('brake'), level('carry')), group(t.shot, parts.last, sensors && level('from'), sensors && level('full'), level('weak'), level('strong'), level('scatter')), reset, sensors && copy, resume())
 }
 for (const b of document.querySelectorAll('[data-lang]')) b.onclick = () => { setLang(b.dataset.lang); languages(); draw() }
 const languages = () => { for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', b.dataset.lang === lang) }

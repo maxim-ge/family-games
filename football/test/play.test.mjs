@@ -234,3 +234,8 @@ test('at a free kick all the others stay away, and at a penalty they wait behind
   p.give('penalty', 'us'); go(p, 1.7); for (const o of p.bots) assert.ok(o.z > p.ball.z + 3, JSON.stringify([o.x, o.z])); p.give('penalty', 'them'); go(p, 1); for (const o of p.bots) if (o !== p.set.taker) assert.ok(o.z < p.ball.z - 3); assert.equal(p.set.taker, p.foe)
 }))
 test('a ball past the goal of the opponents is theirs', () => on('futsal', () => { const p = teams(lucky(4)); Object.assign(p.player, {x: 9, z: 9}); go(p, 0.1); Object.assign(p.ball, {x: 6, y: 0.2, z: -21.5, vx: 0, vz: 0}); let who; for (let i = 0; i < 600 && !(who = p.carrier); i++) p.tick(1 / 120, {}); assert.equal(who?.end, -1) }))
+
+test('who stops slides less the harder they brake', () => {
+  const slides = brake => { const p = new Play({}, () => 0.5, {weak: 5.5, strong: 26, brake}); Object.assign(p.player, {x: 0, z: 12}); Object.assign(p.ball, {x: 9, z: 9}); p.mate.plays = false; go(p, 1, {run: 7.5 / 6.5}); const {z} = p.player; go(p, 2); return z - p.player.z }
+  const [old, usual, hard] = [0.5, 1, 2].map(slides); assert.ok(Math.abs(old - 1.07) < 0.1 && Math.abs(usual - 0.54) < 0.1 && hard < 0.35, `${old} ${usual} ${hard}`)
+})

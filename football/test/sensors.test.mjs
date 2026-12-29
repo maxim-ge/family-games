@@ -64,3 +64,9 @@ test('with the usual sensitivity of the game, 130%, a trembling hand is still no
   for (const beta of [45, 60, 75, 90]) { const p = hold({beta, step: 1.3}); p.move(20000); assert.equal(p.m.steps, 0) }
   for (const pace of [1.6, 2.4, 3.2]) for (const size of [1.6, 4, 9]) { const p = hold({step: 1.3}); p.move(10000, jog(pace, size)); assert.ok(Math.abs(p.m.steps - pace * 10) <= 2, `${pace} ${size}: ${p.m.steps}`); assert.equal(p.pushes.length, 0) }
 })
+
+test('the run ends when the next step is late, or at once by halt, and begins again after two steps', () => {
+  const lasts = wait => { const p = hold(); p.m.wait = wait; p.move(3000, jog(2.5)); let ms = 0; while (p.m.cadence(p.now()) && ms < 2000) { p.move(20); ms += 20 } return ms }
+  const [short, long] = [1.3, 1.7].map(lasts); assert.ok(long - short > 80 && short < 560, `${short} ${long}`)
+  const p = hold(); p.move(3000, jog(2.5)); assert.ok(p.m.cadence(p.now()) > 0); p.m.halt(); assert.equal(p.m.cadence(p.now()), 0); p.move(1200, jog(2.5)); assert.ok(p.m.cadence(p.now()) > 0)
+})

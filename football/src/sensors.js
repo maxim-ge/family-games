@@ -29,7 +29,7 @@ export class Motion {
   #at = null; #last = null; #low = null; #armed = true; #times = []; #pushing = null; #quietUntil = 0; #side = 0
   /** from and full: the acceleration, in m/s², that makes a push, and that makes the strongest one.
    * onPush(strength from 0 to 1) */
-  constructor({onPush = () => {}, step = 1, from = 5, full = 28} = {}) { Object.assign(this, {onPush, step, from, full}) }
+  constructor({onPush = () => {}, step = 1, wait = 1.3, from = 5, full = 28} = {}) { Object.assign(this, {onPush, step, wait, from, full}) }
 
   orientation(alpha, beta, gamma, screen) { this.#at = attitude(alpha, beta, gamma, screen); return this.#at }
   get attitude() { return this.#at }
@@ -76,9 +76,11 @@ export class Motion {
   /** Steps a second, 0 when the player stands; one step alone is not a run */
   cadence(t) {
     const l = this.#times; if (l.length < 2) return 0
-    const gap = (l.at(-1) - l[0]) / (l.length - 1), pause = this.busy(t) ? 900 : clamp(gap * 1.7, 450, 900)
+    const gap = (l.at(-1) - l[0]) / (l.length - 1), pause = this.busy(t) ? 900 : clamp(gap * this.wait, 300, 900) // wait: how late the next step may be, in times between two steps
     return t - l.at(-1) > pause ? 0 : 1000 / gap
   }
+  /** Forgets the run: it begins again after two steps */
+  halt() { this.#times = [] }
   /** How far the phone leans: -1 to the left, 1 to the right */
   side() { return this.#side } // kept during a push, which shakes the phone
   #lean() { const lean = -(this.#at?.roll ?? 0); return Math.sign(lean) * clamp((Math.abs(lean) - LEAN.from) / (LEAN.full - LEAN.from), 0, 1) }

@@ -57,7 +57,7 @@ export class Play {
   #recall = memory(); #dive = null
   goals = 0; against = 0; shots = 0; passes = 0; hasBall = false
   #scored = 0; #end = -1; #free = 0; #lost = 0; #curl = null; #time = 0; #netted = false; #past = false; #burden = 0
-  /** The speeds of the weakest and of the strongest shot, in m/s, and how far a strong one may miss, in radians; carry: how much slower the player is with the ball; rear: how often the opponent tackles from behind; foe and keeper: how fast the opponent and the goalkeepers are, 1 as usual */
+  /** The speeds of the weakest and of the strongest shot, in m/s, and how far a strong one may miss, in radians; carry: how much slower the player is with the ball; brake: how quickly the player stops, 1 as usual; rear: how often the opponent tackles from behind; foe and keeper: how fast the opponent and the goalkeepers are, 1 as usual */
   constructor(on = {}, random = Math.random, speeds = {weak: 5.5, strong: 26, scatter: 0, carry: 0.15, rear: 0.4}) { this.on = on; this.random = random; this.speeds = speeds }
 
   /** Who is on the field besides the player: how many teammates and opponents, and the goalkeepers */
@@ -67,7 +67,8 @@ export class Play {
   }
   /** One step of time: run below 0 is backwards, and 1 is SPEED, not the most; side to the left or to the right, and where the player looks */
   tick(dt, {run = 0, side = 0, yaw = 0}) {
-    const p = this.player, f = ahead(yaw), k = 1 - Math.exp(-dt * 7); p.yaw = yaw; if (run < 0) run *= BACKWARDS; this.#time += dt; p.faced = this.#recall(this.#time, yaw)
+    const p = this.player, f = ahead(yaw), k = 1 - Math.exp(-dt * (run || side ? 7 : 14 * (this.speeds.brake ?? 1))); // who stops is quicker about it
+    p.yaw = yaw; if (run < 0) run *= BACKWARDS; this.#time += dt; p.faced = this.#recall(this.#time, yaw)
     if (this.set) { this.#setPiece(dt); if (this.set?.to === 'us' && !this.set.kicked) run = side = 0 }
     this.#burden += ((this.hasBall ? 1 : 0) - this.#burden) * (1 - Math.exp(-dt * 5)); const free = 1 - (this.speeds.carry ?? 0) * this.#burden; run *= free; side *= free // little by little, in about half a second
     p.vx += (f.x * run * SPEED - f.z * side * SIDE - p.vx) * k; p.vz += (f.z * run * SPEED + f.x * side * SIDE - p.vz) * k
