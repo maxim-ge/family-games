@@ -330,7 +330,7 @@ export class Play {
   }
   #rules(dt) {
     const b = this.ball
-    if (this.#scored) { this.#scored -= dt; if (this.#scored <= 0) { this.#scored = 0; this.#kickOff(this.#end < 0 && this.foe.plays ? 'them' : 'us'); this.on.restart?.() } return }
+    if (this.#scored) { this.#scored -= dt; if (this.#scored <= 0) { this.#scored = 0; this.kickOff(this.#end < 0 && this.foe.plays ? 'them' : 'us'); this.on.restart?.() } return }
     const end = b.z < 0 ? -1 : 1, out = b.z * end - FIELD.z // how far over the line of the goal at that end
     if (out > R && out < 0.8 && b.vz * end > 0 && Math.abs(b.x) < GOAL.x && b.y < GOAL.y) {
       this.#scored = 3; this.#end = end; this.#netted = false; this.hasBall = false; for (const o of this.bots) o.has = false; this.#touched()
@@ -352,8 +352,10 @@ export class Play {
   #clear() { this.#touched(); this.#dive = this.set = null; for (const o of this.bots) o.waits = o.has = false }
   newBall(near = this.player) { this.#lost = this.#free = 0; this.#clear(); for (const o of this.foes) o.rest = near === this.player ? 2 : 0 // falls down not far from the player, or right at a bot, towards the middle
     const p = near, a = Math.atan2(-p.x, -p.z) + (this.random() - 0.5) * 2, d = near === this.player ? 4 + this.random() * 4 : 1; Object.assign(this.ball, {x: clamp(p.x + Math.sin(a) * d, 1 - FIELD.x, FIELD.x - 1), y: 3, z: clamp(p.z + Math.cos(a) * d, 3 - FIELD.z, FIELD.z - 3), vx: 0, vy: 0, vz: 0, spin: 0}) }
-  /** After a goal: the ball in the middle, for those who let it in, and everybody in their own half */
-  #kickOff(to) {
+  /** Everybody and the ball stand still, as nobody plays */
+  halt() { const still = {vx: 0, vz: 0}; Object.assign(this.player, still); Object.assign(this.ball, {vy: 0, spin: 0, ...still}); this.hasBall = false; this.#clear(); for (const o of this.bots) Object.assign(o, {kicked: -9, wind: 0, ...still}) }
+  /** At the beginning of a half, and after a goal: the ball in the middle, for 'us' or 'them', after a goal for those who let it in, and everybody in their own half */
+  kickOff(to) {
     this.#lost = this.#free = 0; this.#clear(); const still = {vx: 0, vz: 0}, us = to === 'us'; Object.assign(this.ball, {x: 0, y: R, z: 0, vy: 0, spin: 0, ...still})
     Object.assign(this.player, {x: 0, z: us ? AT_FEET : FIELD.circle + 1, ...still}); const places = [[-FIELD.wide, 2.5], [FIELD.wide, 2.5], [0, FIELD.z * 0.6]]; this.mates.forEach((o, i) => Object.assign(o, {x: places[i][0], z: places[i][1], yaw: 0, goal: null, spot: null, ...still}))
     const there = [[us ? 2 : 0, us ? -FIELD.circle - 1 : -0.9], ...places.map(([x, z]) => [-x, -z - 1])]; this.foes.forEach((o, i) => Object.assign(o, {x: there[i][0], z: there[i][1], yaw: Math.PI, goal: null, spot: null, held: 0, rest: us ? 1.5 : 0, has: !us && !i && o.plays, calm: us ? 0 : 1.2, ...still}))

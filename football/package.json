@@ -5,7 +5,7 @@
   "scripts": {
     "build": "node build.mjs",
     "serve": "node ../shared/serve.mjs",
-    "test": "node build.mjs && node --test test/sensors.test.mjs test/play.test.mjs && node test/prototype.e2e.mjs"
+    "test": "node build.mjs && node --test test/sensors.test.mjs test/play.test.mjs test/match.test.mjs && node test/prototype.e2e.mjs"
   },
   "dependencies": {
     "shared": "*",

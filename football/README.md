@@ -1,6 +1,6 @@
 # Football
 
-A prototype, not a game yet, and not listed on the start page: football in the first person, on one phone, played by moving. It is there to find out whether the screen can be read while jogging, and whether steps, pushes, and leaning can be told apart.
+Football in the first person, on one phone, played by moving, against the computer. Not listed on the start page yet.
 
 - Jog in place to run, turn to look around, and push the phone to hit the ball, which goes where you push it
 - Two teams of four and a goalkeeper: you with the Snowmen Frosty, Chilly, and Icy, against the Reindeer Blitzen, Comet, Dasher, and Vixen. On the field of real football there are as many for now
@@ -14,6 +14,7 @@ A prototype, not a game yet, and not listed on the start page: football in the f
 - With the buttons: hold ▼, or S on a PC, to run backwards; tap it to turn right round
 - The map at the top right shows everybody, with the opponents' goal at the top: you are the yellow arrow, and the wedge is what you see
 - The field is of the official size: futsal, 40 × 20 m with goals of 3 × 2 m, or, by a knob of the developer mode, real football, 105 × 68 m with goals of 7.32 × 2.44 m; so are the penalty areas, the penalty spots, and the circle in the middle. Another field is a new match
+- A match is two halves of 2 minutes, with 15 seconds of rest between them, which a button ends. The clock never stops, also while ⚙ is open, but a shot on its way, a penalty, and the joy after a goal are waited for at the end. The teams do not change ends, so that the way to the goal stays the same. After a draw come penalties, three each, then one each until one team leads; the player takes those of their team
 - There is a goal at each end, with striped posts and dark behind its net, to be seen against the snow: Rudolf guards the opponents', red on the map, and Snowy yours, the blue one. The score is yours first, then theirs, and after a goal those who let it in begin from the middle
 - The opponents pass, run to your goal, and shoot, and one of them at a time tackles you when you have the ball. A push close to them, in front of them or beside them, takes it back; from behind, within 60 degrees, it is a foul, for both sides. Where the one with the ball faced half a second before counts, so nobody wins a foul by turning their back
 - A foul gives a free kick, with the opponent 5 m away in futsal and 9.15 m in football, and in the penalty area of the goal a penalty, with 10 seconds to take either; the opponents take theirs by themselves, Blitzen the penalties, and Snowy guesses the side. A ball that stays behind their goal line is theirs
@@ -21,12 +22,12 @@ A prototype, not a game yet, and not listed on the start page: football in the f
 - With the ball the player runs 20% slower, so that a defender can catch up
 - Under ⚙ are two icons: the goal in a frame makes the way the phone looks now the way to the opponents' goal, and the camera, V on a PC, switches between the eyes of the player and the view from behind and above them
 - ⚙ has the sound, and how to play. While it is open the player stands still, and pushes do not count
-- With `?dev` at the end of its address the page is in the developer mode: it shows how fast the player runs, the steps a second, and the most of both in this match, which a tap on them begins again; what the sensors say, "Ball to me", which brings the ball to the feet of the player, "Penalty" and "Free kick", which give one at once, and the knobs: the field; who plays, everybody, only the player with the goalkeepers, or only the player; how fast the opponents and the goalkeepers are, and how often they tackle from behind, how hard a push must be, how fast the shots are, how far they scatter, how much the ball slows the player down, how late the next step may be, and how quickly the player stops. The knobs work only there; "Copy the last 30 seconds" copies the signals, to tune the limits by, and they stay on the phone until they are pasted somewhere
+- With `?dev` at the end of its address the page is in the developer mode: it shows how fast the player runs, the steps a second, and the most of both in this match, which a tap on them begins again; what the sensors say, "Ball to me", which brings the ball to the feet of the player, "Penalty" and "Free kick", which give one at once, and the knobs: the field, and how long a half is; who plays, everybody, only the player with the goalkeepers, or only the player; how fast the opponents and the goalkeepers are, and how often they tackle from behind, how hard a push must be, how fast the shots are, how far they scatter, how much the ball slows the player down, how late the next step may be, and how quickly the player stops. The knobs work only there; "Copy the last 30 seconds" copies the signals, to tune the limits by, and they stay on the phone until they are pasted somewhere
 - The crowd murmurs, louder as the ball nears the goal, groans when a shot is saved, hits a post, or just misses, and roars at a goal; the ball is heard from the side where it is. The sound is turned off in the settings
 
 In the code:
 
 - `npm install` in the folder above, then `npm run build`: makes `index.html`, everything inside
 - `npm test`: the sensors with made-up signals, the ball, then the whole page in Chrome with a simulated phone
-- `src/`: `sensors.js` the steps, the pushes, and the look; `play.js` the fields, the ball, the goals, the goalkeepers, and the bots of both teams; `stadium.js` and `characters.js` the 3D, by [three.js](https://github.com/mrdoob/three.js); `main.js` the page; `sound.js` the sounds
+- `src/`: `sensors.js` the steps, the pushes, and the look; `play.js` the fields, the ball, the goals, the goalkeepers, and the bots of both teams; `match.js` the halves, the rest, and the penalties; `stadium.js` and `characters.js` the 3D, by [three.js](https://github.com/mrdoob/three.js); `main.js` the page; `sound.js` the sounds
 - `sounds/`: the [recordings](sounds/README.md), with their sources

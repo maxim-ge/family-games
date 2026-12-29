@@ -68,6 +68,8 @@ export const sounds = {
   step: ball => play('step', here, ball),
   /** The whistle of the referee, at the start and after a goal */
   restart: () => ready?.then(() => { if (!audio || !murmur || muted()) return; heard.push('whistle'); sample('whistle', 0.22, {wait: 0.25, wet: 0.35}) }),
+  /** The whistle at the end of a half: short, then long */
+  end: () => ready?.then(() => { if (!audio || !murmur || muted()) return; heard.push('end'); for (const [wait, rate] of [[0, 1.12], [0.4, 0.94]]) sample('whistle', 0.22, {wait, rate, wet: 0.35}) }),
   /** How loud the crowd murmurs, 0 to 1; called for every frame */
   crowd(to) { if (murmur && Math.abs(to - level) > 0.02 || murmur && !to && level) { level = to; murmur.gain.setTargetAtTime(to, audio.currentTime, to ? 0.5 : 0.15) } },
 }
