@@ -1,8 +1,8 @@
-# Family Games
+# Sofarama: family browser games
 
-Browser games for a family in one room: the PC is the shared screen, and everyone plays on their own phone or tablet. There is nothing to install, no account, and no server of the games: the devices talk to each other.
+Games for a family in one room: the PC is the shared screen, and everyone plays on their own phone or tablet. There is nothing to install, no account, and no server of the games: the devices talk to each other.
 
-**[Play Family Games](https://maxim-ge.github.io/family-games/)**
+**[Play Sofarama](https://maxim-ge.github.io/sofarama/)**
 
 ## How to start
 
@@ -14,17 +14,17 @@ All the devices need the internet, and a current browser.
 
 ## The games
 
-### [Christmas words](https://maxim-ge.github.io/family-games/word-game/)
+### [Christmas words](https://maxim-ge.github.io/sofarama/word-game/)
 
 Two teams make words from the letters of one big word, and the first to enter a word wins it for their team. In English, Russian, Spanish, and Dutch. [More](word-game/README.md)
 
-[![Christmas words: a big word, and the words of the Snowmen and the Reindeer](screenshots/word-game.png)](https://maxim-ge.github.io/family-games/word-game/)
+[![Christmas words: a big word, and the words of the Snowmen and the Reindeer](screenshots/word-game.png)](https://maxim-ge.github.io/sofarama/word-game/)
 
-### [Snowball fight](https://maxim-ge.github.io/family-games/snowball-fight/)
+### [Snowball fight](https://maxim-ge.github.io/sofarama/snowball-fight/)
 
 Two teams, the Snowmen and the Reindeer, throw snowballs at each other's fortress, each player with a slingshot on their phone. In English and Russian. [More](snowball-fight/README.md)
 
-[![Snowball fight: the fortresses of the Snowmen and the Reindeer](screenshots/snowball-fight.png)](https://maxim-ge.github.io/family-games/snowball-fight/)
+[![Snowball fight: the fortresses of the Snowmen and the Reindeer](screenshots/snowball-fight.png)](https://maxim-ge.github.io/sofarama/snowball-fight/)
 
 ## For developers
 
