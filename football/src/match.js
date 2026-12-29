@@ -3,6 +3,9 @@
 
 const REST = 15, KICKS = 3, LATE = 2.5, BREATH = 1.5
 
+/** How hard the opponents are: how fast they run, and how fast their goalkeeper is */
+export const LEVELS = {easy: {foe: 0.8, rudolf: 0.7}, medium: {foe: 1, rudolf: 1}, hard: {foe: 1.2, rudolf: 1.4}}
+
 /** Who has won the penalties, 'us' or 'them', or null: three each, less when the others cannot catch up any more, then one each until somebody leads. Each is a list of whether they scored */
 export function decided({us, them}) {
   const n = list => list.filter(Boolean).length, lead = n(us) - n(them), left = list => Math.max(0, KICKS - list.length)

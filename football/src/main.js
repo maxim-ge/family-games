@@ -3,7 +3,7 @@ import * as T from 'three'
 import {h, stayAwake} from 'shared/ui.js'
 import {Motion, turn} from './sensors.js'
 import {Play, GOAL, FIELD, FIELDS, useField, EYES, ahead, course, pace} from './play.js'
-import {Match} from './match.js'
+import {Match, LEVELS} from './match.js'
 import {stadium} from './stadium.js'
 import {footballer, boot} from './characters.js'
 import {t, lang, setLang, store} from './i18n.js'
@@ -25,9 +25,11 @@ const world = stadium(small), keeper = footballer(1, 'Rudolf'), guard = football
 // What can be tuned, only there, with the usual value, the step, and the limits. The speeds are in km/h
 const KNOBS = {half: [2, 0.5, 0.5, 10, 'min'], stride: [3, 0.1, 0.5, 5, 'm'], from: [5, 1, 2, 25, 'ms2'], full: [25, 1, 9, 80, 'ms2'], weak: [20, 2, 6, 60, 'kmh'], strong: [100, 5, 30, 160, 'kmh'], scatter: [8, 1, 0, 15, 'deg'], top: [15, 1, 5, 40, 'deg'], aside: [100, 10, 0, 150, '%'], passAngle: [20, 2, 6, 40, 'deg'], carry: [20, 5, 0, 50, '%'], rear: [40, 20, 0, 100, '%'], foeSpeed: [100, 10, 50, 150, '%'], keeper: [100, 10, 30, 200, '%'], step: [1.3, 0.1, 0.4, 2.5], wait: [130, 10, 100, 250, '%'], brake: [100, 25, 25, 400, '%']}
 const knob = name => (dev ? store.get(`knob.${name}`) : null) ?? KNOBS[name][0], speeds = {}
+/** How hard the opponents are, as chosen before a match */
+const level = () => { const name = store.get('level'); return LEVELS[name] ? name : 'medium' }
 /** The metres of a step: the coefficient between the steps a second and the speed */
 let stride = KNOBS.stride[0]
-function tune() { if (match) match.half = knob('half') * 60; for (const n of ['from', 'full', 'step']) motion[n] = knob(n); motion.wait = knob('wait') / 100; motion.sides = true; speeds.look = sensors ? knob('passAngle') * Math.PI / 180 : undefined; speeds.brake = knob('brake') / 100; speeds.scatter = knob('scatter') * Math.PI / 180; speeds.carry = knob('carry') / 100; speeds.rear = knob('rear') / 100; speeds.foe = knob('foeSpeed') / 100; speeds.keeper = knob('keeper') / 100; stride = knob('stride'); speeds.weak = knob('weak') / 3.6; speeds.strong = Math.max(knob('strong'), knob('weak') + 5) / 3.6 }
+function tune() { if (match) match.half = knob('half') * 60; for (const n of ['from', 'full', 'step']) motion[n] = knob(n); motion.wait = knob('wait') / 100; motion.sides = true; speeds.look = sensors ? knob('passAngle') * Math.PI / 180 : undefined; speeds.brake = knob('brake') / 100; speeds.scatter = knob('scatter') * Math.PI / 180; speeds.carry = knob('carry') / 100; speeds.rear = knob('rear') / 100; speeds.foe = knob('foeSpeed') / 100 * LEVELS[level()].foe; speeds.rudolf = LEVELS[level()].rudolf; speeds.keeper = knob('keeper') / 100; stride = knob('stride'); speeds.weak = knob('weak') / 3.6; speeds.strong = Math.max(knob('strong'), knob('weak') + 5) / 3.6 }
 /** The fastest run, in m/s, and the most steps a second of this match; a tap on the numbers begins them again */
 const most = {speed: 0, cadence: 0}, forget = () => Object.assign(most, {speed: 0, cadence: 0})
 let shotSpeed = 0 // of the last shot, in km/h, for the knobs
@@ -191,12 +193,14 @@ const retreatButton = () => h('button', {class: 'retreat', id: 'retreat', 'aria-
 const press = (name, text, cls = '') => h('button', {class: cls, 'aria-label': name, onpointerdown: e => { e.target.setPointerCapture(e.pointerId); name === 'hit' ? (held = now, bendFrom = e.clientX) : pad[name] = 1 }, onpointermove: e => { if (name === 'hit' && held) { const d = e.clientX - bendFrom; curl = -Math.sign(d) * clamp((Math.abs(d) - 12) / 60, 0, 1) } }, onpointerup: () => name === 'hit' ? release() : pad[name] = 0, onpointercancel: () => { held = 0; if (name !== 'hit') pad[name] = 0 }, oncontextmenu: e => e.preventDefault()}, text)
 let bendFrom = 0
 const parts = {}
+/** The choice of how hard the opponents are */
+const levels = () => h('div', {class: 'levels', role: 'group', 'aria-label': t.level}, h('span', {}, t.level), Object.keys(LEVELS).map(name => button(t.levels[name], e => { store.set('level', name); tune(); for (const b of e.currentTarget.parentNode.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b === e.currentTarget)) }, {id: `level-${name}`, 'aria-pressed': String(level() === name)})))
 /** The rest between the halves, and the end of the match */
 function pauseSheet() {
   const {us, them} = match.score, {kicks, winner} = match, n = list => list.filter(Boolean).length
   if (match.phase === 'rest') return h('div', {class: 'sheet', id: 'rest'}, h('h2', {}, t.halfTime), h('p', {class: 'result'}, `${us} : ${them}`), parts.count, button(t.goOn, () => match.goOn(), {class: 'main', id: 'go-on'}))
   return h('div', {class: 'sheet', id: 'over'}, h('h2', {}, winner === 'us' ? t.won : winner ? t.lost : t.drawn), h('p', {class: 'result'}, `${us} : ${them}`), kicks.us.length > 0 && h('p', {class: 'count'}, `${t.penaltyScore} ${n(kicks.us)} : ${n(kicks.them)}`),
-    button(t.again, () => begin(sensors), {class: 'main', id: 'again'}), button(t.leave, () => go('menu'), {id: 'leave'}))
+    levels(), button(t.again, () => begin(sensors), {class: 'main', id: 'again'}), button(t.leave, () => go('menu'), {id: 'leave'}))
 }
 /** The half and the time left, or the penalties so far */
 function clock() {
@@ -207,7 +211,7 @@ function clock() {
 function draw() {
   main.className = mode === 'play' && !sensors ? 'hands' : ''
   if (mode === 'menu') return main.replaceChildren(h('div', {class: 'menu'}, h('h1', {class: 'title'}, t.title), h('p', {class: 'care'}, t.care), h('p', {class: 'hint'}, t.hold), message && h('p', {class: 'bad', role: 'alert'}, message),
-    button(t.start, start, {class: 'main', id: 'start'}), button(t.hands, () => { wake(); message = ''; begin(false) }, {id: 'hands'}), button(t.show, () => go('show'), {id: 'show'}), h('ul', {}, t.about.map(x => h('li', {}, x))), h('small', {class: 'credit'}, '3D: ', h('a', {href: 'https://github.com/mrdoob/three.js'}, 'three.js'), ' (MIT)')))
+    levels(), button(t.start, start, {class: 'main', id: 'start'}), button(t.hands, () => { wake(); message = ''; begin(false) }, {id: 'hands'}), button(t.show, () => go('show'), {id: 'show'}), h('ul', {}, t.about.map(x => h('li', {}, x))), h('small', {class: 'credit'}, '3D: ', h('a', {href: 'https://github.com/mrdoob/three.js'}, 'three.js'), ' (MIT)')))
   if (mode === 'show') return main.replaceChildren(h('div', {class: 'top'}, button(t.back, () => go('menu'))), h('p', {class: 'tip'}, t.turn))
   Object.assign(parts, {score: h('span', {class: 'scores', id: 'goals'}), clock: h('span', {class: 'clock', id: 'clock'}), count: h('p', {class: 'count'}), tip: h('p', {class: 'tip'}), big: h('p', {class: 'big', hidden: true}, t.goal), arrow: h('div', {class: 'arrow', hidden: true}), aim: h('div', {class: 'aim', hidden: true}), felt: h('p', {class: 'felt', hidden: true}), call: h('p', {class: 'call', role: 'status', hidden: true}), last: h('p', {class: 'last'}), numbers: h('p', {class: 'numbers', onclick: forget}), map: chart()})
   parts.arrow.innerHTML = '<svg viewBox="0 0 46 46"><path d="M23 3l15 34-15-9-15 9z" fill="#ffd23f" stroke="#0c1c3f" stroke-width="3" stroke-linejoin="round"/></svg>'
@@ -232,7 +236,7 @@ function chart() {
 }
 function panel() {
   const write = (name, x) => { const unit = KNOBS[name][4]; return unit === 'deg' ? `${x}°` : unit === '%' ? `${x}%` : unit ? `${x} ${t[unit]}` : `${Math.round(x * 100)}%` }
-  const level = name => {
+  const row = name => {
     const [usual, by, least, most] = KNOBS[name], label = name === 'step' ? t.steps : t[name], value = h('b', {})
     const put = x => { store.set(`knob.${name}`, x); tune(); show() }, change = d => put(Math.round(clamp(knob(name) + d, least, most) * 10) / 10)
     const back = button(t.usual(write(name, usual)), () => put(null), {class: 'usual'}), show = () => { value.textContent = write(name, knob(name)); back.hidden = knob(name) === usual }; show()
@@ -244,7 +248,7 @@ function panel() {
   const heights = h('div', {class: 'who'}, h('span', {}, t.height), Object.entries(t.heights).map(([key, name]) => button(name, () => { store.set('height', key); draw() }, {id: `height-${key}`, 'aria-pressed': String(high() === key)})))
   const reset = button(t.reset, () => { for (const n of Object.keys(KNOBS)) store.set(`knob.${n}`, null); store.set('who', null); store.set('height', null); if (which() !== 'futsal') changeField(null); gather(play); tune(); draw() }, {id: 'reset'})
   const copy = button(t.copy, async () => { const ok = await navigator.clipboard.writeText(JSON.stringify({phone: navigator.userAgent, knobs: Object.fromEntries(Object.keys(KNOBS).map(n => [n, knob(n)])), columns: 't alpha beta gamma ax ay az gx gy gz steps pushes', rows: record})).then(() => true, () => false); copy.textContent = ok ? t.copied : t.failed })
-  return h('div', {class: 'panel'}, h('h2', {}, t.knobs), group(t.field, fields, level('half')), group(t.whoPlays, people, level('foeSpeed'), level('rear'), level('keeper')), group(t.run, sensors && level('stride'), sensors && level('step'), sensors && level('wait'), level('brake'), level('carry')), group(t.shot, parts.last, sensors && level('from'), sensors && level('full'), level('weak'), level('strong'), sensors && heights, sensors && high() === 'push' && level('top'), sensors && level('aside'), sensors && level('passAngle'), level('scatter')), reset, sensors && copy, resume())
+  return h('div', {class: 'panel'}, h('h2', {}, t.knobs), group(t.field, fields, row('half')), group(t.whoPlays, people, row('foeSpeed'), row('rear'), row('keeper')), group(t.run, sensors && row('stride'), sensors && row('step'), sensors && row('wait'), row('brake'), row('carry')), group(t.shot, parts.last, sensors && row('from'), sensors && row('full'), row('weak'), row('strong'), sensors && heights, sensors && high() === 'push' && row('top'), sensors && row('aside'), sensors && row('passAngle'), row('scatter')), reset, sensors && copy, resume())
 }
 for (const b of document.querySelectorAll('[data-lang]')) b.onclick = () => { setLang(b.dataset.lang); languages(); draw() }
 const languages = () => { for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', b.dataset.lang === lang) }

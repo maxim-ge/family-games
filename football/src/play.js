@@ -57,7 +57,7 @@ export class Play {
   #recall = memory(); #dive = null
   goals = 0; against = 0; shots = 0; passes = 0; hasBall = false
   #scored = 0; #end = -1; #free = 0; #lost = 0; #curl = null; #time = 0; #netted = false; #past = false; #burden = 0
-  /** The speeds of the weakest and of the strongest shot, in m/s, and how far a strong one may miss, in radians; carry: how much slower the player is with the ball; look: how far from a teammate a pass to them may be aimed, in radians; brake: how quickly the player stops, 1 as usual; rear: how often the opponent tackles from behind; foe and keeper: how fast the opponent and the goalkeepers are, 1 as usual */
+  /** The speeds of the weakest and of the strongest shot, in m/s, and how far a strong one may miss, in radians; carry: how much slower the player is with the ball; look: how far from a teammate a pass to them may be aimed, in radians; brake: how quickly the player stops, 1 as usual; rear: how often the opponent tackles from behind; foe, keeper, and rudolf: how fast the opponents, the goalkeepers, and once more that of the opponents are, 1 as usual */
   constructor(on = {}, random = Math.random, speeds = {weak: 5.5, strong: 26, scatter: 0, carry: 0.15, rear: 0.4}) { this.on = on; this.random = random; this.speeds = speeds }
 
   /** Who is on the field besides the player: how many teammates and opponents, and the goalkeepers */
@@ -74,7 +74,7 @@ export class Play {
     p.vx += (f.x * run * SPEED - f.z * side * SIDE - p.vx) * k; p.vz += (f.z * run * SPEED + f.x * side * SIDE - p.vz) * k
     p.x = clamp(p.x + p.vx * dt, -FIELD.edgeX + 0.6, FIELD.edgeX - 0.6); p.z = clamp(p.z + p.vz * dt, 0.4 - FIELD.z, FIELD.z - 0.4)
     for (const [k, end] of [[this.keeper, -1], [this.guard, 1]]) { // each goes along with the ball, and in a penalty dives
-      const dives = this.#dive?.end === end, reach = GOAL.x - 0.6, pace = (dives ? FIELD.dive : FIELD.keeper) * (this.speeds.keeper ?? 1) * dt; k.x += clamp(clamp(dives ? this.#dive.x : this.ball.x, -reach, reach) - k.x, -pace, pace)
+      const dives = this.#dive?.end === end, reach = GOAL.x - 0.6, pace = (dives ? FIELD.dive : FIELD.keeper) * (this.speeds.keeper ?? 1) * (end < 0 ? this.speeds.rudolf ?? 1 : 1) * dt; k.x += clamp(clamp(dives ? this.#dive.x : this.ball.x, -reach, reach) - k.x, -pace, pace)
     }
     this.#free = Math.max(0, this.#free - dt)
     this.#dribble(f, dt); this.#think(this.mates, dt); this.#think(this.foes, dt); this.#move(dt); this.#fly(dt); this.#rules(dt)

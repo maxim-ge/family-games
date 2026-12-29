@@ -31,6 +31,10 @@ main button, .panel { pointer-events: auto }
 main > .scores { position: absolute; top: calc(16px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); font: 800 1.7rem/1.3 ui-rounded, system-ui, sans-serif; background: none; padding: 0; text-shadow: 0 2px 6px #000c }
 .clock { position: absolute; top: calc(52px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); font-size: .95rem; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; text-shadow: 0 1px 4px #000 }
 .clock.late { color: #ffe04d; font-size: 1.15rem }
+.levels { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px }
+.levels span { flex: 1 1 100%; text-align: center; font-weight: 700; text-shadow: 0 1px 4px #000 }
+.levels button { flex: 1 1 0; min-height: 46px; padding: 6px 8px; background: #102148cc }
+.levels [aria-pressed=true] { background: #ffe04d; color: #0c1a3a; font-weight: 700 }
 .result { margin: 0; text-align: center; font: 800 3rem/1.1 ui-rounded, system-ui, sans-serif }
 .count { margin: 0; text-align: center; font-weight: 700 }
 .map { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: 12px; opacity: .92 }

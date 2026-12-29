@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Play, GOAL, FIELD} from '../src/play.js'
-import {Match, decided} from '../src/match.js'
+import {Match, LEVELS, decided} from '../src/match.js'
 
 const DT = 1 / 120
 /** Random numbers that are the same each time */
@@ -49,6 +49,12 @@ test('after a draw come penalties, one after another, until somebody has won', (
 })
 test('a player who does not shoot misses', () => { const {match, play, log} = begin(); calm(play); match.phase = 'second'; match.left = 0; run(match, () => log.includes('missed us'), {}, 30); assert.deepEqual(match.kicks.us, [false]) })
 test('with no opponents a draw is a draw', () => { const {match, play} = begin({foe: 0}); calm(play); play.foe.plays = false; match.phase = 'second'; match.left = 0; run(match, () => match.phase === 'over'); assert.equal(match.winner, null) })
+test('harder opponents run faster, and so does their goalkeeper, not that of the player', () => {
+  const [easy, medium, hard] = ['easy', 'medium', 'hard'].map(name => {
+    const play = new Play({}, () => 0.5, {weak: 5.5, strong: 26, scatter: 0, carry: 0, rear: 0, ...LEVELS[name]}); play.cast({mate: 0, foe: 1}); Object.assign(play.ball, {x: 9, z: 0}); Object.assign(play.player, {x: -9, z: 19}); Object.assign(play.foe, {x: -9, z: -10, rest: 0})
+    const from = play.foe.x; for (let i = 0; i < 30; i++) play.tick(DT, {}); return {foe: play.foe.x - from, keeper: play.keeper.x, guard: play.guard.x}
+  }); assert.ok(easy.foe < medium.foe && medium.foe < hard.foe); assert.ok(easy.keeper < medium.keeper && medium.keeper < hard.keeper); assert.ok(easy.guard === medium.guard && medium.guard === hard.guard)
+})
 test('whole matches of the bots, with a player who stands', () => {
   const scores = []; for (let seed = 1; seed <= 6; seed++) { const {match} = begin({half: 120, seed}); run(match, () => match.phase === 'over', {}, 600); scores.push(`${match.score.us}:${match.score.them} ${match.winner}`) } console.log('matches:', scores.join(', '))
 })
