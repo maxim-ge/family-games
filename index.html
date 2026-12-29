@@ -12,13 +12,54 @@ a:hover, a:focus-visible { border-color: #2f86e0; outline: 2px solid #2f86e0 }
 img { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; background: #14265c }
 span { display: block; padding: 14px 20px 18px }
 small { display: block; font-weight: 400 }
+header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px }
+h1 { margin: 0 }
+nav { display: flex; margin: 0 -10px }
+button { font: inherit; font-size: 17px; min-height: 44px; padding: 4px 10px; border: 0; background: none; color: inherit; opacity: .7; cursor: pointer }
+button[aria-pressed=true] { opacity: 1; font-weight: 700; text-decoration: underline; text-underline-offset: 4px }
 </style>
 </head>
 <body>
-<h1>Sofarama</h1>
-<p>Family browser games</p>
-<a href="word-game/"><img src="screenshots/word-game.png" alt="" width="1200" height="750"><span>🎄 Christmas words · Рождественские слова · Palabras de Navidad · Kerstwoorden<small>Two teams make words from one big word. Open it on a PC; the phones join by the QR code.</small></span></a>
-<a href="snowball-fight/"><img src="screenshots/snowball-fight.png" alt="" width="1200" height="750"><span>⛄ Snowball fight · Битва снежками<small>Two teams throw snowballs at each other's fortress. Open it on a PC; the phones join by the QR code.</small></span></a>
-<a href="football/"><img src="screenshots/football.png" alt="" width="1200" height="750"><span>⚽ Football · Футбол<small>Jog in place to run, and push the phone to kick. Alone: open it on a phone. Together: open it on a PC; the phones join by the QR code.</small></span></a>
+<header><h1>Sofarama</h1><nav><button data-lang="ru">Рус</button><button data-lang="en">Eng</button><button data-lang="es">Esp</button><button data-lang="nl">Ned</button></nav></header>
+<p data-t="about">Family browser games</p>
+<a href="word-game/"><img src="screenshots/word-game.png" alt="" width="1200" height="750"><span>🎄 <b data-t="words">Christmas words</b><small data-t="wordsMore">Two teams make words from one big word. Open it on a PC; the phones join by the QR code.</small></span></a>
+<a href="snowball-fight/"><img src="screenshots/snowball-fight.png" alt="" width="1200" height="750"><span>⛄ <b data-t="snow">Snowball fight</b><small data-t="snowMore">Two teams throw snowballs at each other's fortress. Open it on a PC; the phones join by the QR code.</small></span></a>
+<a href="football/"><img src="screenshots/football.png" alt="" width="1200" height="750"><span>⚽ <b data-t="ball">Football</b><small data-t="ballMore">Jog in place to run, and push the phone to kick. Alone: open it on a phone. Together: open it on a PC; the phones join by the QR code.</small></span></a>
+<script type="module">
+// The English texts are in the page itself. A game with fewer languages says so, as it opens in English
+const TEXT = {
+  ru: {
+    title: 'Sofarama: семейные игры в браузере', about: 'Семейные игры в браузере',
+    words: 'Рождественские слова', wordsMore: 'Две команды составляют слова из одного большого слова. Откройте на компьютере, телефоны подключатся по QR-коду.',
+    snow: 'Битва снежками', snowMore: 'Две команды бросают снежки в крепость друг друга. Откройте на компьютере, телефоны подключатся по QR-коду.',
+    ball: 'Футбол', ballMore: 'Шагайте на месте, чтобы бежать, и толкайте телефон, чтобы ударить. В одиночку: откройте на телефоне. Вместе: откройте на компьютере, телефоны подключатся по QR-коду.',
+  },
+  es: {
+    title: 'Sofarama: juegos de navegador para la familia', about: 'Juegos de navegador para la familia',
+    words: 'Palabras de Navidad', wordsMore: 'Dos equipos forman palabras con las letras de una palabra larga. Ábrelo en un ordenador; los móviles se unen con el código QR.',
+    snow: 'Batalla de nieve', snowMore: 'Dos equipos lanzan bolas de nieve a la fortaleza del otro. Ábrelo en un ordenador; los móviles se unen con el código QR. En inglés y ruso.',
+    ball: 'Fútbol', ballMore: 'Trota en el sitio para correr y empuja el móvil para chutar. A solas: ábrelo en un móvil. Juntos: ábrelo en un ordenador; los móviles se unen con el código QR. En inglés y ruso.',
+  },
+  nl: {
+    title: 'Sofarama: browserspellen voor het gezin', about: 'Browserspellen voor het gezin',
+    words: 'Kerstwoorden', wordsMore: 'Twee teams maken woorden van de letters van één groot woord. Open het op een pc; de telefoons doen mee via de QR-code.',
+    snow: 'Sneeuwballengevecht', snowMore: 'Twee teams gooien sneeuwballen naar elkaars fort. Open het op een pc; de telefoons doen mee via de QR-code. In het Engels en Russisch.',
+    ball: 'Voetbal', ballMore: 'Jog op de plaats om te rennen en duw de telefoon naar voren om te schieten. Alleen: open het op een telefoon. Samen: open het op een pc; de telefoons doen mee via de QR-code. In het Engels en Russisch.',
+  },
+}
+const places = [...document.querySelectorAll('[data-t]')], buttons = [...document.querySelectorAll('[data-lang]')]
+TEXT.en = {title: document.title, ...Object.fromEntries(places.map(e => [e.dataset.t, e.textContent]))}
+// The same setting as in the games, see shared/ui.js: chosen here, known there, and the other way round
+const read = key => { try { return JSON.parse(localStorage.getItem(key)) } catch { return null } }
+const chosen = () => ['games.lang', 'word-game.lang', 'snowball-fight.lang'].map(read).find(l => l) ?? navigator.language.slice(0, 2)
+function show(wanted) {
+  const lang = Object.hasOwn(TEXT, wanted) ? wanted : 'en', t = TEXT[lang]; document.documentElement.lang = lang; document.title = t.title
+  for (const e of places) e.textContent = t[e.dataset.t]
+  for (const b of buttons) b.setAttribute('aria-pressed', b.dataset.lang === lang)
+}
+for (const b of buttons) b.onclick = () => { try { localStorage.setItem('games.lang', JSON.stringify(b.dataset.lang)) } catch { /* private mode */ } show(b.dataset.lang) }
+addEventListener('pageshow', () => show(chosen())) // also on the way back from a game
+show(chosen())
+</script>
 </body>
 </html>
