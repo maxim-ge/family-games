@@ -1,8 +1,8 @@
 // The prototype for one phone: the field in the first person, played by moving the phone, or with buttons
 import * as T from 'three'
 import {h, stayAwake} from 'shared/ui.js'
-import {Motion, turn, measure, LIMITS, PACE} from './sensors.js'
-import {Play, GOAL, FIELD, EYES, ahead, course} from './play.js'
+import {Motion, turn} from './sensors.js'
+import {Play, GOAL, FIELD, EYES, ahead, course, pace} from './play.js'
 import {stadium} from './stadium.js'
 import {footballer, boot} from './characters.js'
 import {t, lang, setLang, store} from './i18n.js'
@@ -19,11 +19,11 @@ const world = stadium(small), keeper = footballer(1, 'Rudolf'), friend = footbal
 // The same page with ?dev at the end of its address shows the numbers, the knobs, and other tools
 const asked = new URLSearchParams(location.search), dev = asked.has('dev'); document.body.dataset.dev = dev
 // What can be tuned, only there, with the usual value, the step, and the limits. The speeds are in km/h
-const KNOBS = {from: [5, 1, 2, 25, 'ms2'], full: [28, 2, 9, 80, 'ms2'], weak: [20, 2, 6, 60, 'kmh'], strong: [95, 5, 30, 160, 'kmh'], scatter: [8, 1, 0, 15, 'deg'], carry: [15, 5, 0, 50, '%'], rear: [40, 20, 0, 100, '%'], foeSpeed: [100, 10, 50, 150, '%'], step: [1, 0.1, 0.4, 2.5]}
+const KNOBS = {stride: [2, 0.1, 0.5, 5, 'm'], from: [5, 1, 2, 25, 'ms2'], full: [28, 2, 9, 80, 'ms2'], weak: [20, 2, 6, 60, 'kmh'], strong: [95, 5, 30, 160, 'kmh'], scatter: [8, 1, 0, 15, 'deg'], carry: [15, 5, 0, 50, '%'], rear: [40, 20, 0, 100, '%'], foeSpeed: [100, 10, 50, 150, '%'], step: [1, 0.1, 0.4, 2.5]}
 const knob = name => (dev ? store.get(`knob.${name}`) : null) ?? KNOBS[name][0], speeds = {}
-/** The comfortable jog of the player, measured once and remembered: {pace, limit} */
-const own = () => store.get('jog') ?? {pace: PACE, limit: LIMITS.step}
-function tune() { Object.assign(motion, own()); for (const n of ['from', 'full', 'step']) motion[n] = knob(n); speeds.scatter = knob('scatter') * Math.PI / 180; speeds.carry = knob('carry') / 100; speeds.rear = knob('rear') / 100; speeds.foe = knob('foeSpeed') / 100; speeds.weak = knob('weak') / 3.6; speeds.strong = Math.max(knob('strong'), knob('weak') + 5) / 3.6 }
+/** The metres of a step: the coefficient between the steps a second and the speed */
+let stride = KNOBS.stride[0]
+function tune() { for (const n of ['from', 'full', 'step']) motion[n] = knob(n); speeds.scatter = knob('scatter') * Math.PI / 180; speeds.carry = knob('carry') / 100; speeds.rear = knob('rear') / 100; speeds.foe = knob('foeSpeed') / 100; stride = knob('stride'); speeds.weak = knob('weak') / 3.6; speeds.strong = Math.max(knob('strong'), knob('weak') + 5) / 3.6 }
 let shot = {speed: 0, at: -9, best: false}
 let mode = 'menu', sensors = false, play, motion, kicked = -9, power = 0.5, curl = 0, message = '', sheet = '', turned = 0, listening = false
 const look = {yaw: 0, pitch: -0.08, roll: 0}, center = {yaw: 0, pitch: 0}, pad = {run: 0, left: 0, right: 0}, orbit = {a: 0.35, b: 0.12}, record = [], rate = []
@@ -72,7 +72,7 @@ function listen() {
   addEventListener('devicemotion', e => {
     const of = a => a && a.x !== null ? [a.x, a.y, a.z] : null, a = of(e.acceleration), g = of(e.accelerationIncludingGravity), at = performance.now(), steps = motion.steps
     if (!g) return // with no sensor Chrome still sends one, empty
-    motion.motion(a, g, at); if (jogging) felt(at); if (motion.steps > steps && mode === 'play') step()
+    motion.motion(a, g, at); if (motion.steps > steps && mode === 'play') step()
     rate.push(at); while (rate[0] < at - 1000) rate.shift()
     record.push([Math.round(at), ...[last?.alpha, last?.beta, last?.gamma, ...(a ?? [null, null, null]), ...g].map(x => typeof x === 'number' ? Math.round(x * 100) / 100 : null), motion.steps, motion.pushes]); while (record.length && record[0][0] < at - 30000) record.shift()
   })
@@ -97,29 +97,8 @@ async function start(e) {
   const b = e.currentTarget; b.disabled = true; b.textContent = t.asking; document.querySelector('.menu .bad')?.remove()
   try { const answer = askSensors(); wake(); stayAwake(); message = await answer } catch (error) { message = error.message }
   if (mode !== 'menu') return // buttons were chosen meanwhile
-  if (!message) return store.get('jog') ? begin(true) : jog()
+  if (!message) return begin(true)
   draw(); document.querySelector('.menu .bad').scrollIntoView({block: 'center'})
-}
-// Measuring the comfortable jog, before the first match, or again from the settings. The 6 seconds begin with the first movement
-const JOG = 6000, WAIT = 12000
-let jogging = null, result = null, resumes = false
-function jog(again = false) { resumes = again; result = null; jogging = {asked: performance.now(), from: 0, signal: []}; go('jog') }
-function felt(at) {
-  const j = jogging; if (!j.from && motion.vertical > 0.6 && at - j.asked > 700) j.from = at // not the tap itself
-  if (j.from) j.signal.push([at, motion.vertical])
-  if (j.from ? at - j.from >= JOG : at - j.asked > WAIT) jogged()
-}
-function jogged() {
-  const found = measure(jogging.signal); jogging = null; result = found ?? 'none'; if (found) { store.set('jog', found); tune() }
-  sounds.restart(); navigator.vibrate?.(found ? 150 : [80, 80, 80]); draw()
-}
-/** On to the match: the one that was going on, or a new one */
-function onward() { jogging = null; resumes ? go('play') : begin(true) }
-function jogScreen() {
-  const again = cls => button(t.jogAgain, () => jog(resumes), {class: cls, id: 'again'})
-  if (jogging) return h('div', {class: 'jog'}, h('h1', {}, t.jog), h('p', {}, t.jogHow), h('div', {class: 'bar'}, parts.bar = h('i')), button(resumes ? t.cancel : t.jogSkip, onward, {id: 'skip'}))
-  return result === 'none' ? h('div', {class: 'jog'}, h('h1', {}, t.jogNone), h('p', {}, t.jogTry), again('main'), button(resumes ? t.cancel : t.jogSkip, onward, {id: 'skip'}))
-    : h('div', {class: 'jog'}, h('h1', {}, t.jogDone(result.pace.toFixed(1))), h('p', {}, t.jogThen), button(resumes ? t.resume : t.play, onward, {class: 'main', id: 'onward'}), again())
 }
 function turnRound() { if (sensors) center.yaw += Math.PI; else look.yaw += Math.PI }
 /** The button to go back, for those who play with buttons: held, the player runs backwards; tapped, they turn right round */
@@ -177,7 +156,6 @@ function draw() {
   main.className = mode === 'play' && !sensors ? 'hands' : ''
   if (mode === 'menu') return main.replaceChildren(h('div', {class: 'menu'}, h('h1', {class: 'title'}, t.title), h('p', {class: 'care'}, t.care), h('p', {class: 'hint'}, t.hold), message && h('p', {class: 'bad', role: 'alert'}, message),
     button(t.start, start, {class: 'main', id: 'start'}), button(t.hands, () => { wake(); message = ''; begin(false) }, {id: 'hands'}), button(t.show, () => go('show'), {id: 'show'}), h('ul', {}, t.about.map(x => h('li', {}, x))), h('small', {class: 'credit'}, '3D: ', h('a', {href: 'https://github.com/mrdoob/three.js'}, 'three.js'), ' (MIT)')))
-  if (mode === 'jog') return main.replaceChildren(jogScreen())
   if (mode === 'show') return main.replaceChildren(h('div', {class: 'top'}, button(t.back, () => go('menu'))), h('p', {class: 'tip'}, t.turn))
   Object.assign(parts, {score: h('span', {class: 'scores', id: 'goals'}), tip: h('p', {class: 'tip'}), big: h('p', {class: 'big', hidden: true}, t.goal), arrow: h('div', {class: 'arrow', hidden: true}), aim: h('div', {class: 'aim', hidden: true}), speed: h('p', {class: 'speed', hidden: true}), call: h('p', {class: 'call', role: 'status', hidden: true}), last: h('p', {class: 'last'}), numbers: h('p', {class: 'numbers'}), map: chart()})
   parts.arrow.innerHTML = '<svg viewBox="0 0 46 46"><path d="M23 3l15 34-15-9-15 9z" fill="#ffd23f" stroke="#0c1c3f" stroke-width="3" stroke-linejoin="round"/></svg>'
@@ -191,7 +169,7 @@ const resume = () => button(t.resume, () => open(''), {class: 'main', id: 'resum
 function settings() {
   const row = (name, value, act, id) => h('button', {class: 'row', id, onclick: () => { act(); draw() }}, h('span', {}, name), h('b', {}, value))
   return h('div', {class: 'sheet'}, h('h2', {}, t.settings), row(t.view, behind ? t.behind : t.eyes, switchView, 'camera'), row(t.sound, muted() ? t.off : t.on, () => mute(!muted()), 'sound'),
-    sensors && button(t.center, () => { goalAhead(); open('') }, {id: 'center'}), sensors && button(t.jogMeasure, () => jog(true), {id: 'jog'}), button(t.help, () => open('help'), {id: 'help'}), button(t.leave, () => go('menu'), {id: 'leave'}), resume())
+    sensors && button(t.center, () => { goalAhead(); open('') }, {id: 'center'}), button(t.help, () => open('help'), {id: 'help'}), button(t.leave, () => go('menu'), {id: 'leave'}), resume())
 }
 /** The map: the opponents' goal at the top, and the player as an arrow that turns, with a wedge for what they see */
 function chart() {
@@ -208,7 +186,7 @@ function panel() {
   }
   const reset = button(t.reset, () => { for (const n of Object.keys(KNOBS)) store.set(`knob.${n}`, null); store.set('best', 0); tune(); draw() }, {id: 'reset'})
   const copy = button(t.copy, async () => { const ok = await navigator.clipboard.writeText(JSON.stringify({phone: navigator.userAgent, knobs: Object.fromEntries(Object.keys(KNOBS).map(n => [n, knob(n)])), columns: 't alpha beta gamma ax ay az gx gy gz steps pushes', rows: record})).then(() => true, () => false); copy.textContent = ok ? t.copied : t.failed })
-  return h('div', {class: 'panel'}, h('h2', {}, t.knobs), parts.last, sensors && level('from'), sensors && level('full'), level('weak'), level('strong'), level('scatter'), level('carry'), level('rear'), level('foeSpeed'), h('div', {class: 'row'}, h('span', {}, t.opponent), button(opponent() ? t.on : t.off, () => { store.set('foe', !opponent()); play.foe.plays = opponent(); play.foe.has = false; draw() }, {id: 'foe'})), sensors && level('step'), reset, sensors && copy, resume())
+  return h('div', {class: 'panel'}, h('h2', {}, t.knobs), parts.last, sensors && level('stride'), sensors && level('from'), sensors && level('full'), level('weak'), level('strong'), level('scatter'), level('carry'), level('rear'), level('foeSpeed'), h('div', {class: 'row'}, h('span', {}, t.opponent), button(opponent() ? t.on : t.off, () => { store.set('foe', !opponent()); play.foe.plays = opponent(); play.foe.has = false; draw() }, {id: 'foe'})), sensors && level('step'), reset, sensors && copy, resume())
 }
 for (const b of document.querySelectorAll('[data-lang]')) b.onclick = () => { setLang(b.dataset.lang); languages(); draw() }
 const languages = () => { for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', b.dataset.lang === lang) }
@@ -219,7 +197,6 @@ const eye = new T.Vector3(), text = (el, s) => { if (el.textContent !== s) el.te
 function frame(time) {
   requestAnimationFrame(frame); now = performance.now(); const dt = Math.min(0.1, (now - before) / 1000), s = now / 1000; before = now
   frames++; if (now - counted > 1000) { fps = Math.round(frames * 1000 / (now - counted)); frames = 0; counted = now; if (small && document.visibilityState === 'visible' && fps < 42 && pixels > 1) { pixels = Math.max(1, pixels - 0.25); size() } }
-  if (jogging) parts.bar.style.width = `${jogging.from ? clamp((now - jogging.from) / JOG, 0, 1) * 100 : 0}%`
   if (mode === 'play') playing(dt, s); else posing(s); sounds.crowd(mode === 'play' ? thrill() : 0)
   world.live(s, mode === 'play' && play.celebrating, pixels); renderer.render(world.scene, camera)
 }
@@ -231,7 +208,7 @@ function playing(dt, s) {
   if (!busy) steady = {yaw: look.yaw, pitch: look.pitch}
   if (swipe && !swipe.moves && !swipe.back && now - swipe.at > HOLD) { swipe.back = true; navigator.vibrate?.(15) }
   const view = look.yaw, backwards = sensors ? !!swipe?.back : back && now - back >= TAP
-  const input = {yaw: look.yaw, ...(idle() ? {run: 0, side: 0} : sensors ? course(motion.run(now), motion.side(), backwards) : {run: backwards ? -0.8 : pad.run * 0.8, side: pad.right - pad.left})}
+  const input = {yaw: look.yaw, ...(idle() ? {run: 0, side: 0} : sensors ? course(pace(motion.cadence(now), stride), motion.side(), backwards) : {run: backwards ? -0.8 : pad.run * 0.8, side: pad.right - pad.left})}
   for (rest += dt; rest > 1 / 120; rest -= 1 / 120) play.tick(1 / 120, input)
   const {player: p, ball: b} = play, speed = Math.hypot(p.vx, p.vz); if (!sensors && (way += speed * dt) > 1.6) { way = 0; step() }
   camera.position.set(p.x, EYES + Math.abs(Math.sin(s * 8)) * 0.025 * Math.min(1, speed / 3), p.z); bow += ((play.hasBall ? 0.2 : 0) - bow) * (1 - Math.exp(-dt * 4)); camera.rotation.set(look.pitch - bow, view, look.roll) // the eyes go down a little to the ball at the feet
@@ -252,13 +229,13 @@ function playing(dt, s) {
   eye.set(b.x, b.y, b.z).project(camera); const f = ahead(view), before = up ? eye.z < 1 : (b.x - p.x) * f.x + (b.z - p.z) * f.z > 0, seen = before && Math.abs(eye.x) < 0.95 && Math.abs(eye.y) < 0.95
   parts.arrow.hidden = seen || close || play.celebrating
   if (!parts.arrow.hidden) { const side = turn(view, Math.atan2(p.x - b.x, p.z - b.z)), w = innerWidth / 2 - 40; parts.arrow.style.transform = `translate(${-Math.sign(side) * w}px, 0) rotate(${side > 0 ? -90 : 90}deg)` }
-  if (dev && !sheet && !(frames % 6)) { const n = x => x.toFixed(1); text(parts.numbers, t.numbers({ steps: motion.steps, cadence: n(motion.cadence(now)), pace: n(motion.pace), run: n(input.run), side: n(input.side), pushes: motion.pushes, peak: n(motion.peak), up: n(motion.vertical), ahead: n(motion.forward), fps, rate: rate.length})) }
+  if (dev && !sheet && !(frames % 6)) { const n = x => x.toFixed(1); text(parts.numbers, t.numbers({ steps: motion.steps, cadence: n(motion.cadence(now)), run: Math.round(speed * 3.6), side: n(input.side), pushes: motion.pushes, peak: n(motion.peak), up: n(motion.vertical), ahead: n(motion.forward), fps, rate: rate.length})) }
 }
 function posing(s) { // the two footballers in the middle of the field
   shoe.visible = me.root.visible = rival.root.visible = false; world.path(null); world.circle(s, friend, false); world.tail(s, {x: 0, y: -1, z: 0, vx: 0, vy: 0, vz: 0, spin: 0}, pixels); const cycle = s % 9, run = cycle < 4 ? 1 : 0, kick = cycle > 4.6 && cycle < 5.2 ? (cycle - 4.6) / 0.6 : 0, cheer = cycle > 5.8 && cycle < 8 ? 1 : 0
   friend.root.position.set(-0.75, 0, 0); friend.root.rotation.y = 0.15; keeper.root.position.set(0.75, 0, 0); keeper.root.rotation.y = -0.15; for (const x of [friend, keeper]) x.animate({t: s, run, kick, cheer})
   world.ball.position.set(-0.1, 0.2, 0.85); world.light({x: 0, z: 0})
-  const a = mode === 'show' ? orbit.a : Math.sin(s * 0.15) * 0.5, b = mode === 'show' ? orbit.b : 0.08, d = innerWidth < innerHeight ? 5 : 3.9
+  const a = mode === 'menu' ? Math.sin(s * 0.15) * 0.5 : orbit.a, b = mode === 'menu' ? 0.08 : orbit.b, d = innerWidth < innerHeight ? 5 : 3.9
   camera.position.set(Math.sin(a) * Math.cos(b) * d, 1.05 + Math.sin(b) * d, Math.cos(a) * Math.cos(b) * d); camera.up.set(0, 1, 0); camera.lookAt(0, 1.05, 0)
 }
 setLang(lang, false); languages(); go('menu'); requestAnimationFrame(frame)

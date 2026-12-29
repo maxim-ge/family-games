@@ -1,7 +1,7 @@
 // The ball, the goal, and the goalkeeper, with no picture
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {Play, GOAL, course, fromBehind, inArea} from '../src/play.js'
+import {Play, GOAL, course, pace, fromBehind, inArea} from '../src/play.js'
 
 const go = (play, seconds, input = {}) => { for (let i = 0; i < seconds * 120; i++) play.tick(1 / 120, input) }
 const events = () => { const log = []; Object.defineProperty(log, 'by', {value: {}}); return [log, Object.fromEntries(['kick', 'miss', 'goal', 'save', 'post', 'bounce', 'net', 'wide', 'restart', 'tackle', 'foul'].map(n => [n, x => { log.push(n); if (x?.by) { log[`${n}ed`] = x; const k = `${n} by ${x.by}${x.penalty ? ', penalty' : ''}`; log.by[k] = (log.by[k] ?? 0) + 1 } }]))] }
@@ -140,4 +140,12 @@ test('long matches of chance never break', () => {
     for (const e of log) count[e] = (count[e] ?? 0) + 1; for (const [k, n] of Object.entries(log.by)) count[k] = (count[k] ?? 0) + n
   }
   console.log('in 30 minutes:', JSON.stringify(count)); for (const e of ['goal', 'tackle', 'foul', 'save']) assert.ok(count[e] > 0, e)
+})
+test('the speed is the steps a second times the length of a step, with no top', () => {
+  const speed = (steps, stride) => { const p = new Play(); Object.assign(p.player, {x: 0, z: 15}); Object.assign(p.ball, {x: 9, z: 9}); go(p, 1.5, course(pace(steps, stride), 0)); return Math.hypot(p.player.vx, p.player.vz) }
+  for (const [steps, stride] of [[0, 2], [1.5, 2], [2.5, 2], [4, 2], [2.5, 3]]) assert.ok(Math.abs(speed(steps, stride) - steps * stride) < 0.05, `${steps} ${stride}: ${speed(steps, stride)}`)
+})
+test('the opponent is as fast as the knob says', () => {
+  const ran = foe => { const p = new Play({}, () => 0.5, {weak: 5.5, strong: 26, rear: 0, foe}); Object.assign(p.foe, {plays: true, rest: 0, x: 0, z: -12}); Object.assign(p.player, {x: 9, z: 16}); Object.assign(p.mate, {x: -11, z: 16}); Object.assign(p.ball, {x: 0, z: 10}); go(p, 1); return Math.hypot(p.foe.vx, p.foe.vz) }
+  assert.ok(Math.abs(ran(1) - 4.6) < 0.1 && Math.abs(ran(0.5) - 2.3) < 0.1, `${ran(1)} ${ran(0.5)}`)
 })
