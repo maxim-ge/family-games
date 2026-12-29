@@ -71,11 +71,17 @@ const nameOf = o => link ? link.nameOf(o) : called(NAMES[o.end > 0 ? 0 : 1][(o.e
 /** What the referee says, for a moment: good news in green, bad in red */
 let said = {text: '', good: true, at: -9}
 function say(text, good) { said = {text, good, at: now / 1000} }
+// What an iPhone cannot say by a vibration, as no page can make it vibrate there
+/** The picture shakes for a moment at a hit of the player, more at a strong one; only the picture, not where they look */
+let jolt = {at: -9, by: 0}
+const calmly = matchMedia('(prefers-reduced-motion: reduce)'), edges = document.body.appendChild(h('div', {class: 'edges', 'aria-hidden': 'true'}))
+/** The edges of the screen light up: green when it went well for the player, red when it did not */
+function flash(good) { edges.className = `edges ${good ? 'good' : 'bad'}`; for (const a of edges.getAnimations()) a.cancel(); edges.animate([{opacity: 0}, {opacity: 1, offset: 0.12}, {opacity: 0}], {duration: 650, easing: 'ease-out'}) }
 const give = kind => { if (!match.paused && play.give(kind, 'us')) { sounds.restart(); say(kind === 'penalty' ? t.penalty : t.free, true) } }
 function newPlay() {
   const on = Object.fromEntries(['miss', 'save', 'post', 'bounce', 'pass', 'net', 'wide', 'restart'].map(n => [n, x => sounds[n](place(), x)]))
-  const made = new Play({...on, clash: () => sounds.tackle(place()), tackle: ({by, who}) => { sounds.tackle(place()); say(by === 'us' ? t.fair : t.robbed(nameOf(who)), by === 'us'); navigator.vibrate?.(by === 'us' ? 60 : [60, 40, 60]) },
-    foul: ({by, penalty}) => { sounds.tackle(place()); sounds.restart(); say(by === 'us' ? penalty ? t.theirPenalty : t.yourFoul : penalty ? t.penaltyFoul : t.theirFoul, by !== 'us'); navigator.vibrate?.([120, 60, 120]) }, kick: (p, speed) => { sounds.kick(place(), p); if (!speed) return // the teammate's
+  const made = new Play({...on, clash: () => sounds.tackle(place()), tackle: ({by, who}) => { sounds.tackle(place()); say(by === 'us' ? t.fair : t.robbed(nameOf(who)), by === 'us'); flash(by === 'us'); navigator.vibrate?.(by === 'us' ? 60 : [60, 40, 60]) },
+    foul: ({by, penalty}) => { sounds.tackle(place()); sounds.restart(); say(by === 'us' ? penalty ? t.theirPenalty : t.yourFoul : penalty ? t.penaltyFoul : t.theirFoul, by !== 'us'); flash(by !== 'us'); navigator.vibrate?.([120, 60, 120]) }, kick: (p, speed) => { sounds.kick(place(), p); if (!speed) return // the teammate's
     shotSpeed = Math.round(speed * 3.6) }, conceded: () => { sounds.wide(place()); say(t.conceded, false); navigator.vibrate?.([200, 80, 200]) }, goal: () => { sounds.goal(); navigator.vibrate?.([80, 60, 80, 60, 200]) }}, Math.random, speeds)
   gather(made); return made
 }
@@ -103,7 +109,7 @@ const byPush = () => sensors, high = () => dev && store.get('height') === 'look'
 let felt = {up: 0, right: 0, at: -9}
 function hit(p, to = null) { if (idle() || match.paused) return; power = p; kicked = now / 1000; if (to) felt = {up: Math.round(to.up * 180 / Math.PI), right: Math.round(to.right * 180 / Math.PI), at: kicked}
   const push = to && byPush() ? {turn: -to.right * knob('aside') / 100, height: high() === 'push' ? to.up * 180 / Math.PI / knob('top') : null} : null
-  if (play.kick(p, steady.yaw, steady.pitch, curl, push)) { curl = 0; navigator.vibrate?.(30 + 50 * p) } }
+  if (play.kick(p, steady.yaw, steady.pitch, curl, push)) { curl = 0; jolt = {at: now / 1000, by: p}; navigator.vibrate?.(30 + 50 * p) } }
 const newMotion = () => new Motion({onPush: (p, to) => { if (mode === 'play' && sensors) hit(p, to) }})
 motion = newMotion(); tune()
 
@@ -168,8 +174,8 @@ async function enter(withSensors) {
 function happened({kind, power, penalty, who, from, team}) {
   const {me, view: {names}} = link, ours = i => i < 4 === me < 4, shake = (...a) => navigator.vibrate?.(a)
   if (kind === 'kick' || kind === 'pass') return sounds[kind](place(), power); if (kind === 'missed') return say(team === side ? t.missed : t.saved, team !== side)
-  sounds.tackle(place()); if (kind === 'tackle') { if (who === me) { say(t.fair, true); shake(60) } else if (from === me) { say(t.robbed(names[who]), false); shake(60, 40, 60) } }
-  if (kind === 'foul') { sounds.restart(); who === me ? say(penalty ? t.theirPenalty : t.yourFoul, false) : from === me ? say(penalty ? t.penaltyFoul : t.theirFoul, true) : say(t.foulOf(names[who], penalty), !ours(who)); if (who === me || from === me) shake(120, 60, 120) }
+  sounds.tackle(place()); if (kind === 'tackle') { if (who === me) { say(t.fair, true); flash(true); shake(60) } else if (from === me) { say(t.robbed(names[who]), false); flash(false); shake(60, 40, 60) } }
+  if (kind === 'foul') { sounds.restart(); who === me ? say(penalty ? t.theirPenalty : t.yourFoul, false) : from === me ? say(penalty ? t.penaltyFoul : t.theirFoul, true) : say(t.foulOf(names[who], penalty), !ours(who)); if (who === me || from === me) { flash(from === me); shake(120, 60, 120) } }
 }
 const quit = () => { link?.leave(); setTimeout(() => { location.href = location.pathname + location.search }, 250) }
 setInterval(() => { if (mode === 'lobby') draw() }, 3000)
@@ -349,6 +355,7 @@ function playing(dt, s) {
   camera.position.set(p.x, EYES + Math.abs(Math.sin(s * 8)) * 0.025 * Math.min(1, speed / 3), p.z); bow += ((play.hasBall ? 0.2 : 0) - bow) * (1 - Math.exp(-dt * 4)); camera.rotation.set(look.pitch - bow, view, look.roll) // the eyes go down a little to the ball at the feet
   rise = clamp(rise + (behind ? dt : -dt) / 0.45, 0, 1); const up = rise * rise * (3 - 2 * rise), kicking = clamp((s - kicked) / 0.45, 0, 1), top = play.celebrating || match.winner === 'us' ? 1 : 0; me.root.visible = up > 0.3
   if (up) { const f = ahead(view); camera.position.x -= f.x * BEHIND.back * up; camera.position.z -= f.z * BEHIND.back * up; camera.position.y += (BEHIND.up - camera.position.y) * up; camera.rotation.x += (clamp(look.pitch + 0.1, -0.6, 0.8) * 0.3 - BEHIND.down - camera.rotation.x) * up }
+  const since = s - jolt.at; if (since < 0.3 && !calmly.matches) { const by = (0.005 + 0.014 * jolt.by) * (1 - since / 0.3) ** 2, w = since * 2 * Math.PI; camera.rotation.x += by * Math.cos(w * 13); camera.rotation.z += by * 0.7 * Math.sin(w * 10) }
   if (me.root.visible) { me.root.position.set(p.x, 0, p.z); me.root.rotation.y = look.yaw + Math.PI; me.animate({t: s, run: speed > 0.4 ? Math.min(1, speed / 5) : 0, kick: kicking < 1 ? kicking : 0, cheer: top}) }
   world.ball.position.set(b.x, b.y, b.z); const roll = Math.hypot(b.vx, b.vz) * dt / 0.2; if (roll > 1e-4) world.ball.rotateOnWorldAxis(new T.Vector3(b.vz, 0, -b.vx).normalize(), roll); if (b.spin) world.ball.rotateOnWorldAxis(new T.Vector3(0, 1, 0), -b.spin * 22 * dt); world.tail(s, b, pixels)
   const apart = Math.hypot(b.x - p.x, b.z - p.z), lit = Math.min(0.5, 6 / Math.max(1, apart)); world.light({x: p.x + (b.x - p.x) * lit, z: p.z + (b.z - p.z) * lit}) // the shadows: between the player and the ball, and near the player when it is far
@@ -378,4 +385,4 @@ function posing(s) { // the two footballers in the middle of the field
   camera.position.set(Math.sin(a) * Math.cos(b) * d, 1.05 + Math.sin(b) * d, Math.cos(a) * Math.cos(b) * d); camera.up.set(0, 1, 0); camera.lookAt(0, 1.05, 0)
 }
 setLang(lang, false); languages(); if (roomCode) go('join'); else if (small) go('menu'); else openHost(); requestAnimationFrame(frame)
-if (location.search.includes('test')) globalThis.test = {hit, teams, keepers, get guard() { return keepers[side] }, get me() { return selves[side] }, get side() { return side }, get link() { return link }, get host() { return hosting }, FIELD, GOAL, world, renderer, get play() { return play }, get match() { return match }, get motion() { return motion }, get curl() { return curl }, look, get back() { return !!swipe?.back }, get sheet() { return sheet }, get fps() { return fps }, get rise() { return rise }, camera, orbit, heard, output}
+if (location.search.includes('test')) globalThis.test = {hit, flash, get jolt() { return jolt }, teams, keepers, get guard() { return keepers[side] }, get me() { return selves[side] }, get side() { return side }, get link() { return link }, get host() { return hosting }, FIELD, GOAL, world, renderer, get play() { return play }, get match() { return match }, get motion() { return motion }, get curl() { return curl }, look, get back() { return !!swipe?.back }, get sheet() { return sheet }, get fps() { return fps }, get rise() { return rise }, camera, orbit, heard, output}

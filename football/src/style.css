@@ -136,3 +136,6 @@ main.host { max-width: none; margin: 0; padding: 0 }
 .host .levels button { flex: 0 1 120px }
 @media (max-width: 900px) { .host .card.first { grid-template-columns: 1fr } .host .join #qr { max-width: 260px } }
 .host .small button { min-height: 38px; padding: 4px 14px; font-size: .9rem }
+.edges { position: fixed; inset: 0; pointer-events: none; opacity: 0 }
+.edges.good { box-shadow: inset 0 0 70px 18px #38f06a }
+.edges.bad { box-shadow: inset 0 0 70px 18px #ff3b30 }
