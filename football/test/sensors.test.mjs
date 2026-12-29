@@ -70,3 +70,15 @@ test('the run ends when the next step is late, or at once by halt, and begins ag
   const [short, long] = [1.3, 1.7].map(lasts); assert.ok(long - short > 80 && short < 560, `${short} ${long}`)
   const p = hold(); p.move(3000, jog(2.5)); assert.ok(p.m.cadence(p.now()) > 0); p.m.halt(); assert.equal(p.m.cadence(p.now()), 0); p.move(1200, jog(2.5)); assert.ok(p.m.cadence(p.now()) > 0)
 })
+
+test('the direction of a push is felt, however the phone is held, also while jogging', () => {
+  const RAD = Math.PI / 180, peak = 22
+  const one = ({up, right, beta = 70, gamma = 0, iphone = false, phase = null}) => {
+    let to; const m = new Motion({step: 1.3, onPush: (_, d) => { to ??= d }}), s = iphone ? -1 : 1
+    for (let t = 0; t < 2300; t += 16) {
+      const d = t - 1500, f = d < 0 || d > 260 ? 0 : d < 120 ? peak * Math.sin(Math.PI * d / 120) : -peak * 0.8 * Math.sin(Math.PI * (d - 120) / 140), at = m.orientation(0, beta, gamma)
+      const u = f * Math.sin(up * RAD) + (phase === null ? 0 : 4 * Math.sin(5 * Math.PI * t / 1000 + phase)), [a, r] = [Math.cos, Math.sin].map(g => f * Math.cos(up * RAD) * g(right * RAD)), v = at.up.map((x, i) => x * u + at.ahead[i] * a + at.right[i] * r); m.motion(v.map(x => x * s), v.map((x, i) => (x + at.up[i] * 9.8) * s), t)
+    } return [to.up / RAD, to.right / RAD]
+  }
+  for (const [up, right] of [[0, 0], [15, 0], [30, 10], [-15, -20], [0, 30]]) for (const held of [{}, {beta: 45}, {beta: 95}, {gamma: 15}, {iphone: true}, {phase: 0}, {phase: 2}, {phase: 4}]) { const [u, r] = one({up, right, ...held}), by = held.phase === undefined ? 1 : 7; assert.ok(Math.abs(u - up) < by && Math.abs(r - right) < by, `${JSON.stringify([up, right, held])}: ${u} ${r}`) }
+})

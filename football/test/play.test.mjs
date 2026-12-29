@@ -239,3 +239,9 @@ test('who stops slides less the harder they brake', () => {
   const slides = brake => { const p = new Play({}, () => 0.5, {weak: 5.5, strong: 26, brake}); Object.assign(p.player, {x: 0, z: 12}); Object.assign(p.ball, {x: 9, z: 9}); p.mate.plays = false; go(p, 1, {run: 7.5 / 6.5}); const {z} = p.player; go(p, 2); return z - p.player.z }
   const [old, usual, hard] = [0.5, 1, 2].map(slides); assert.ok(Math.abs(old - 1.07) < 0.1 && Math.abs(usual - 0.54) < 0.1 && hard < 0.35, `${old} ${usual} ${hard}`)
 })
+
+test('a shot goes as high and as far aside as the push says, whatever the look up or down', () => {
+  const shot = (push, pitch) => { const p = new Play({}, () => 0.5); p.cast({mate: 0, foe: 0, keeper: false}); Object.assign(p.player, {x: 0, z: -7}); Object.assign(p.ball, {x: 0, z: -8.7}); p.kick(0.7, 0, pitch, 0, push); while (p.ball.z > GOAL.z && p.ball.vz < -1) p.tick(1 / 120, {}); return p.ball }
+  for (const pitch of [-0.4, 0.4]) { const [low, middle, high, over] = [-1, 0.5, 1, 2].map(height => shot({turn: 0, height}, pitch).y); assert.ok(low < 0.3 && Math.abs(middle - 1) < 0.35 && high > 1.4 && high < GOAL.y && over > GOAL.y + 0.3, `${low} ${middle} ${high} ${over}`) }
+  const [left, right] = [0.15, -0.15].map(turn => shot({turn, height: 0.5}, 0).x); assert.ok(left < -0.7 && right > 0.7, `${left} ${right}`); assert.ok(shot({turn: 0, height: null}, 0.05).y > 1.2, 'by the look')
+})

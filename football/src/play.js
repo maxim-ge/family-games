@@ -99,10 +99,10 @@ export class Play {
     const [left, right] = [-GOAL.x, GOAL.x].map(x => yawTo(p, {x, z: GOAL.z})); if (p.z - GOAL.z < FIELD.close && turn(left, yaw) <= 0 && turn(right, yaw) >= 0) return null
     return this.mates.filter(m => m.plays && !m.has && far(p, m) >= BOT.near && far(p, m) <= FIELD.pass && off(m) <= BOT.look).sort((a, b) => off(a) - off(b))[0] ?? null
   }
-  /** Where a shot goes: as far to the side and as high as the player looks */
-  target(yaw, pitch) {
+  /** Where a shot goes: as far to the side and as high as the player looks, or as high as said: 0 along the ground, 1 just under the bar, and over the goal from about 1.6 */
+  target(yaw, pitch, height = null) {
     const b = this.ball, w = ahead(this.aim(yaw)), dz = b.z - GOAL.z, d = w.z < -0.2 && dz > 0.5 ? Math.min(dz / -w.z, FIELD.aims) : 10, x = b.x + w.x * d, z = b.z + w.z * d
-    let y = EYES + Math.tan(clamp(pitch, -1.2, 1.2)) * (d + this.distance())
+    let y = height === null ? EYES + Math.tan(clamp(pitch, -1.2, 1.2)) * (d + this.distance()) : R + Math.max(0, height) * (GOAL.y - 0.4 - R)
     if (Math.abs(x) < GOAL.x && y > GOAL.y - 0.4 && y < GOAL.y + 0.9) y = GOAL.y - 0.4 // just over the bar is bent under it
     return {x, y: clamp(y, R, 7), z}
   }
@@ -114,17 +114,17 @@ export class Play {
     const by = r * (0.4 + 0.6 * power) * Math.sqrt(this.random()), a = this.random() * 2 * Math.PI, d = far(to, this.ball) || 1, u = {x: (to.x - this.ball.x) / d, z: (to.z - this.ball.z) / d}
     return {x: to.x - u.z * by * Math.cos(a), y: Math.max(R, to.y + by * Math.sin(a) * 0.6), z: to.z + u.x * by * Math.cos(a)}
   }
-  /** Hits the ball; false when it is too far. The spin is -1 to the left, 1 to the right */
-  kick(power, yaw = this.player.yaw, pitch = -0.08, spin = 0) {
+  /** Hits the ball; false when it is too far. The spin is -1 to the left, 1 to the right. push: how a shot differs from the look: {turn: more to the left, in radians, height: see target} */
+  kick(power, yaw = this.player.yaw, pitch = -0.08, spin = 0, push = null) {
     if (this.carrier?.end < 0) return this.#tackle(this.carrier, yaw)
     if (!this.canHit) { this.on.miss?.(); return false }
-    this.#free = 0.6; this.hasBall = false
+    this.#free = 0.6; this.hasBall = false; const to = this.target(yaw + (push?.turn ?? 0), pitch, push?.height)
     if (this.set?.kind === 'penalty') { // the goalkeeper guesses, and is right now and then
-      this.set.kicked = true; this.set.left = 1.6; this.#dive = {end: -1, x: this.random() < 0.35 ? this.target(yaw, pitch).x : (this.random() - 0.5) * 1.6 * GOAL.x}
+      this.set.kicked = true; this.set.left = 1.6; this.#dive = {end: -1, x: this.random() < 0.35 ? to.x : (this.random() - 0.5) * 1.6 * GOAL.x}
     } else this.set = null
     const mate = this.passing(yaw); if (mate) { this.passes += 1; this.#pass(mate, spin); this.on.pass?.(); return true }
     const {weak, strong} = this.speeds, speed = weak + (strong - weak) * power
-    this.shots += 1; this.#launch(this.#scattered(this.target(yaw, pitch), power), speed, spin); this.on.kick?.(power, speed); return true
+    this.shots += 1; this.#launch(this.#scattered(to, power), speed, spin); this.on.kick?.(power, speed); return true
   }
   /** Along the ground, to where the other one will be, and not too fast to stop */
   #pass(to, spin) {
