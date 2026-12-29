@@ -49,11 +49,12 @@ const roomCode = new URLSearchParams(location.hash.slice(1)).get('join')
 let mode = 'menu', sensors = false, play, match, motion, kicked = -9, power = 0.5, curl = 0, message = '', sheet = '', listening = false
 const look = {yaw: 0, pitch: -0.08, roll: 0}, center = {yaw: 0, pitch: 0}, pad = {run: 0, left: 0, right: 0}, orbit = {a: 0.35, b: 0.12}, record = [], rate = []
 const TAP = 220, HOLD = 250, STILL = 14 // ms: shorter is a tap, longer is a hold; px: a finger that moves less rests
-/** The camera from behind: so far back and so high, in m, and how far it looks down, so that the ball is seen over the head */
-const BEHIND = {back: 4, up: 6.9, down: 0.56}
-let behind = store.get('behind') === true, rise = behind ? 1 : 0 // on its way from the eyes, 0, to behind, 1
-function switchView() { behind = !behind; store.set('behind', behind); document.body.dataset.behind = behind }
-document.body.dataset.behind = behind
+/** The camera from behind, near and far: so far back and so high, in m, and how far it looks down, so that the ball is seen over the head */
+const BEHIND = [{back: 4, up: 6.9, down: 0.56}, {back: 5.5, up: 8.6, down: 0.58}]
+/** 0 the eyes of the player, 1 behind them, 2 further behind; it was only true or false once */
+let behind = [0, 1, 2].find(n => n === Number(store.get('behind'))) ?? 0, rise = behind ? 1 : 0, away = behind === 2 ? 1 : 0 // on their way: from the eyes, 0, to behind, 1, and from near, 0, to far, 1
+const showView = () => { document.body.dataset.behind = behind > 0 }; showView()
+function switchView() { behind = (behind + 1) % 3; store.set('behind', behind); showView() }
 let held = 0, way = 0, back = 0, bow = 0, now = performance.now()
 
 /** Where the ball is heard: -1 on the left to 1 on the right, and from 1, at the feet, down to 0, far away */
@@ -353,8 +354,8 @@ function playing(dt, s) {
   link?.move(now); const me = selves[side], shoe = shoes[side]
   const {player: p, ball: b} = play, speed = Math.hypot(p.vx, p.vz); if (!sensors && (way += speed * dt) > 1.6) { way = 0; step() }
   camera.position.set(p.x, EYES + Math.abs(Math.sin(s * 8)) * 0.025 * Math.min(1, speed / 3), p.z); bow += ((play.hasBall ? 0.2 : 0) - bow) * (1 - Math.exp(-dt * 4)); camera.rotation.set(look.pitch - bow, view, look.roll) // the eyes go down a little to the ball at the feet
-  rise = clamp(rise + (behind ? dt : -dt) / 0.45, 0, 1); const up = rise * rise * (3 - 2 * rise), kicking = clamp((s - kicked) / 0.45, 0, 1), top = play.celebrating || match.winner === 'us' ? 1 : 0; me.root.visible = up > 0.3
-  if (up) { const f = ahead(view); camera.position.x -= f.x * BEHIND.back * up; camera.position.z -= f.z * BEHIND.back * up; camera.position.y += (BEHIND.up - camera.position.y) * up; camera.rotation.x += (clamp(look.pitch + 0.1, -0.6, 0.8) * 0.3 - BEHIND.down - camera.rotation.x) * up }
+  rise = clamp(rise + (behind ? dt : -dt) / 0.45, 0, 1); if (behind) away = rise > 0.05 ? clamp(away + (behind === 2 ? dt : -dt) / 0.35, 0, 1) : behind - 1; const up = rise * rise * (3 - 2 * rise), far = away * away * (3 - 2 * away), [BACK, UP, DOWN] = ['back', 'up', 'down'].map(k => BEHIND[0][k] + (BEHIND[1][k] - BEHIND[0][k]) * far), kicking = clamp((s - kicked) / 0.45, 0, 1), top = play.celebrating || match.winner === 'us' ? 1 : 0; me.root.visible = up > 0.3
+  if (up) { const f = ahead(view); camera.position.x -= f.x * BACK * up; camera.position.z -= f.z * BACK * up; camera.position.y += (UP - camera.position.y) * up; camera.rotation.x += (clamp(look.pitch + 0.1, -0.6, 0.8) * 0.3 - DOWN - camera.rotation.x) * up }
   const since = s - jolt.at; if (since < 0.3 && !calmly.matches) { const by = (0.005 + 0.014 * jolt.by) * (1 - since / 0.3) ** 2, w = since * 2 * Math.PI; camera.rotation.x += by * Math.cos(w * 13); camera.rotation.z += by * 0.7 * Math.sin(w * 10) }
   if (me.root.visible) { me.root.position.set(p.x, 0, p.z); me.root.rotation.y = look.yaw + Math.PI; me.animate({t: s, run: speed > 0.4 ? Math.min(1, speed / 5) : 0, kick: kicking < 1 ? kicking : 0, cheer: top}) }
   world.ball.position.set(b.x, b.y, b.z); const roll = Math.hypot(b.vx, b.vz) * dt / 0.2; if (roll > 1e-4) world.ball.rotateOnWorldAxis(new T.Vector3(b.vz, 0, -b.vx).normalize(), roll); if (b.spin) world.ball.rotateOnWorldAxis(new T.Vector3(0, 1, 0), -b.spin * 22 * dt); world.tail(s, b, pixels)
@@ -385,4 +386,4 @@ function posing(s) { // the two footballers in the middle of the field
   camera.position.set(Math.sin(a) * Math.cos(b) * d, 1.05 + Math.sin(b) * d, Math.cos(a) * Math.cos(b) * d); camera.up.set(0, 1, 0); camera.lookAt(0, 1.05, 0)
 }
 setLang(lang, false); languages(); if (roomCode) go('join'); else if (small) go('menu'); else openHost(); requestAnimationFrame(frame)
-if (location.search.includes('test')) globalThis.test = {hit, flash, get jolt() { return jolt }, teams, keepers, get guard() { return keepers[side] }, get me() { return selves[side] }, get side() { return side }, get link() { return link }, get host() { return hosting }, FIELD, GOAL, world, renderer, get play() { return play }, get match() { return match }, get motion() { return motion }, get curl() { return curl }, look, get back() { return !!swipe?.back }, get sheet() { return sheet }, get fps() { return fps }, get rise() { return rise }, camera, orbit, heard, output}
+if (location.search.includes('test')) globalThis.test = {hit, flash, get jolt() { return jolt }, teams, keepers, get guard() { return keepers[side] }, get me() { return selves[side] }, get side() { return side }, get link() { return link }, get host() { return hosting }, FIELD, GOAL, world, renderer, get play() { return play }, get match() { return match }, get motion() { return motion }, get curl() { return curl }, look, get back() { return !!swipe?.back }, get sheet() { return sheet }, get fps() { return fps }, get rise() { return rise }, get away() { return away }, get behind() { return behind }, camera, orbit, heard, output}
