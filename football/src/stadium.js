@@ -1,5 +1,6 @@
 // The night stadium: the field, the goals, floodlights, a crowd of small Snowmen and Reindeer, trees, hills, and snow
 import * as T from 'three'
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {FIELD, GOAL, R} from './play.js'
 
 const canvas = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t }
@@ -30,10 +31,9 @@ function grass() {
     g.fillStyle = '#fff'; for (const z of [0, -FIELD.z + spot, FIELD.z - spot]) { g.beginPath(); g.arc(X(0), Z(z), 0.12 * k, 0, 7); g.fill() }
   })
 }
-/** The goal at an end: -1 the opponents', 1 the player's */
-/** Seen well against the snow: striped, the opponents' red and the player's blue, as on the map, and dark behind the net, but only from inside, as the camera from behind looks through it. The posts look thicker than those the ball meets */
-function goal(to, end) {
-  const g = new T.Group(), stripes = canvas(4, 64, c => { c.fillStyle = '#ffffff'; c.fillRect(0, 0, 4, 64); c.fillStyle = end < 0 ? '#e01b1b' : '#1767d2'; c.fillRect(0, 0, 4, 32) }); stripes.wrapS = stripes.wrapT = T.RepeatWrapping; to.add(g); g.position.z = end * FIELD.z; if (end > 0) g.rotation.y = Math.PI
+/** The goal at an end: -1 the opponents', 1 the player's; red: whether it is that of the Reindeer. Seen well against the snow: striped, red or blue, as on the map, and dark behind the net, but only from inside, as the camera from behind looks through it. The posts look thicker than those the ball meets */
+function goal(to, end, red) {
+  const g = new T.Group(), stripes = canvas(4, 64, c => { c.fillStyle = '#ffffff'; c.fillRect(0, 0, 4, 64); c.fillStyle = red ? '#e01b1b' : '#1767d2'; c.fillRect(0, 0, 4, 32) }); stripes.wrapS = stripes.wrapT = T.RepeatWrapping; to.add(g); g.position.z = end * FIELD.z; if (end > 0) g.rotation.y = Math.PI
   const post = (x, y, z, l, turned) => { const map = stripes.clone(); map.repeat.set(1, l * 2); const m = mesh(g, new T.CylinderGeometry(0.11, 0.11, l, 16), std('#ffffff', {map, roughness: 0.35, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.35}), x, y, z); if (turned) m.rotation.z = Math.PI / 2; m.castShadow = true }
   post(-GOAL.x, GOAL.y / 2, 0, GOAL.y); post(GOAL.x, GOAL.y / 2, 0, GOAL.y); post(0, GOAL.y, 0, 2 * GOAL.x + 0.14, true)
   const web = canvas(64, 64, c => { c.strokeStyle = '#ffffff'; c.lineWidth = 5; c.strokeRect(0, 0, 64, 64) }); web.wrapS = web.wrapT = T.RepeatWrapping
@@ -42,25 +42,32 @@ function goal(to, end) {
     const back = mesh(g, m.geometry, dark, x, y, z); back.rotation.copy(m.rotation); back.renderOrder = -1 }
   net(2 * GOAL.x, GOAL.y, 0, GOAL.y / 2, -GOAL.deep, 0, 0); net(2 * GOAL.x, GOAL.deep, 0, GOAL.y, -GOAL.deep / 2, Math.PI / 2, 0); for (const s of [-1, 1]) net(GOAL.deep, GOAL.y, s * GOAL.x, GOAL.y / 2, -GOAL.deep / 2, 0, -s * Math.PI / 2)
 }
-/** Rows of small ones on steps of snow, on three sides; they bob, and jump at a goal */
-function crowd(to) {
+/** How the ones of a team in the stands feel: calm, rise at a shot, joy, or sad, with their hands on their heads */
+const calm = ['calm', 'calm']
+/** Rows of small ones on steps of snow, on three sides; they bob, and jump at a goal. fans: those of each team sit together, near its own goal, and have arms */
+function crowd(to, fans) {
   const seats = [], step = std('#c9dcf2'), wide = 2 * FIELD.edgeX - 2, long = 2 * FIELD.edgeZ - 5, gap = Math.max(1.15, 3 * (wide + 2 * long) / 420) // not too many for a phone
   const stand = (x, z, turned, width) => { for (let row = 0; row < 3; row++) {
     const g = new T.Group(); g.position.set(x, 0, z); g.rotation.y = turned; to.add(g); const y = 0.7 + row * 0.75
     const s = mesh(g, new T.BoxGeometry(width, y, 1.3), step, 0, y / 2, -row * 1.3); s.receiveShadow = true
-    for (let i = 0; i < width / gap; i++) if (Math.random() < 0.86) { const p = new T.Vector3(-width / 2 + 0.6 + i * gap + rnd(-0.15, 0.15), y, -row * 1.3).applyAxisAngle(new T.Vector3(0, 1, 0), turned); seats.push({x: x + p.x, y, z: z + p.z, turned, size: rnd(0.8, 1.05), at: rnd(0, 7), deer: Math.random() < 0.5}) }
+    for (let i = 0; i < width / gap; i++) if (Math.random() < 0.86) { const p = new T.Vector3(-width / 2 + 0.6 + i * gap + rnd(-0.15, 0.15), y, -row * 1.3).applyAxisAngle(new T.Vector3(0, 1, 0), turned); seats.push({x: x + p.x, y, z: z + p.z, turned, size: rnd(0.8, 1.05), at: rnd(0, 7), deer: fans ? z + p.z < 0 : Math.random() < 0.5}) }
   } }
   stand(0, -FIELD.edgeZ - 1.6, 0, wide); stand(-FIELD.edgeX - 1.6, 0, Math.PI / 2, long); stand(FIELD.edgeX + 1.6, 0, -Math.PI / 2, long)
-  const ball = new T.SphereGeometry(1, 12, 9), n = seats.length, white = new T.Color('#eef6ff'), brown = new T.Color('#a0653a'), blue = new T.Color('#2f86e0'), red = new T.Color('#d8303c'), dark = new T.Color('#22324a'), horn = new T.Color('#e2c08c')
-  const parts = [ // where, how large, the color for a Snowman and for a Reindeer, and, when only one of them has it, 0 or 1
+  const ball = new T.SphereGeometry(1, 12, 9), n = seats.length, white = new T.Color('#eef6ff'), brown = new T.Color('#a0653a'), blue = new T.Color('#2f86e0'), red = new T.Color('#d8303c'), dark = new T.Color('#22324a'), horn = new T.Color('#e2c08c'), ONE = [1, 1, 1]
+  const arm = fans && mergeGeometries([new T.CylinderGeometry(0.045, 0.045, 0.34, 7).translate(0, 0.17, 0), new T.SphereGeometry(0.075, 9, 7).translate(0, 0.36, 0)])
+  const parts = [ // where, how large, the color for a Snowman and for a Reindeer, and, when only one of them has it, 0 or 1; arm: -1 or 1, its side
     [ball, [0, 0.3, 0], [0.33, 0.32, 0.31], white, brown], [ball, [0, 0.78, 0], [0.24, 0.23, 0.22], white, brown], [new T.TorusGeometry(1, 0.3, 6, 14).rotateX(Math.PI / 2), [0, 0.58, 0], [0.19, 0.19, 0.19], blue, red],
     [new T.ConeGeometry(1, 1, 8).rotateX(Math.PI / 2), [0, 0.76, 0.3], [0.045, 0.045, 0.2], new T.Color('#ff8a2a'), red], [new T.CylinderGeometry(1, 1, 1, 10), [0, 1.06, 0], [0.16, 0.24, 0.16], dark, dark, 0], [new T.CylinderGeometry(1.5, 1.5, 0.1, 12), [0, 0.95, 0], [0.16, 0.24, 0.16], dark, dark, 0],
-    ...[-1, 1].flatMap(s => [[new T.CylinderGeometry(0.03, 0.035, 0.4, 5).rotateZ(s * -0.5), [s * 0.17, 1.12, 0], [1, 1, 1], horn, horn, 1], [new T.CylinderGeometry(0.022, 0.025, 0.2, 5).rotateZ(s * -1.3), [s * 0.27, 1.12, 0], [1, 1, 1], horn, horn, 1]]),
-  ].map(([geometry, where, size, a, b, only]) => { const m = new T.InstancedMesh(geometry, std('#ffffff'), n); seats.forEach((s, i) => m.setColorAt(i, s.deer ? b : a)); m.frustumCulled = false; to.add(m); return {m, where: new T.Vector3(...where), size, only} })
-  const o = new T.Object3D(), v = new T.Vector3(), Y = new T.Vector3(0, 1, 0); let next = 0
-  return (t, joy) => {
-    if (!joy && t < next) return; next = t + 0.06
-    seats.forEach((s, i) => { const y = s.y + (joy ? Math.abs(Math.sin(t * 7 + s.at)) * 0.45 : Math.max(0, Math.sin(t * 1.7 + s.at)) * 0.05); for (const p of parts) { v.copy(p.where).multiplyScalar(s.size).applyAxisAngle(Y, s.turned); o.position.set(s.x + v.x, y + v.y, s.z + v.z); o.rotation.y = s.turned; const k = p.only === undefined || p.only === Number(s.deer) ? s.size : 0; o.scale.set(p.size[0] * k, p.size[1] * k, p.size[2] * k); o.updateMatrix(); p.m.setMatrixAt(i, o.matrix) } })
+    ...[-1, 1].flatMap(s => [[new T.CylinderGeometry(0.03, 0.035, 0.4, 5).rotateZ(s * -0.5), [s * 0.17, 1.12, 0], ONE, horn, horn, 1], [new T.CylinderGeometry(0.022, 0.025, 0.2, 5).rotateZ(s * -1.3), [s * 0.27, 1.12, 0], ONE, horn, horn, 1]]),
+    ...(fans ? [-1, 1].flatMap(s => [[arm, [s * 0.27, 0.5, 0.02], ONE, blue, red, undefined, s], [ball, [s * 0.085, 0.84, 0.2], [0.035, 0.045, 0.025], dark, dark]]) : []),
+  ].map(([geometry, where, size, a, b, only, arm]) => { const m = new T.InstancedMesh(geometry, std('#ffffff'), n); seats.forEach((s, i) => m.setColorAt(i, s.deer ? b : a)); m.frustumCulled = false; to.add(m); return {m, where: new T.Vector3(...where), size, only, arm} })
+  const o = new T.Object3D(), v = new T.Vector3(), Y = new T.Vector3(0, 1, 0), ARMS = {calm: -2.75, rise: -1.1, joy: -0.45, sad: -0.04}; o.rotation.order = 'YXZ'; let next = 0
+  return (t, moods) => {
+    const lively = moods.some(m => m !== 'calm'); if (!lively && t < next) return; next = t + 0.06
+    seats.forEach((s, i) => {
+      const mood = moods[s.deer ? 1 : 0], y = s.y + (mood === 'joy' ? Math.abs(Math.sin(t * 7 + s.at)) * 0.45 : mood === 'rise' ? 0.2 + Math.max(0, Math.sin(t * 9 + s.at)) * 0.05 : mood === 'sad' ? -0.07 : Math.max(0, Math.sin(t * 1.7 + s.at)) * 0.05), wave = mood === 'joy' ? Math.sin(t * 13 + s.at) * 0.3 : mood === 'sad' ? Math.sin(t * 2 + s.at) * 0.05 : 0
+      for (const p of parts) { v.copy(p.where).multiplyScalar(s.size).applyAxisAngle(Y, s.turned); o.position.set(s.x + v.x, y + v.y, s.z + v.z); o.rotation.set(0, s.turned, p.arm ? p.arm * (ARMS[mood] + wave) : 0); const k = p.only === undefined || p.only === Number(s.deer) ? s.size : 0; o.scale.set(p.size[0] * k, p.size[1] * k, p.size[2] * k); o.updateMatrix(); p.m.setMatrixAt(i, o.matrix) }
+    })
     for (const p of parts) p.m.instanceMatrix.needsUpdate = true
   }
 }
@@ -135,11 +142,12 @@ function ring(to) {
 }
 
 export function stadium(small) {
-  const scene = new T.Scene(); scene.fog = new T.Fog('#4a5590', 45, 150); let place, bob
-  /** Everything that depends on the size of the field, made again for another one */
-  const build = () => {
+  const scene = new T.Scene(); scene.fog = new T.Fog('#4a5590', 45, 150); let place, bob, look = {deer: false, fans: false}
+  /** Everything that depends on the size of the field, made again for another one. deer: the player is a Reindeer, and so the goal behind them is red; fans: see crowd */
+  const build = more => {
+    look = {...look, ...more}
     if (place) { scene.remove(place); place.traverse(o => { o.geometry?.dispose(); if (o.material) { o.material.map?.dispose(); o.material.dispose() } if (o.isInstancedMesh) o.dispose() }) }
-    place = new T.Group(); scene.add(place); scene.fog.near = 45 * vast(); scene.fog.far = 150 * vast(); sky(place); around(place); for (const end of [-1, 1]) goal(place, end); floodlights(place); lawn(place); bob = crowd(place); bob(0, false)
+    place = new T.Group(); scene.add(place); scene.fog.near = 45 * vast(); scene.fog.far = 150 * vast(); sky(place); around(place); for (const end of [-1, 1]) goal(place, end, end < 0 !== look.deer); floodlights(place); lawn(place); bob = crowd(place, look.fans); bob(0, calm)
   }
   const lawn = to => { const field = mesh(to, new T.PlaneGeometry(2 * FIELD.edgeX, 2 * FIELD.edgeZ).rotateX(-Math.PI / 2), std('#ffffff', {map: grass()}), 0, 0, 0); field.receiveShadow = true; field.material.map.anisotropy = 8 }
   build()
@@ -147,5 +155,9 @@ export function stadium(small) {
   const sun = new T.DirectionalLight('#fff3dc', 2.6), fill = new T.DirectionalLight('#a9c4ff', 0.9), offset = new T.Vector3(9, 15, 8); fill.position.set(-12, 9, 14); scene.add(sun, sun.target, fill)
   sun.castShadow = true; sun.shadow.mapSize.setScalar(small ? 1024 : 2048); Object.assign(sun.shadow.camera, {left: -11, right: 11, top: 11, bottom: -11, near: 1, far: 45}); sun.shadow.normalBias = 0.03; sun.shadow.radius = 3
   const flakes = snowfall(scene), ball = football(scene), tail = trail(scene), circle = ring(scene), path = dots(scene)
-  return {scene, build, ball, tail, circle, path, light: at => { sun.target.position.set(at.x, 0, at.z); sun.position.copy(sun.target.position).add(offset) }, live(t, joy, pixels) { bob(t, joy); flakes.t.value = t; flakes.px.value = pixels }}
+  return {scene, build, get look() { return look }, ball, tail, circle, path,
+    /** How far from its middle the light throws shadows, in m */
+    shadows(r) { const c = sun.shadow.camera; if (c.right === r) return; Object.assign(c, {left: -r, right: r, top: r, bottom: -r}); c.updateProjectionMatrix() }, light: at => { sun.target.position.set(at.x, 0, at.z); sun.position.copy(sun.target.position).add(offset) }, 
+    /** moods: how the ones of each team in the stands feel, or whether all of them are happy */
+    live(t, moods, pixels) { bob(t, moods === true ? ['joy', 'joy'] : moods || calm); flakes.t.value = t; flakes.px.value = pixels }}
 }

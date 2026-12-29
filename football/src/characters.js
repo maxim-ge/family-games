@@ -33,11 +33,13 @@ function eyes(to, x, y, z, size) {
   return l
 }
 function label(name, color) {
+  const s = new T.Sprite(new T.SpriteMaterial({transparent: true, depthWrite: false})); s.scale.set(1.3, 0.325, 1); s.draw = name => { s.material.map?.dispose(); s.material.map = written(name, color); s.material.needsUpdate = true; s.visible = Boolean(name) }; s.draw(name); return s
+}
+function written(name, color) {
   const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 512; c.height = 128
   g.font = '800 72px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 16; g.lineJoin = 'round'
   g.strokeStyle = '#0c1c3f'; g.strokeText(name, 256, 64, 490); g.fillStyle = color; g.fillText(name, 256, 64, 490)
-  const map = new T.CanvasTexture(c); map.colorSpace = T.SRGBColorSpace
-  const s = new T.Sprite(new T.SpriteMaterial({map, transparent: true, depthWrite: false})); s.scale.set(1.3, 0.325, 1); return s
+  const map = new T.CanvasTexture(c); map.colorSpace = T.SRGBColorSpace; return map
 }
 
 // Many footballers are drawn at once, and each shape of its own costs time: all that moves together, and shines alike, becomes one shape, with the colors in its corners
@@ -55,13 +57,13 @@ function bake(root, moving) {
   for (const {to, material, list} of parts.values()) { const m = new T.Mesh(mergeGeometries(list), material); m.castShadow = m.receiveShadow = true; to.add(m); for (const g of list) g.dispose() }
 }
 
-/** kind: 0 a Snowman, 1 a Reindeer. animate({t, run, kick, cheer}): time in seconds, the rest 0 to 1 */
+/** kind: 0 a Snowman, 1 a Reindeer. rename(name, size): the name over the head, and how large it is; animate({t, run, kick, cheer}): time in seconds, the rest 0 to 1 */
 export function footballer(kind, name) {
   const root = new T.Group(), body = group(root, 0, 0, 0), team = TEAM[kind]
-  const made = (kind ? reindeer : snowman)(root, body, team), tag = label(name, kind ? '#ffc2b5' : '#a9dcff'); tag.position.y = kind ? 2.2 : 2.02; if (name) root.add(tag)
+  const made = (kind ? reindeer : snowman)(root, body, team), tag = label(name, kind ? '#ffc2b5' : '#a9dcff'); tag.position.y = kind ? 2.2 : 2.02; root.add(tag)
   bake(root, [root, body, made.head, made.scarf.tail, ...made.arms, ...made.feet, ...made.eyes])
-  let phase = Math.random() * 6, before = 0
-  return {root, animate({t, run = 0, kick = 0, cheer = 0}) {
+  let phase = Math.random() * 6, before = 0, called = name
+  return {root, rename(name, size = 1) { if (name !== called) tag.draw(called = name); tag.scale.set(1.3 * size, 0.325 * size, 1); tag.position.y = (kind ? 2.04 : 1.86) + 0.16 * size }, animate({t, run = 0, kick = 0, cheer = 0}) {
     phase += (t - before) * (run ? 7 + 7 * run : 0); before = t
     const {sin, cos, abs, max, PI} = Math, swing = sin(phase) * run, jump = max(0, sin(t * 7)) * cheer
     body.position.y = abs(cos(phase)) * 0.07 * run + jump * 0.35; body.rotation.x = 0.16 * run - 0.22 * sin(kick * PI); body.rotation.z = sin(phase) * 0.05 * run; body.scale.y = 1 + sin(t * 2.2) * 0.012 + jump * 0.05
@@ -102,5 +104,14 @@ function reindeer(root, body, team) {
   for (const x of [-0.12, 0.12]) add(body, new T.CapsuleGeometry(0.075, 0.2, 6, 14), M.dark, [x, 0.38, 0], 1)
   return {head, arms, eyes: eyes(head, 0.088, 0.105, 0.192, 0.045), scarf: scarf(body, 1.16, 0.2, team), feet: [-0.12, 0.12].map(x => foot(root, x, team.main, M.white, [0.105, 0.09, 0.17]))}
 }
-/** The boot of the player, seen from their own eyes when they kick */
-export function boot() { const root = new T.Group(); foot(root, 0, TEAM[0].main, M.white, [0.115, 0.095, 0.2]); return root }
+/** Puts a footballer where somebody of the game is; kick and cheer: 0 to 1 */
+export function pose(made, o, {t, kick = 0, cheer = 0}) {
+  made.root.visible = o.plays; if (!o.plays) return; const fast = Math.min(1, Math.hypot(o.vx, o.vz) / 4.5); made.root.position.set(o.x, 0, o.z); made.root.rotation.y = o.yaw + Math.PI; made.animate({t, run: fast > 0.12 ? fast : 0, kick, cheer})
+}
+/** The same for a goalkeeper, who looks at the ball, and holds up the arms when it is near */
+export function poseKeeper(made, k, ball, {t, stopped, cheer = 0}) {
+  const near = Math.hypot(ball.x - k.x, ball.z - k.z) < 2; made.root.visible = k.plays; made.root.position.set(k.x, 0, k.z); made.root.rotation.y = Math.atan2(ball.x - k.x, ball.z - k.z)
+  made.animate({t, run: Math.abs(k.x - (made.was ?? k.x)) > 1e-3 && !stopped ? 0.5 : 0, kick: 0, cheer: near && !stopped ? 0.6 : cheer}); made.was = k.x
+}
+/** The boot of the player of a team, seen from their own eyes when they kick */
+export function boot(team = 0) { const root = new T.Group(); foot(root, 0, TEAM[team].main, M.white, [0.115, 0.095, 0.2]); return root }

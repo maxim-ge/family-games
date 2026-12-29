@@ -50,7 +50,7 @@ export class Match {
   }
   #fullTime() {
     const {us, them} = this.#score = {...this.score}
-    if (us !== them || !this.play.foe.plays) return this.#over(us > them ? 'us' : us < them ? 'them' : null)
+    if (us !== them || !this.play.team(-1).length) return this.#over(us > them ? 'us' : us < them ? 'them' : null)
     this.play.halt(); this.#breath = BREATH; this.#begin('penalties')
   }
   #over(winner) { this.winner = winner; this.left = 0; this.play.halt(); this.#begin('over') }

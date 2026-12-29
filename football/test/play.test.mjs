@@ -113,15 +113,15 @@ test('behind is within 60 degrees of straight back', () => {
 })
 test('a push in front or beside takes the ball; from behind it is a foul, and a free kick for them', () => {
   for (const a of [0, 1.5, -1.5]) { const [p, log] = rob(a); assert.equal(log.tackleed?.by, 'us', String(a)); assert.ok(!p.foe.has && !log.includes('foul')); go(p, 1); assert.ok(p.hasBall, `has the ball after ${a}`) }
-  const [p, log] = rob(Math.PI); assert.deepEqual(log.fouled, {by: 'us', penalty: false}); assert.equal(p.set.to, 'them'); assert.ok(Math.hypot(p.player.x - p.set.spot.x, p.player.z - p.set.spot.z) > 3.9); go(p, 2); assert.ok(!p.set && p.foe.has)
+  const [p, log] = rob(Math.PI); assert.deepEqual([log.fouled.by, log.fouled.penalty], ['us', false]); assert.equal(p.set.to, 'them'); assert.ok(Math.hypot(p.player.x - p.set.spot.x, p.player.z - p.set.spot.z) > 3.9); go(p, 2); assert.ok(!p.set && p.foe.has)
 })
 test('nobody wins a foul by turning their back at the last moment', () => { const [, log] = rob(0, Math.PI); assert.ok(log.includes('tackle') && !log.includes('foul')) })
 test('too far away a push takes nothing', () => { const [p, log] = match(); Object.assign(p.foe, {has: true, x: 0, z: -6}); assert.equal(p.kick(0.5, 0), false); assert.ok(log.includes('miss') && p.foe.has) })
 const chased = (rear, z = 2) => { const [p, log] = match(() => 0.5, rear); Object.assign(p.player, {x: 0, z}); Object.assign(p.ball, {x: 0, z: z - 1.75}); Object.assign(p.foe, {x: 3, z: z + (rear ? 3 : -4)}); for (let i = 0; i < 1200 && !log.includes('tackle') && !log.includes('foul'); i++) p.tick(1 / 120, {}); return [p, log] }
 test('the opponent takes the ball from the front, and from behind makes a foul', () => {
   const [fair, a] = chased(0); assert.equal(a.tackleed?.by, 'them'); go(fair, 2); assert.ok(fair.foe.has)
-  const [foul, b] = chased(1); assert.deepEqual(b.fouled, {by: 'them', penalty: false}); assert.deepEqual([foul.set.kind, foul.set.to], ['free', 'us'])
-  const [area, c] = chased(1, -11.6); assert.ok(inArea({x: 0, z: -11.6})); assert.deepEqual(c.fouled, {by: 'them', penalty: true}); assert.equal(area.set.kind, 'penalty')
+  const [foul, b] = chased(1); assert.deepEqual([b.fouled.by, b.fouled.penalty], ['them', false]); assert.deepEqual([foul.set.kind, foul.set.to], ['free', 'us'])
+  const [area, c] = chased(1, -11.6); assert.ok(inArea({x: 0, z: -11.6})); assert.deepEqual([c.fouled.by, c.fouled.penalty], ['them', true]); assert.equal(area.set.kind, 'penalty')
 })
 test('a penalty: all wait for the whistle, the player shoots, and the game goes on', () => {
   const [p, log] = match(() => 0.9); go(p, 0.5); assert.ok(p.give('penalty', 'us')); assert.equal(p.kick(1, 0), false); go(p, 1.7, {run: 1}); assert.ok(p.canHit && !p.hasBall && Math.abs(p.player.z - p.ball.z - 1.75) < 0.05, 'stands behind the ball')

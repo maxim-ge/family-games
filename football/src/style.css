@@ -83,3 +83,55 @@ main > .scores { position: absolute; top: calc(16px + env(safe-area-inset-top));
 .who { display: flex; flex-wrap: wrap; gap: 6px }
 .who button { flex: 1 1 auto; padding: 4px 8px; font-size: .95rem }
 .who [aria-pressed=true] { background: #ffe04d; color: #0c1a3a }
+/* A phone in a match of several */
+.menu input { text-align: center; font-size: 1.2rem }
+.menu .say { text-align: center; font-size: 1.25rem; font-weight: 700; margin: 0 }
+.menu .big-hint { text-align: center; font-size: 1.15rem; font-weight: 700; color: #ffe04d; margin: 0 }
+.menu .hint { text-align: center; margin: 0 }
+.together { display: grid; gap: 6px; text-align: center }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px }
+.two .team { display: grid; gap: 4px; align-content: start; min-height: 120px; padding: 12px 8px; border: 3px solid transparent }
+.two .team[aria-pressed=true] { border-color: #ffe04d }
+.two .team span { overflow-wrap: anywhere }
+.two .team .me { font-weight: 800; color: #ffe04d }
+.wait { position: absolute; top: 40%; left: 8%; right: 8%; margin: 0; text-align: center; font-size: 1.3rem; font-weight: 700; text-shadow: 0 1px 3px #000, 0 0 14px #000 }
+.big { white-space: pre-line; margin: 0 }
+#linked { margin: 0 }
+/* The PC: the broadcast, and the teams over it */
+main.host { max-width: none; margin: 0; padding: 0 }
+[data-mode=host] nav { top: 14px }
+[data-mode=host]:not(:has(.host[data-phase=lobby])) nav { display: none }
+.host .board { position: absolute; top: 18px; left: 22px; display: flex; align-items: center; gap: 14px; background: #0c1a3ae6; border-radius: 12px; padding: 8px 18px; font-size: clamp(1.1rem, 1.7vw, 2rem) }
+.host .board[hidden], .host .lobby[hidden], .host .gear[hidden] { display: none }
+.host .board strong { font: 800 1.35em/1 ui-rounded, system-ui, sans-serif; font-variant-numeric: tabular-nums }
+.host .board .clock { position: static; transform: none; font-size: .85em; border-left: 1px solid var(--line); padding-left: 14px }
+.host .gear { left: auto; right: 22px; top: 18px; width: 46px; height: 46px; pointer-events: auto; opacity: .75 }
+.host .caption { position: absolute; left: 22px; bottom: 26px; margin: 0; background: #0c1a3ae6; border-left: 8px solid currentColor; border-radius: 6px; padding: 8px 22px; font: 800 clamp(1.5rem, 2.6vw, 3rem)/1.2 ui-rounded, system-ui, sans-serif }
+.host .call { top: 17% }
+.host .offline { position: absolute; top: 84px; left: 22px; margin: 0; background: #3a1420e6; border-radius: 10px; padding: 6px 14px }
+.host .lobby { position: absolute; inset: 0; overflow: auto; pointer-events: auto; display: grid; place-items: safe center; padding: 70px 20px 24px; background: #0a143366 }
+.host .card { width: min(100%, 760px); background: #0c1a3aeb; border: 1px solid var(--line); border-radius: 18px; padding: 18px 22px; display: grid; gap: 12px }
+.host .card.first { width: min(100%, 1120px); grid-template-columns: 330px 1fr; gap: 26px; align-items: start }
+.host .side { display: grid; gap: 12px; min-width: 0 }
+.host h1, .host h2, .host .card p { margin: 0 }
+.host .card > h2 { text-align: center }
+.host .join { display: grid; gap: 10px; justify-items: center; text-align: center; min-width: 0 }
+.host .join #qr { width: 100% }
+.host .link { font-size: .8rem; overflow-wrap: anywhere }
+.host details .join { max-width: 300px; margin: 10px auto 0 }
+.host .teams { display: grid; grid-template-columns: 1fr 1fr; gap: 12px }
+.host .team h2 { font-size: 1.15rem; margin-bottom: 8px }
+.host .team ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px }
+.host .team li { display: flex; align-items: center; gap: 8px; min-height: 42px }
+.host .team .name { flex: 1 1 auto; text-align: left; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 700 }
+.host .team button { min-height: 40px; padding: 4px 12px; background: #0c1a3a88 }
+.host .team .role { font-size: .9rem }
+.host .team .role.back { background: #ffe04d; color: #0c1a3a; font-weight: 700 }
+.host .team .bot .name { font-weight: 400; padding-left: 13px }
+.host .team .bot, .host .team .away .name { opacity: .7 }
+.host .advice { color: #ffe04d; font-weight: 700; margin-top: 8px }
+.host .care { background: #6d1b27e6; border-radius: 12px; padding: 8px 12px }
+.host .actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center }
+.host .levels span { flex: 0 0 auto; align-self: center }
+.host .levels button { flex: 0 1 120px }
+@media (max-width: 900px) { .host .card.first { grid-template-columns: 1fr } .host .join #qr { max-width: 260px } }

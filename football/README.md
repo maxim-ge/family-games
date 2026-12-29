@@ -1,6 +1,19 @@
 # Football
 
-Football in the first person, on one phone, played by moving, against the computer. Not listed on the start page yet.
+Football in the first person, played by moving the phone: alone against the computer, or up to eight together, with a PC that shows the match as on TV. Not listed on the start page yet.
+
+## Together
+
+- Open the page on a PC, press "Play together, with phones", and scan the code. Each one enters a name, and chooses to play by moving or with buttons; the PC starts the match
+- Up to four in a team, the Snowmen or the Reindeer. New ones go to the smaller team, and change it on their phone, or by a tap on their name on the PC. Bots play in the empty places, and always as goalkeepers
+- Next to each name on the PC is the role, attacker or defender, which a tap changes, also in the pause and between the halves. A defender begins each kick-off at the back, and then no bot of the team stays back; nobody is kept in a part of the field. The PC suggests one defender to four attackers
+- Everybody sees the goal of the others ahead: for the Reindeer the field, the colors, and the names are the other way round
+- The PC plays the match, the ball and the bots included, and tells the phones 20 times a second; a phone moves its own player, and shows its own shot at once. Whether a tackle is fair is decided on the PC. The settings of a phone show how it is connected, and how fast
+- A phone that says nothing for 3 seconds gets a bot for a while, and takes its place back when it returns. One can also join in the middle of a match
+- The level is for a team with no people. While ⚙ is open on the PC the match stands still
+- The broadcast: the main camera follows the ball from the side, and comes closer near a goal. When the game stops, or for 2.4 seconds when no goal is in danger, it shows a player, with the name, or the stands; a penalty from behind the goal; after a goal the one who scored, then the fans of both teams. The fans rise at a shot, jump at a goal of their team, and hold their heads at one of the others
+
+## The game
 
 - Jog in place to run, turn to look around, and push the phone to hit the ball, which goes where you push it
 - Two teams of four and a goalkeeper: you with the Snowmen Frosty, Chilly, and Icy, against the Reindeer Blitzen, Comet, Dasher, and Vixen. On the field of real football there are as many for now
@@ -29,6 +42,6 @@ Football in the first person, on one phone, played by moving, against the comput
 In the code:
 
 - `npm install` in the folder above, then `npm run build`: makes `index.html`, everything inside
-- `npm test`: the sensors with made-up signals, the ball, then the whole page in Chrome with a simulated phone
-- `src/`: `sensors.js` the steps, the pushes, and the look; `play.js` the fields, the ball, the goals, the goalkeepers, and the bots of both teams; `match.js` the halves, the rest, and the penalties; `stadium.js` and `characters.js` the 3D, by [three.js](https://github.com/mrdoob/three.js); `main.js` the page; `sound.js` the sounds
+- `npm test`: the sensors with made-up signals, the ball, a PC and phones with a delay between them, then the whole page in Chrome, with a simulated phone, and with a PC and three phones over the internet
+- `src/`: `sensors.js` the steps, the pushes, and the look; `play.js` the fields, the ball, the goals, the goalkeepers, and the bots of both teams; `match.js` the halves, the rest, and the penalties; `room.js` the teams, `host.js` the match on the PC, `tv.js` its cameras, `link.js` and `remote.js` the same match on a phone; `stadium.js` and `characters.js` the 3D, by [three.js](https://github.com/mrdoob/three.js); `main.js` the page; `sound.js` the sounds
 - `sounds/`: the [recordings](sounds/README.md), with their sources
