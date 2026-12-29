@@ -65,6 +65,8 @@ export class Play {
   set = null
   /** How long the joy after a goal lasts */
   joy = 3
+  /** Training: after a goal, or when the ball goes out, it comes to the player, wherever they are */
+  practice = false
   /** Who had the ball last, and who scored the last goal; nobody when it was their own */
   toucher = null; scorer = null
   #dive = null; #turns = {}; #m = 1
@@ -369,14 +371,14 @@ export class Play {
   }
   #rules(dt) {
     const b = this.ball
-    if (this.#scored) { this.#scored -= dt; if (this.#scored <= 0) { this.#scored = 0; this.kickOff(this.#end < 0 && this.team(-1).length ? 'them' : 'us'); this.on.restart?.() } return }
+    if (this.#scored) { this.#scored -= dt; if (this.#scored <= 0) { this.#scored = 0; if (this.practice) this.fetch(); else this.kickOff(this.#end < 0 && this.team(-1).length ? 'them' : 'us'); this.on.restart?.() } return }
     const end = b.z < 0 ? -1 : 1, out = b.z * end - FIELD.z // how far over the line of the goal at that end
     if (out > R && out < 0.8 && b.vz * end > 0 && Math.abs(b.x) < GOAL.x && b.y < GOAL.y) {
       this.#scored = this.joy; this.#end = end; this.scorer = this.toucher?.end === -end ? this.toucher : null; this.#netted = false; for (const o of [this.player, ...this.bots]) o.has = false; this.#touched()
       if (end < 0) { this.goals += 1; this.on.goal?.(this.goals) } else { this.against += 1; this.on.conceded?.(this.against) } return
     }
     const past = out > 0.85; if (past && !this.#past && b.vz * end > 3 && Math.abs(b.x) < GOAL.x + 3.5) this.on.wide?.(); this.#past = past
-    this.#lost = out > 0 ? this.#lost + dt : 0; if (this.#lost > 1.5) { const those = this.team(end); this.newBall((those.filter(o => o.person)[0] ? those.filter(o => o.person) : those).sort((x, y) => (y.z - x.z) * end)[0]) } // past a goal it is of those who guard it
+    this.#lost = out > 0 ? this.#lost + dt : 0; if (this.#lost > 1.5) { if (this.practice) return void this.fetch(); const those = this.team(end); this.newBall((those.filter(o => o.person)[0] ? those.filter(o => o.person) : those).sort((x, y) => (y.z - x.z) * end)[0]) } // past a goal it is of those who guard it
   }
   // Several phones: the PC plays the match, and tells the phones its state; a phone moves its own player, and guesses the rest until it hears more
   /** On a phone: how to tell the PC about a hit; there the PC decides about tackles */

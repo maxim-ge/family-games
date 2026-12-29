@@ -68,3 +68,11 @@ export class Match {
     this.#kicker = kicks.us.length > kicks.them.length ? 'them' : 'us'; this.#before = this.#scored(this.#kicker); play.give('penalty', this.#kicker); this.on.kick?.(this.#kicker)
   }
 }
+
+/** In place of a match: no clock, no halves, and no end */
+export class Training {
+  phase = 'training'; kicks = {us: [], them: []}; winner = null; left = Infinity; between = false; paused = false
+  constructor(play) { this.play = play; play.practice = true; play.joy = 2; play.kickOff('us') }
+  get score() { return {us: this.play.goals, them: this.play.against} }
+  tick(dt, input) { this.play.tick(dt, input) }
+}

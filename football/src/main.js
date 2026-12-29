@@ -1,9 +1,9 @@
-// The page: the field in the first person, played by moving the phone, or with buttons; alone, or in a match of several, which a PC plays and shows
+// The page: the field in the first person, played by moving the phone; alone, in training, or in a match of several, which a PC plays and shows
 import * as T from 'three'
 import {h, stayAwake} from 'shared/ui.js'
 import {Motion, turn} from './sensors.js'
 import {Play, GOAL, FIELD, FIELDS, useField, EYES, ahead, course, pace} from './play.js'
-import {Match, LEVELS} from './match.js'
+import {Match, Training, LEVELS} from './match.js'
 import {stadium} from './stadium.js'
 import {footballer, boot, pose, poseKeeper} from './characters.js'
 import {startHost} from './host.js'
@@ -39,23 +39,22 @@ const knob = name => (dev ? store.get(`knob.${name}`) : null) ?? KNOBS[name][0],
 const level = () => { const name = store.get('level'); return LEVELS[name] ? name : 'medium' }
 /** The metres of a step: the coefficient between the steps a second and the speed */
 let stride = KNOBS.stride[0]
-function tune() { if (match) match.half = knob('half') * 60; for (const n of ['from', 'full', 'step']) motion[n] = knob(n); motion.wait = knob('wait') / 100; motion.sides = true; speeds.look = sensors ? knob('passAngle') * Math.PI / 180 : undefined; speeds.brake = knob('brake') / 100; speeds.scatter = knob('scatter') * Math.PI / 180; speeds.carry = knob('carry') / 100; speeds.rear = knob('rear') / 100; speeds.foe = knob('foeSpeed') / 100 * LEVELS[level()].foe; speeds.rudolf = LEVELS[level()].rudolf; speeds.keeper = knob('keeper') / 100; stride = knob('stride'); speeds.weak = knob('weak') / 3.6; speeds.strong = Math.max(knob('strong'), knob('weak') + 5) / 3.6 }
+function tune() { if (match) match.half = knob('half') * 60; for (const n of ['from', 'full', 'step']) motion[n] = knob(n); motion.wait = knob('wait') / 100; motion.sides = true; speeds.look = knob('passAngle') * Math.PI / 180; speeds.brake = knob('brake') / 100; speeds.scatter = knob('scatter') * Math.PI / 180; speeds.carry = knob('carry') / 100; speeds.rear = knob('rear') / 100; speeds.foe = knob('foeSpeed') / 100 * LEVELS[level()].foe; speeds.rudolf = LEVELS[level()].rudolf; speeds.keeper = knob('keeper') / 100; stride = knob('stride'); speeds.weak = knob('weak') / 3.6; speeds.strong = Math.max(knob('strong'), knob('weak') + 5) / 3.6 }
 /** The fastest run, in m/s, and the most steps a second of this match; a tap on the numbers begins them again */
 const most = {speed: 0, cadence: 0}, forget = () => Object.assign(most, {speed: 0, cadence: 0})
 let shotSpeed = 0 // of the last shot, in km/h, for the knobs
 /** A match of several: on a phone the link to the PC, and on the PC the match */
 let link = null, hosting = null, typed = store.get('name') ?? ''
 const roomCode = new URLSearchParams(location.hash.slice(1)).get('join')
-let mode = 'menu', sensors = false, play, match, motion, kicked = -9, power = 0.5, curl = 0, message = '', sheet = '', listening = false
-const look = {yaw: 0, pitch: -0.08, roll: 0}, center = {yaw: 0, pitch: 0}, pad = {run: 0, left: 0, right: 0}, orbit = {a: 0.35, b: 0.12}, record = [], rate = []
-const TAP = 220, HOLD = 250, STILL = 14 // ms: shorter is a tap, longer is a hold; px: a finger that moves less rests
+let mode = 'menu', training = false, play, match, motion, kicked = -9, power = 0.5, curl = 0, message = '', sheet = '', listening = false
+const look = {yaw: 0, pitch: -0.08, roll: 0}, center = {yaw: 0, pitch: 0}, orbit = {a: 0.35, b: 0.12}, record = [], rate = []
+const HOLD = 250, STILL = 14 // ms: a finger that rests longer runs backwards; px: a finger that moves less rests
 /** The camera from behind, near and far: so far back and so high, in m, and how far it looks down, so that the ball is seen over the head */
 const BEHIND = [{back: 4, up: 6.9, down: 0.56}, {back: 5.5, up: 8.6, down: 0.58}]
 /** 0 the eyes of the player, 1 behind them, 2 further behind; it was only true or false once */
 let behind = [0, 1, 2].find(n => n === Number(store.get('behind'))) ?? 0, rise = behind ? 1 : 0, away = behind === 2 ? 1 : 0 // on their way: from the eyes, 0, to behind, 1, and from near, 0, to far, 1
-const showView = () => { document.body.dataset.behind = behind > 0 }; showView()
-function switchView() { behind = (behind + 1) % 3; store.set('behind', behind); showView() }
-let held = 0, way = 0, back = 0, bow = 0, now = performance.now()
+function switchView() { behind = (behind + 1) % 3; store.set('behind', behind) }
+let bow = 0, now = performance.now()
 
 /** Where the ball is heard: -1 on the left to 1 on the right, and from 1, at the feet, down to 0, far away */
 function place() {
@@ -67,7 +66,9 @@ const step = () => sounds.step(play.hasBall)
 function thrill() { const b = play.ball, close = clamp(1 - Math.hypot(b.x, FIELD.z - Math.abs(b.z)) / 18, 0, 1); return 0.35 + 0.4 * close + (b.vz * Math.sign(b.z) > 7 && close > 0.1 ? 0.25 : 0) }
 /** Who plays: everybody, or, chosen in the developer mode, only the player, with goalkeepers or without */
 const who = () => (dev ? store.get('who') : null) ?? 'all'
-const gather = play => play.cast({mate: who() !== 'all' ? 0 : asked.has('alone') ? 1 : 3, keeper: who() !== 'me', foe: who() === 'all' && !asked.has('alone') ? 4 : 0})
+/** Who is there in training, chosen in ⚙: the goalkeepers, also the teammates, or everybody */
+const COMPANY = {keeper: {mate: 0, foe: 0}, mates: {mate: 3, foe: 0}, all: {mate: 3, foe: 4}}, company = () => { const name = store.get('training'); return COMPANY[name] ? name : 'keeper' }
+const gather = play => play.cast(training ? {...COMPANY[company()], keeper: true} : {mate: who() !== 'all' ? 0 : asked.has('alone') ? 1 : 3, keeper: who() !== 'me', foe: who() === 'all' && !asked.has('alone') ? 4 : 0})
 const nameOf = o => link ? link.nameOf(o) : called(NAMES[o.end > 0 ? 0 : 1][(o.end > 0 ? play.mates : play.foes).indexOf(o)])
 /** What the referee says, for a moment: good news in green, bad in red */
 let said = {text: '', good: true, at: -9}
@@ -78,7 +79,7 @@ let jolt = {at: -9, by: 0}
 const calmly = matchMedia('(prefers-reduced-motion: reduce)'), edges = document.body.appendChild(h('div', {class: 'edges', 'aria-hidden': 'true'}))
 /** The edges of the screen light up: green when it went well for the player, red when it did not */
 function flash(good) { edges.className = `edges ${good ? 'good' : 'bad'}`; for (const a of edges.getAnimations()) a.cancel(); edges.animate([{opacity: 0}, {opacity: 1, offset: 0.12}, {opacity: 0}], {duration: 650, easing: 'ease-out'}) }
-const give = kind => { if (!match.paused && play.give(kind, 'us')) { sounds.restart(); say(kind === 'penalty' ? t.penalty : t.free, true) } }
+const give = kind => { if (!match.paused && play.give(kind, 'us', play.player)) { sounds.restart(); say(kind === 'penalty' ? t.penalty : t.free, true) } }
 function newPlay() {
   const on = Object.fromEntries(['miss', 'save', 'post', 'bounce', 'pass', 'net', 'wide', 'restart'].map(n => [n, x => sounds[n](place(), x)]))
   const made = new Play({...on, clash: () => sounds.tackle(place()), tackle: ({by, who}) => { sounds.tackle(place()); say(by === 'us' ? t.fair : t.robbed(nameOf(who)), by === 'us'); flash(by === 'us'); navigator.vibrate?.(by === 'us' ? 60 : [60, 40, 60]) },
@@ -88,12 +89,12 @@ function newPlay() {
 }
 /** The rest, the second half, the penalties, or the end */
 function phase(to) {
-  held = 0; curl = 0; to === 'second' ? sounds.restart() : sounds.end(); if (to === 'second') say(t.secondHalf, true); if (to === 'penalties') say(t.penalties, true)
+  curl = 0; to === 'second' ? sounds.restart() : sounds.end(); if (to === 'second') say(t.secondHalf, true); if (to === 'penalties') say(t.penalties, true)
   if (to === 'over' && match.winner === 'us') sounds.goal(); draw()
 }
-/** A new match, from its kick-off */
+/** A new match, from its kick-off, or a new training */
 function newMatch() {
-  play = newPlay(); match = new Match(play, {half: knob('half') * 60, on: {
+  play = newPlay(); match = training ? new Training(play) : new Match(play, {half: knob('half') * 60, on: {
     phase,
     kick(who) { sounds.restart(); say(who === 'us' ? t.yours : t.theirs, true) },
     missed(who) { say(who === 'us' ? t.missed : t.saved, who !== 'us') },
@@ -104,14 +105,14 @@ function newMatch() {
 let steady = {yaw: 0, pitch: 0}
 /** While the settings are open the player stands still, and pushes do not count */
 const idle = () => sheet === 'settings' || sheet === 'help'
-/** When playing by moving, the ball goes where the phone is pushed. The height is by the push, or, if chosen in the developer mode, by the look */
-const byPush = () => sensors, high = () => dev && store.get('height') === 'look' ? 'look' : 'push'
+/** The ball goes where the phone is pushed. Its height is by the push too, or, if chosen in the developer mode, by the look */
+const high = () => dev && store.get('height') === 'look' ? 'look' : 'push'
 /** The last push, in degrees */
 let felt = {up: 0, right: 0, at: -9}
 function hit(p, to = null) { if (idle() || match.paused) return; power = p; kicked = now / 1000; if (to) felt = {up: Math.round(to.up * 180 / Math.PI), right: Math.round(to.right * 180 / Math.PI), at: kicked}
-  const push = to && byPush() ? {turn: -to.right * knob('aside') / 100, height: high() === 'push' ? to.up * 180 / Math.PI / knob('top') : null} : null
+  const push = to ? {turn: -to.right * knob('aside') / 100, height: high() === 'push' ? to.up * 180 / Math.PI / knob('top') : null} : null
   if (play.kick(p, steady.yaw, steady.pitch, curl, push)) { curl = 0; jolt = {at: now / 1000, by: p}; navigator.vibrate?.(30 + 50 * p) } }
-const newMotion = () => new Motion({onPush: (p, to) => { if (mode === 'play' && sensors) hit(p, to) }})
+const newMotion = () => new Motion({onPush: (p, to) => { if (mode === 'play') hit(p, to) }})
 motion = newMotion(); tune()
 
 // The sensors
@@ -143,31 +144,24 @@ async function askSensors() { // an iPhone asks for a permission, only after a t
 /** The way the phone looks now becomes the way to the goal */
 function goalAhead() { const a = motion.attitude, p = play.player; if (!a) return; const goal = Math.atan2(p.x, p.z - GOAL.z); center.yaw = turn(goal, a.yaw); center.pitch = a.pitch + 0.08; Object.assign(look, {yaw: goal, pitch: -0.08, roll: a.roll}) }
 
-async function start(e) {
+/** Asks for the sensors, and then begins a match, or, when told so, a training */
+async function start(e, train = false) {
   const b = e.currentTarget, from = mode; if (from === 'join' && !typed.trim()) return document.querySelector('#name').focus(); b.disabled = true; b.textContent = t.asking; document.querySelector('.menu .bad')?.remove()
   try { const answer = askSensors(); wake(); stayAwake(); message = await answer } catch (error) { message = error.message }
-  if (mode !== from) return // buttons were chosen meanwhile
-  if (!message) return from === 'join' ? enter(true) : begin(true)
+  if (mode !== from) return // something else was chosen meanwhile
+  if (!message) return from === 'join' ? enter() : begin(train)
   draw(); document.querySelector('.menu .bad').scrollIntoView({block: 'center'})
 }
-function turnRound() { if (sensors) center.yaw += Math.PI; else look.yaw += Math.PI }
-/** The button to go back, for those who play with buttons: held, the player runs backwards; tapped, they turn right round */
-function retreat(on) {
-  if (on) { back ||= now; return }
-  if (back && now - back < TAP && mode === 'play') turnRound()
-  back = 0
-}
 function fetchBall() { if (!match.paused && play.fetch()) sounds.pass(place()) }
-function begin(withSensors) { sensors = withSensors; dress(0); tune(); newMatch(); back = 0; swipe = null; Object.assign(look, {yaw: 0, pitch: -0.1, roll: 0}); if (sensors) goalAhead(); go('play'); sounds.restart() }
+function begin(train) { training = train; dress(0); tune(); newMatch(); swipe = null; Object.assign(look, {yaw: 0, pitch: -0.1, roll: 0}); goalAhead(); go('play'); sounds.restart() }
 // A phone in a match of several
 /** Joins the match whose code has been scanned */
-async function enter(withSensors) {
-  if (!typed.trim()) return document.querySelector('#name').focus()
-  sensors = withSensors; message = ''; store.set('name', typed.trim()); stayAwake(); tune(); go('lobby')
+async function enter() {
+  training = false; message = ''; store.set('name', typed.trim()); stayAwake(); tune(); go('lobby')
   try { link = await connect(roomCode, typed.trim(), {play: () => { const made = newPlay(), {goal, conceded, restart} = made.on; return {play: made, on: {phase, goal, conceded, restart}} }, on: {
     room: () => { if (mode === 'lobby') draw() }, state: () => { if (mode === 'lobby') draw() }, lobby: () => go('lobby'), event: happened,
     match() { // a new one, or another place in this one
-      play = link.play; match = link.match; kicked = said.at = -9; held = curl = back = 0; swipe = null; dress(link.team); if (mode !== 'play') { Object.assign(look, {yaw: 0, pitch: -0.1, roll: 0}); if (sensors) goalAhead() } go('play')
+      play = link.play; match = link.match; kicked = said.at = -9; curl = 0; swipe = null; dress(link.team); if (mode !== 'play') { Object.assign(look, {yaw: 0, pitch: -0.1, roll: 0}); goalAhead() } go('play')
     },
   }}) } catch (error) { message = {'bad-room-code': t.badCode, 'same-browser': t.sameBrowser}[error.message] ?? error.message; go('join') }
 }
@@ -184,7 +178,7 @@ setInterval(() => { if (mode === 'lobby') draw() }, 3000)
 async function openHost() {
   hide(); go('host'); document.addEventListener('pointerdown', wake, {once: true}); const speeds = () => Object.fromEntries(['rear', 'keeper', 'weak', 'strong'].map(n => [n, n === 'rear' || n === 'keeper' ? knob(n) / 100 : knob(n) / 3.6]))
   const instead = act => () => { hosting?.stop(); hosting = null; for (const [k, list] of teams.entries()) list.forEach((x, i) => x.rename(NAMES[k][i], 1)); dress(0); size(); wake(); act() }
-  try { hosting = await startHost(main, {look: {world, camera, teams, keepers, names: NAMES, keeperNames: KEEPERS}, speeds, half: () => knob('half') * 60, wanted: () => mode === 'host', alone: instead(() => begin(false)), show: instead(() => go('show'))}) }
+  try { hosting = await startHost(main, {look: {world, camera, teams, keepers, names: NAMES, keeperNames: KEEPERS}, speeds, half: () => knob('half') * 60, wanted: () => mode === 'host', show: instead(() => go('show'))}) }
   catch (error) { console.error(error); message = error.message; go('menu') }
 }
 /** Back to the beginning: the menu on a phone; on a PC the code to join, by a reload, so that the room is made anew */
@@ -192,28 +186,17 @@ const home = () => small ? go('menu') : location.reload()
 
 /** Another field: another stadium, and a new match on it */
 function changeField(name) {
-  store.set('field', name); useField(FIELDS[which()]); world.build(); newMatch(); if (sensors) goalAhead(); else Object.assign(look, {yaw: 0, pitch: -0.1})
+  store.set('field', name); useField(FIELDS[which()]); world.build(); newMatch(); goalAhead()
 }
 function go(next) { mode = next; sheet = ''; document.body.dataset.mode = next; draw() }
 addEventListener('hashchange', () => location.reload())
-addEventListener('keydown', e => key(e, 1)); addEventListener('keyup', e => key(e, 0))
-function key(e, on) {
-  const to = {KeyW: 'run', ArrowUp: 'run', KeyA: 'left', KeyD: 'right'}[e.code]; if (to) pad[to] = on; if (on && (e.code === 'KeyQ' || e.code === 'KeyE')) bendBy(e.code === 'KeyE' ? 0.25 : -0.25)
-  if (mode === 'play' && e.code.startsWith('Arrow') && on) { look.pitch = clamp(look.pitch, -1, 0.8); look.yaw += {ArrowLeft: 0.08, ArrowRight: -0.08}[e.code] ?? 0; e.preventDefault() }
-  if (e.code === 'KeyS') retreat(on)
-  if (e.code === 'KeyV' && on && !e.repeat && mode === 'play') switchView()
-  if (e.code === 'KeyR' && dev && on && mode === 'play') fetchBall()
-  if (e.code === 'Space' && mode === 'play' && !sensors) { e.preventDefault(); on ? held ||= now : release() }
-  if (e.code === 'Escape' && on && mode === 'play') open(sheet ? '' : 'settings')
-}
-function release() { if (!held) return; hit(clamp((now - held) / 700, 0.15, 1)); held = 0 }
 /** Bends the next hit by a slide, d > 0 to the right: the ball sets off to the side of the slide, and curls back the other way. The curl is -1 to the left, 1 to the right */
 function bendBy(d) { curl = clamp(curl - d, -1, 1) }
-// A finger on the screen, when playing by moving: a swipe curls the ball, a tap stops the run and makes the ball straight, and a hold runs backwards
+// A finger on the screen: a swipe curls the ball, a tap stops the run and makes the ball straight, and a hold runs backwards
 let swipe = null
 canvas.addEventListener('pointerdown', e => {
   canvas.setPointerCapture(e.pointerId)
-  if (mode === 'play' && sensors && !idle() && !match.between && !swipe && e.clientX > 24 && e.clientX < innerWidth - 24) swipe = {id: e.pointerId, x: e.clientX, y: e.clientY, at: performance.now(), curl, moves: false, back: false} // at the edges Safari goes back a page
+  if (mode === 'play' && !idle() && !match.between && !swipe && e.clientX > 24 && e.clientX < innerWidth - 24) swipe = {id: e.pointerId, x: e.clientX, y: e.clientY, at: performance.now(), curl, moves: false, back: false} // at the edges Safari goes back a page
 })
 canvas.addEventListener('pointerup', e => {
   if (swipe?.id !== e.pointerId) return
@@ -229,7 +212,7 @@ canvas.addEventListener('pointermove', e => {
     if (swipe.moves) { curl = swipe.curl; bendBy(d / Math.min(170, innerWidth * 0.4)) } return
   }
   if (!canvas.hasPointerCapture(e.pointerId)) return
-  if (mode === 'show') { orbit.a -= e.movementX * 0.009; orbit.b = clamp(orbit.b + e.movementY * 0.005, -0.05, 1.1) } else if (mode === 'play' && !sensors) { look.yaw += e.movementX * 0.005; look.pitch = clamp(look.pitch + e.movementY * 0.004, -1, 0.8) }
+  if (mode === 'show') { orbit.a -= e.movementX * 0.009; orbit.b = clamp(orbit.b + e.movementY * 0.005, -0.05, 1.1) }
 })
 
 // The screens
@@ -240,12 +223,9 @@ const ICONS = {
   camera: '<rect x="3" y="9" width="17" height="14" rx="3" stroke-width="2.400"/><path d="M20 14l8-4v12l-8-4" stroke-width="2.400"/>',
 }
 function icon(id, label, act) {
-  const made = button('', () => { act(); made.blur() }, {class: `gear ${id}`, id, 'aria-label': label}) // or the space bar, a hit on a PC, would press it again
+  const made = button('', act, {class: `gear ${id}`, id, 'aria-label': label})
   made.innerHTML = `<svg viewBox="0 0 32 32" aria-hidden="true">${ICONS[id]}</svg>`; return made
 }
-const retreatButton = () => h('button', {class: 'retreat', id: 'retreat', 'aria-label': t.retreat, onpointerdown: e => { e.target.setPointerCapture(e.pointerId); retreat(true) }, onpointerup: () => retreat(false), onpointercancel: () => { back = 0 }, oncontextmenu: e => e.preventDefault()}, '▼')
-const press = (name, text, cls = '') => h('button', {class: cls, 'aria-label': name, onpointerdown: e => { e.target.setPointerCapture(e.pointerId); name === 'hit' ? (held = now, bendFrom = e.clientX) : pad[name] = 1 }, onpointermove: e => { if (name === 'hit' && held) { const d = e.clientX - bendFrom; curl = -Math.sign(d) * clamp((Math.abs(d) - 12) / 60, 0, 1) } }, onpointerup: () => name === 'hit' ? release() : pad[name] = 0, onpointercancel: () => { held = 0; if (name !== 'hit') pad[name] = 0 }, oncontextmenu: e => e.preventDefault()}, text)
-let bendFrom = 0
 const parts = {}
 /** The choice of how hard the opponents are */
 const levels = () => h('div', {class: 'levels', role: 'group', 'aria-label': t.level}, h('span', {}, t.level), Object.keys(LEVELS).map(name => button(t.levels[name], e => { store.set('level', name); tune(); for (const b of e.currentTarget.parentNode.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b === e.currentTarget)) }, {id: `level-${name}`, 'aria-pressed': String(level() === name)})))
@@ -255,7 +235,7 @@ function pauseSheet() {
   const {us, them} = match.score, {kicks, winner} = match, n = list => list.filter(Boolean).length
   if (match.phase === 'rest') return h('div', {class: 'sheet', id: 'rest'}, h('h2', {}, t.halfTime), h('p', {class: 'result'}, `${us} : ${them}`), parts.count, button(t.goOn, () => match.goOn(), {class: 'main', id: 'go-on'}))
   return h('div', {class: 'sheet', id: 'over'}, h('h2', {}, winner === 'us' ? t.won : winner ? t.lost : t.drawn), h('p', {class: 'result'}, `${us} : ${them}`), kicks.us.length > 0 && h('p', {class: 'count'}, `${t.penaltyScore} ${n(kicks.us)} : ${n(kicks.them)}`),
-    levels(), button(t.again, () => begin(sensors), {class: 'main', id: 'again'}), button(t.leave, home, {id: 'leave'}))
+    levels(), button(t.again, () => begin(false), {class: 'main', id: 'again'}), button(t.leave, home, {id: 'leave'}))
 }
 /** The same on a phone in a match of several, where the PC goes on */
 function remoteSheet() {
@@ -265,7 +245,7 @@ function remoteSheet() {
 /** The name, and how to play, after the code has been scanned */
 function joinScreen() {
   return h('div', {class: 'menu', id: 'join'}, h('h1', {class: 'title'}, t.title), h('p', {class: 'care'}, t.care), h('input', {id: 'name', value: typed, placeholder: t.yourName, 'aria-label': t.yourName, maxlength: 20, autocomplete: 'given-name', oninput: e => { typed = e.target.value }}), message && h('p', {class: 'bad', role: 'alert'}, message),
-    button(t.start, start, {class: 'main', id: 'start'}), button(t.hands, () => { wake(); enter(false) }, {id: 'hands'}), h('ul', {}, t.about.map(x => h('li', {}, x))))
+    button(t.start, start, {class: 'main', id: 'start'}), h('ul', {}, t.about.map(x => h('li', {}, x))))
 }
 /** The teams, until the match begins */
 function lobbyScreen() {
@@ -273,36 +253,36 @@ function lobbyScreen() {
   if (!link?.connected || !view) { const late = link && now - link.since > 12000 ? link.net.diagnose() : null; return wait(late ? `${t.slow[late.problem]} ${late.code}` : view ? t.lostPC : t.connecting) }
   if (view.slot === null) return wait(t.noPlace)
   const mine = view.slot < 4 ? 0 : 1, team = k => h('button', {class: `team t${k}`, id: `team-${k}`, 'aria-pressed': String(k === mine), onclick: () => link.choose(k)}, h('b', {}, t.teams[k]), [0, 1, 2, 3].map(i => 4 * k + i).filter(i => view.people[i]).map(i => h('span', {class: i === view.slot ? 'me' : ''}, view.names[i], view.people[i].back && h('small', {}, ` ${t.roles[1]}`))))
-  return h('div', {class: 'menu', id: 'lobby', 'data-state': 'ready'}, h('h1', {class: 'title'}, link.name), h('p', {class: 'say', role: 'status'}, t.youAre(t.teams[mine], t.roles[view.people[view.slot]?.back ? 1 : 0])), h('div', {class: 'two'}, team(0), team(1)), h('p', {class: 'hint'}, t.chooseTeam), h('p', {class: 'big-hint'}, t.waitStart), sensors && h('p', {class: 'hint'}, t.faceGoal), h('p', {class: 'care'}, t.care), h('ul', {}, about(mine).map(x => h('li', {}, x))), button(t.matchEnd, quit, {class: 'quiet', id: 'leave'}))
+  return h('div', {class: 'menu', id: 'lobby', 'data-state': 'ready'}, h('h1', {class: 'title'}, link.name), h('p', {class: 'say', role: 'status'}, t.youAre(t.teams[mine], t.roles[view.people[view.slot]?.back ? 1 : 0])), h('div', {class: 'two'}, team(0), team(1)), h('p', {class: 'hint'}, t.chooseTeam), h('p', {class: 'big-hint'}, t.waitStart), h('p', {class: 'hint'}, t.faceGoal), h('p', {class: 'care'}, t.care), h('ul', {}, about(mine).map(x => h('li', {}, x))), button(t.matchEnd, quit, {class: 'quiet', id: 'leave'}))
 }
-/** How to play, for a team */
-const about = (team = side) => (sensors ? t.about : t.aboutHands).map(x => team ? t.deer.reduce((s, [a, b]) => s.replace(a, b), x) : x)
+/** How to play, for a team; in training there are no halves */
+const about = (team = side) => t.about.map((x, i) => i === t.about.indexOf(t.aMatch) && training ? t.aTraining : team ? t.deer.reduce((s, [a, b]) => s.replace(a, b), x) : x)
 /** The half and the time left, or the penalties so far */
 function clock() {
+  if (training) return t.training
   if (match.phase === 'penalties') { const n = list => list.filter(Boolean).length; return `${t.penaltyScore} ${n(match.kicks.us)} : ${n(match.kicks.them)}` }
   if (match.between) return ''
   const left = Math.ceil(match.left); return `${t.halves[match.phase === 'first' ? 0 : 1]} ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`
 }
 function draw() {
   if (mode === 'host') return hosting?.render()
-  main.className = mode === 'play' && !sensors ? 'hands' : ''
+  main.className = ''
   if (mode === 'join') return main.replaceChildren(joinScreen())
   if (mode === 'lobby') return main.replaceChildren(lobbyScreen())
-  if (mode === 'menu') return main.replaceChildren(h('div', {class: 'menu'}, h('h1', {class: 'title'}, t.title), !small && h('div', {class: 'together'}, button(t.together, () => { wake(); message = ''; openHost() }, {class: 'main', id: 'together'}), h('small', {}, t.togetherHint)), h('p', {class: 'care'}, t.care), h('p', {class: 'hint'}, t.hold), message && h('p', {class: 'bad', role: 'alert'}, message),
-    levels(), button(t.start, start, {class: small ? 'main' : '', id: 'start'}), button(t.hands, () => { wake(); message = ''; begin(false) }, {id: 'hands'}), button(t.show, () => go('show'), {id: 'show'}), small && h('p', {class: 'hint'}, t.onPC), h('ul', {}, t.about.map(x => h('li', {}, x))), h('small', {class: 'credit'}, '3D: ', h('a', {href: 'https://github.com/mrdoob/three.js'}, 'three.js'), ' (MIT)')))
+  if (mode === 'menu') return main.replaceChildren(h('div', {class: 'menu'}, h('h1', {class: 'title'}, t.title), !small && h('div', {class: 'together'}, button(t.together, () => { wake(); message = ''; openHost() }, {class: 'main', id: 'together'}), h('small', {}, t.togetherHint)), small && h('p', {class: 'care'}, t.care), small && h('p', {class: 'hint'}, t.hold), message && h('p', {class: 'bad', role: 'alert'}, message),
+    small && levels(), small && button(t.start, start, {class: 'main', id: 'start'}), small && button(t.training, e => start(e, true), {id: 'training'}), button(t.show, () => go('show'), {id: 'show'}), small && h('p', {class: 'hint'}, t.onPC), h('ul', {}, t.about.map(x => h('li', {}, x))), h('small', {class: 'credit'}, '3D: ', h('a', {href: 'https://github.com/mrdoob/three.js'}, 'three.js'), ' (MIT)')))
   if (mode === 'show') return main.replaceChildren(h('div', {class: 'top'}, button(t.back, home)), h('p', {class: 'tip'}, t.turn))
   Object.assign(parts, {score: h('span', {class: 'scores', id: 'goals'}), clock: h('span', {class: 'clock', id: 'clock'}), count: h('p', {class: 'count'}), tip: h('p', {class: 'tip'}), big: h('p', {class: 'big', hidden: true}, t.goal), wait: h('p', {class: 'wait', role: 'status', hidden: true}), arrow: h('div', {class: 'arrow', hidden: true}), aim: h('div', {class: 'aim', hidden: true}), felt: h('p', {class: 'felt', hidden: true}), call: h('p', {class: 'call', role: 'status', hidden: true}), last: h('p', {class: 'last'}), numbers: h('p', {class: 'numbers', onclick: forget}), map: chart()})
   parts.arrow.innerHTML = '<svg viewBox="0 0 46 46"><path d="M23 3l15 34-15-9-15 9z" fill="#ffd23f" stroke="#0c1c3f" stroke-width="3" stroke-linejoin="round"/></svg>'
-  main.replaceChildren(...[parts.felt, parts.wait, parts.call, parts.aim, parts.arrow, parts.big, parts.tip, parts.score, parts.clock, parts.map.el, button('⚙', () => open(sheet ? '' : 'settings'), {class: 'gear', id: 'settings', 'aria-label': t.settings}), !sheet && sensors && icon('center', t.center, goalAhead), !sheet && icon('camera', t.camera, switchView), dev && !sheet && parts.numbers,
-    !sensors && !match.between && h('div', {class: 'pad'}, press('left', '◀'), h('div', {class: 'column'}, press('run', '▲', 'run'), retreatButton()), press('right', '▶'), press('hit', t.hit, 'hit main')),
-    dev && !link && !sheet && !match.between && h('div', {class: 'tools'}, button(t.fetch, fetchBall, {id: 'fetch'}), button(t.penalty, () => give('penalty'), {id: 'penalty'}), button(t.free, () => give('free'), {id: 'free'}), button(t.knobs, () => open('knobs'), {id: 'knobs'})),
+  main.replaceChildren(...[parts.felt, parts.wait, parts.call, parts.aim, parts.arrow, parts.big, parts.tip, parts.score, parts.clock, parts.map.el, button('⚙', () => open(sheet ? '' : 'settings'), {class: 'gear', id: 'settings', 'aria-label': t.settings}), !sheet && icon('center', t.center, goalAhead), !sheet && icon('camera', t.camera, switchView), dev && !sheet && parts.numbers,
+    (dev || training) && !link && !sheet && !match.between && h('div', {class: 'tools'}, button(t.fetch, fetchBall, {id: 'fetch'}), button(t.penalty, () => give('penalty'), {id: 'penalty'}), button(t.free, () => give('free'), {id: 'free'}), dev && button(t.knobs, () => open('knobs'), {id: 'knobs'})),
     !sheet && match.between && pauseSheet(), sheet === 'settings' && settings(), sheet === 'help' && h('div', {class: 'sheet'}, h('h2', {}, t.help), h('ul', {}, about().map(x => h('li', {}, x))), resume()), sheet === 'knobs' && panel()].filter(Boolean))
 }
-function open(next) { sheet = next; held = 0; swipe = null; Object.assign(pad, {run: 0, left: 0, right: 0}); draw() }
+function open(next) { sheet = next; swipe = null; draw() }
 const resume = () => button(t.resume, () => open(''), {class: 'main', id: 'resume'})
 function settings() {
   const row = (name, value, act, id) => h('button', {class: 'row', id, onclick: () => { act(); draw() }}, h('span', {}, name), h('b', {}, value))
-  return h('div', {class: 'sheet'}, h('h2', {}, t.settings), row(t.sound, muted() ? t.off : t.on, () => mute(!muted()), 'sound'),
+  return h('div', {class: 'sheet'}, h('h2', {}, t.settings), training && h('div', {class: 'who', role: 'group', 'aria-label': t.whoPlays}, h('span', {}, t.whoPlays), Object.entries(t.company).map(([key, name]) => button(name, () => { store.set('training', key); gather(play); draw() }, {id: `company-${key}`, 'aria-pressed': String(company() === key)}))), row(t.sound, muted() ? t.off : t.on, () => mute(!muted()), 'sound'),
     link && h('p', {class: 'row', id: 'linked'}, h('span', {}, t.connection), h('b', {}, link.way ? t.connected(t.ways[link.way], link.lag === null ? null : Math.round(link.lag)) : t.left)), button(t.help, () => open('help'), {id: 'help'}), button(link ? t.matchEnd : t.leave, () => link ? quit() : home(), {id: 'leave'}), resume())
 }
 /** The map: the opponents' goal at the top, the player's at the bottom, each in the color of its team, and the player as an arrow that turns, with a wedge for what they see */
@@ -326,7 +306,7 @@ function panel() {
   const heights = h('div', {class: 'who'}, h('span', {}, t.height), Object.entries(t.heights).map(([key, name]) => button(name, () => { store.set('height', key); draw() }, {id: `height-${key}`, 'aria-pressed': String(high() === key)})))
   const reset = button(t.reset, () => { for (const n of Object.keys(KNOBS)) store.set(`knob.${n}`, null); store.set('who', null); store.set('height', null); if (which() !== 'futsal') changeField(null); gather(play); tune(); draw() }, {id: 'reset'})
   const copy = button(t.copy, async () => { const ok = await navigator.clipboard.writeText(JSON.stringify({phone: navigator.userAgent, knobs: Object.fromEntries(Object.keys(KNOBS).map(n => [n, knob(n)])), columns: 't alpha beta gamma ax ay az gx gy gz steps pushes', rows: record})).then(() => true, () => false); copy.textContent = ok ? t.copied : t.failed })
-  return h('div', {class: 'panel'}, h('h2', {}, t.knobs), group(t.field, fields, row('half')), group(t.whoPlays, people, row('foeSpeed'), row('rear'), row('keeper')), group(t.run, sensors && row('stride'), sensors && row('step'), sensors && row('wait'), row('brake'), row('carry')), group(t.shot, parts.last, sensors && row('from'), sensors && row('full'), row('weak'), row('strong'), sensors && heights, sensors && high() === 'push' && row('top'), sensors && row('aside'), sensors && row('passAngle'), row('scatter')), reset, sensors && copy, resume())
+  return h('div', {class: 'panel'}, h('h2', {}, t.knobs), group(t.field, fields, row('half')), group(t.whoPlays, !training && people, row('foeSpeed'), row('rear'), row('keeper')), group(t.run, row('stride'), row('step'), row('wait'), row('brake'), row('carry')), group(t.shot, parts.last, row('from'), row('full'), row('weak'), row('strong'), heights, high() === 'push' && row('top'), row('aside'), row('passAngle'), row('scatter')), reset, copy, resume())
 }
 for (const b of document.querySelectorAll('[data-lang]')) b.onclick = () => { setLang(b.dataset.lang); languages(); draw() }
 const languages = () => { for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', b.dataset.lang === lang) }
@@ -342,17 +322,17 @@ function frame(time) {
   world.live(s, moods, pixels); renderer.render(world.scene, camera)
 }
 function playing(dt, s) {
-  const a = sensors && motion.attitude, busy = motion.busy(now)
+  const a = motion.attitude, busy = motion.busy(now)
   if (a) { // smoothed, and held while the arm pushes, so that the shot can be seen
     const fast = 1 - Math.exp(-dt / 0.055), k = busy ? 1 - Math.exp(-dt / 0.3) : fast; look.yaw += turn(look.yaw, a.yaw - center.yaw) * k; look.pitch += (clamp(a.pitch - center.pitch, -1.2, 1.1) - look.pitch) * k; look.roll += turn(look.roll, a.roll) * fast // the horizon stays level, also in a twist
   }
   if (!busy) steady = {yaw: look.yaw, pitch: look.pitch}
   if (swipe && !swipe.moves && !swipe.back && now - swipe.at > HOLD) { swipe.back = true; navigator.vibrate?.(15) }
-  const view = look.yaw, backwards = sensors ? !!swipe?.back : back && now - back >= TAP
-  const input = {yaw: look.yaw, ...(idle() ? {run: 0, side: 0} : sensors ? course(pace(motion.cadence(now), stride), motion.side(), backwards) : {run: backwards ? -0.8 : pad.run * 0.8, side: pad.right - pad.left})}
+  const view = look.yaw, backwards = !!swipe?.back
+  const input = {yaw: look.yaw, ...(idle() ? {run: 0, side: 0} : course(pace(motion.cadence(now), stride), motion.side(), backwards))}
   for (rest += dt; rest > 1 / 120; rest -= 1 / 120) match.tick(1 / 120, input)
   link?.move(now); const me = selves[side], shoe = shoes[side]
-  const {player: p, ball: b} = play, speed = Math.hypot(p.vx, p.vz); if (!sensors && (way += speed * dt) > 1.6) { way = 0; step() }
+  const {player: p, ball: b} = play, speed = Math.hypot(p.vx, p.vz)
   camera.position.set(p.x, EYES + Math.abs(Math.sin(s * 8)) * 0.025 * Math.min(1, speed / 3), p.z); bow += ((play.hasBall ? 0.2 : 0) - bow) * (1 - Math.exp(-dt * 4)); camera.rotation.set(look.pitch - bow, view, look.roll) // the eyes go down a little to the ball at the feet
   rise = clamp(rise + (behind ? dt : -dt) / 0.45, 0, 1); if (behind) away = rise > 0.05 ? clamp(away + (behind === 2 ? dt : -dt) / 0.35, 0, 1) : behind - 1; const up = rise * rise * (3 - 2 * rise), far = away * away * (3 - 2 * away), [BACK, UP, DOWN] = ['back', 'up', 'down'].map(k => BEHIND[0][k] + (BEHIND[1][k] - BEHIND[0][k]) * far), kicking = clamp((s - kicked) / 0.45, 0, 1), top = play.celebrating || match.winner === 'us' ? 1 : 0; me.root.visible = up > 0.3
   if (up) { const f = ahead(view); camera.position.x -= f.x * BACK * up; camera.position.z -= f.z * BACK * up; camera.position.y += (UP - camera.position.y) * up; camera.rotation.x += (clamp(look.pitch + 0.1, -0.6, 0.8) * 0.3 - DOWN - camera.rotation.x) * up }
@@ -365,18 +345,18 @@ function playing(dt, s) {
   const near = o => clamp(Math.hypot(camera.position.x - o.x, camera.position.z - o.z) / 6, 0.3, 1) // a name close to the eyes is no larger than one further away
   for (const [k, who, cheer] of [[play.keeper, keepers[1 - side], 0], [play.guard, keepers[side], top]]) { poseKeeper(who, k, b, {t: s, stopped: play.stopped, cheer}); who.rename(called(KEEPERS[keepers.indexOf(who)]), near(k)); who.root.visible &&= up > 0.3 || Math.hypot(p.x - k.x, p.z - k.z) > 0.75 }
   for (const [bots, made, cheer] of [[play.mates, teams[side], top], [play.foes, teams[1 - side], (play.stopped || match.winner === 'them') && !top ? 1 : 0]]) bots.forEach((o, i) => { pose(made[i], o, {t: s, kick: play.kicks(o), cheer}); made[i].rename(nameOf(o), near(o)) })
-  const holder = play.carrier, passing = play.canHit && play.passing(look.yaw), mine = holder?.end > 0, theirBall = holder?.end < 0; const given = byPush() && s - kicked < 1 && play.mates.find(m => m.waits); world.circle(s, given || passing || play.mate, Boolean(given || passing)) // under the one who gets the pass
-  const quiet = !!sheet || match.between; text(parts.score, `${match.score.us} : ${match.score.them}`); text(parts.clock, clock()); parts.clock.className = !match.paused && match.phase !== 'penalties' && match.left <= 10 ? 'clock late' : 'clock'; if (match.phase === 'rest') text(parts.count, t.restLeft(Math.ceil(match.left))); parts.felt.hidden = !dev || quiet || s - felt.at > 4; text(parts.felt, t.felt(felt.up, felt.right)); if (sheet === 'knobs') text(parts.last, t.last(motion.peak.toFixed(0), shotSpeed)); parts.big.hidden = !play.celebrating; parts.call.hidden = quiet || play.celebrating || s - said.at > 2; text(parts.call, said.text); parts.call.className = said.good ? 'call' : 'call bad'; const kickOff = play.taking, theirs = play.set?.kind === 'penalty' && !kickOff && play.set.taker && play.set.taker !== p; const halt = link && (match.stands || match.silent || !link.connected); parts.wait.hidden = !halt || !!sheet || match.between; if (halt) text(parts.wait, match.stands && !match.silent ? t.stands : link.connected ? t.silent : t.lostPC); text(parts.big, link && play.scorer && play.scorer !== p ? `${t.goal}\n${nameOf(play.scorer)}` : t.goal); parts.tip.hidden = quiet || match.paused || play.stopped || (play.goals > 1 && speed > 1 && !passing && !holder && !backwards && !kickOff && !theirs); parts.map.show()
-  const close = play.canHit && !match.paused; text(parts.tip, kickOff ? t.take(play.set.kind, Math.ceil(play.set.left), sensors) : theirs ? t.shoots(nameOf(play.set.taker), called(KEEPERS[play.set.to === 'us' ? 1 - side : side])) : sensors && backwards ? t.backwards : theirBall ? (sensors ? t.rob : t.robHands)(nameOf(holder)) : mine ? t.mate(nameOf(holder)) : passing ? (sensors ? t.pass : t.passHands)(nameOf(passing)) : sensors ? close ? t.shoot : t.find : close ? t.shootHands : t.findHands)
+  const holder = play.carrier, passing = play.canHit && play.passing(look.yaw), mine = holder?.end > 0, theirBall = holder?.end < 0; const given = s - kicked < 1 && play.mates.find(m => m.waits); world.circle(s, given || passing || play.mate, Boolean(given || passing)) // under the one who gets the pass
+  const quiet = !!sheet || match.between; text(parts.score, training ? `⚽ ${match.score.us}` : `${match.score.us} : ${match.score.them}`); text(parts.clock, clock()); parts.clock.className = !match.paused && match.phase !== 'penalties' && match.left <= 10 ? 'clock late' : 'clock'; if (match.phase === 'rest') text(parts.count, t.restLeft(Math.ceil(match.left))); parts.felt.hidden = !dev || quiet || s - felt.at > 4; text(parts.felt, t.felt(felt.up, felt.right)); if (sheet === 'knobs') text(parts.last, t.last(motion.peak.toFixed(0), shotSpeed)); parts.big.hidden = !play.celebrating; parts.call.hidden = quiet || play.celebrating || s - said.at > 2; text(parts.call, said.text); parts.call.className = said.good ? 'call' : 'call bad'; const kickOff = play.taking, theirs = play.set?.kind === 'penalty' && !kickOff && play.set.taker && play.set.taker !== p; const halt = link && (match.stands || match.silent || !link.connected); parts.wait.hidden = !halt || !!sheet || match.between; if (halt) text(parts.wait, match.stands && !match.silent ? t.stands : link.connected ? t.silent : t.lostPC); text(parts.big, link && play.scorer && play.scorer !== p ? `${t.goal}\n${nameOf(play.scorer)}` : t.goal); parts.tip.hidden = quiet || match.paused || play.stopped || (play.goals > 1 && speed > 1 && !passing && !holder && !backwards && !kickOff && !theirs); parts.map.show()
+  const close = play.canHit && !match.paused; text(parts.tip, kickOff ? t.take(play.set.kind, Math.ceil(play.set.left)) : theirs ? t.shoots(nameOf(play.set.taker), called(KEEPERS[play.set.to === 'us' ? 1 - side : side])) : backwards ? t.backwards : theirBall ? t.rob(nameOf(holder)) : mine ? t.mate(nameOf(holder)) : passing ? t.pass(nameOf(passing)) : close ? t.shoot : t.find)
   world.path(close && !play.celebrating && Math.abs(curl) >= 0.1 ? play.way(look.yaw, look.pitch, curl, world.path.n) : null)
   parts.aim.hidden = !close || passing || play.celebrating
   if (!parts.aim.hidden) { // a circle, or, while the height is not known before the push, as high as the goal
-    const open = byPush() && high() === 'push', a = play.target(look.yaw, look.pitch, open ? 0 : null); if (open) a.y = GOAL.y / 2
+    const open = high() === 'push', a = play.target(look.yaw, look.pitch, open ? 0 : null); if (open) a.y = GOAL.y / 2
     const metre = innerHeight / 2 / Math.tan(camera.fov * Math.PI / 360) / camera.position.distanceTo(eye.set(a.x, a.y, a.z)), wide = Math.max(12, play.spread(a) * metre), tall = open ? Math.max(wide, GOAL.y / 2 * metre) : wide; eye.project(camera); parts.aim.hidden = eye.z > 1; parts.aim.className = open ? 'aim open' : 'aim'; parts.aim.style.width = `${Math.round(2 * wide)}px`; parts.aim.style.height = `${Math.round(2 * tall)}px`; parts.aim.style.transform = `translate(${(eye.x + 1) * innerWidth / 2}px, ${(1 - eye.y) * innerHeight / 2}px) translate(-50%, -50%)` }
   eye.set(b.x, b.y, b.z).project(camera); const f = ahead(view), before = up ? eye.z < 1 : (b.x - p.x) * f.x + (b.z - p.z) * f.z > 0, seen = before && Math.abs(eye.x) < 0.95 && Math.abs(eye.y) < 0.95
   parts.arrow.hidden = seen || close || play.stopped || match.paused
   if (!parts.arrow.hidden) { const side = turn(view, Math.atan2(p.x - b.x, p.z - b.z)), w = innerWidth / 2 - 40; parts.arrow.style.transform = `translate(${-Math.sign(side) * w}px, 0) rotate(${side > 0 ? -90 : 90}deg)` }
-  most.speed = Math.max(most.speed, speed); if (sensors && motion.steady) most.cadence = Math.max(most.cadence, motion.cadence(now))
+  most.speed = Math.max(most.speed, speed); if (motion.steady) most.cadence = Math.max(most.cadence, motion.cadence(now))
   if (dev && !sheet && !(frames % 6)) { const n = x => x.toFixed(1); text(parts.numbers, t.numbers({ steps: motion.steps, cadence: n(motion.cadence(now)), run: Math.round(speed * 3.6), fastest: Math.round(most.speed * 3.6), most: n(most.cadence), side: n(input.side), pushes: motion.pushes, peak: n(motion.peak), up: n(motion.vertical), ahead: n(motion.forward), fps, rate: rate.length})) }
 }
 function posing(s) { // the two footballers in the middle of the field
