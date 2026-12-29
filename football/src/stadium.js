@@ -31,13 +31,16 @@ function grass() {
   })
 }
 /** The goal at an end: -1 the opponents', 1 the player's */
+/** Seen well against the snow: striped, the opponents' red and the player's blue, as on the map, and dark behind the net, but only from inside, as the camera from behind looks through it. The posts look thicker than those the ball meets */
 function goal(to, end) {
-  const g = new T.Group(), white = std('#ffffff', {roughness: 0.35, emissive: '#ffffff', emissiveIntensity: 0.12}); to.add(g); g.position.z = end * FIELD.z; if (end > 0) g.rotation.y = Math.PI
-  const post = (x, y, z, l, turned) => { const m = mesh(g, new T.CylinderGeometry(0.07, 0.07, l, 16), white, x, y, z); if (turned) m.rotation.z = Math.PI / 2; m.castShadow = true }
+  const g = new T.Group(), stripes = canvas(4, 64, c => { c.fillStyle = '#ffffff'; c.fillRect(0, 0, 4, 64); c.fillStyle = end < 0 ? '#e01b1b' : '#1767d2'; c.fillRect(0, 0, 4, 32) }); stripes.wrapS = stripes.wrapT = T.RepeatWrapping; to.add(g); g.position.z = end * FIELD.z; if (end > 0) g.rotation.y = Math.PI
+  const post = (x, y, z, l, turned) => { const map = stripes.clone(); map.repeat.set(1, l * 2); const m = mesh(g, new T.CylinderGeometry(0.11, 0.11, l, 16), std('#ffffff', {map, roughness: 0.35, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.35}), x, y, z); if (turned) m.rotation.z = Math.PI / 2; m.castShadow = true }
   post(-GOAL.x, GOAL.y / 2, 0, GOAL.y); post(GOAL.x, GOAL.y / 2, 0, GOAL.y); post(0, GOAL.y, 0, 2 * GOAL.x + 0.14, true)
   const web = canvas(64, 64, c => { c.strokeStyle = '#ffffff'; c.lineWidth = 5; c.strokeRect(0, 0, 64, 64) }); web.wrapS = web.wrapT = T.RepeatWrapping
-  const net = (w, h, x, y, z, rx, ry) => { const map = web.clone(); map.repeat.set(w * 6, h * 6); const m = mesh(g, new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({map, transparent: true, opacity: 0.55, side: T.DoubleSide, depthWrite: false}), x, y, z); m.rotation.set(rx, ry, 0) }
-  net(2 * GOAL.x, GOAL.y, 0, GOAL.y / 2, -GOAL.deep, 0, 0); net(2 * GOAL.x, GOAL.deep, 0, GOAL.y, -GOAL.deep / 2, Math.PI / 2, 0); for (const s of [-1, 1]) net(GOAL.deep, GOAL.y, s * GOAL.x, GOAL.y / 2, -GOAL.deep / 2, 0, Math.PI / 2)
+  const dark = new T.MeshBasicMaterial({color: '#0b1838', transparent: true, opacity: 0.72, depthWrite: false})
+  const net = (w, h, x, y, z, rx, ry) => { const map = web.clone(); map.repeat.set(w * 6, h * 6); const m = mesh(g, new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({map, transparent: true, opacity: 0.8, side: T.DoubleSide, depthWrite: false}), x, y, z); m.rotation.set(rx, ry, 0)
+    const back = mesh(g, m.geometry, dark, x, y, z); back.rotation.copy(m.rotation); back.renderOrder = -1 }
+  net(2 * GOAL.x, GOAL.y, 0, GOAL.y / 2, -GOAL.deep, 0, 0); net(2 * GOAL.x, GOAL.deep, 0, GOAL.y, -GOAL.deep / 2, Math.PI / 2, 0); for (const s of [-1, 1]) net(GOAL.deep, GOAL.y, s * GOAL.x, GOAL.y / 2, -GOAL.deep / 2, 0, -s * Math.PI / 2)
 }
 /** Rows of small ones on steps of snow, on three sides; they bob, and jump at a goal */
 function crowd(to) {
