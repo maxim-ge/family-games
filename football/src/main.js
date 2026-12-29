@@ -26,7 +26,7 @@ useField(FIELDS[which()])
 const NAMES = [['Frosty', 'Chilly', 'Icy', 'Misty'], ['Blitzen', 'Comet', 'Dasher', 'Vixen']], KEEPERS = ['Snowy', 'Rudolf'] // of the Snowmen, and of the Reindeer
 const world = stadium(small), teams = NAMES.map((names, k) => names.map(n => footballer(k, n))), keepers = KEEPERS.map((n, k) => footballer(k, n)), selves = [0, 1].map(k => footballer(k, '')), shoes = [0, 1].map(k => boot(k)), everybody = [...teams.flat(), ...keepers, ...selves]
 world.scene.add(...everybody.map(x => x.root), camera); camera.add(...shoes)
-const hide = () => { for (const x of everybody) x.root.visible = false; for (const x of shoes) x.visible = false }; hide()
+const hide = () => { for (const x of everybody) x.root.visible = false; for (const x of shoes) x.visible = false; world.own(null) }; hide()
 /** The team of the player: 0 the Snowmen, as always when alone, 1 the Reindeer */
 let side = 0
 function dress(team) { side = team; hide(); const deer = team === 1; if (world.look.deer !== deer || world.look.fans) world.build({deer, fans: false}); world.shadows(11) }
@@ -357,6 +357,7 @@ function playing(dt, s) {
   rise = clamp(rise + (behind ? dt : -dt) / 0.45, 0, 1); if (behind) away = rise > 0.05 ? clamp(away + (behind === 2 ? dt : -dt) / 0.35, 0, 1) : behind - 1; const up = rise * rise * (3 - 2 * rise), far = away * away * (3 - 2 * away), [BACK, UP, DOWN] = ['back', 'up', 'down'].map(k => BEHIND[0][k] + (BEHIND[1][k] - BEHIND[0][k]) * far), kicking = clamp((s - kicked) / 0.45, 0, 1), top = play.celebrating || match.winner === 'us' ? 1 : 0; me.root.visible = up > 0.3
   if (up) { const f = ahead(view); camera.position.x -= f.x * BACK * up; camera.position.z -= f.z * BACK * up; camera.position.y += (UP - camera.position.y) * up; camera.rotation.x += (clamp(look.pitch + 0.1, -0.6, 0.8) * 0.3 - DOWN - camera.rotation.x) * up }
   const since = s - jolt.at; if (since < 0.3 && !calmly.matches) { const by = (0.005 + 0.014 * jolt.by) * (1 - since / 0.3) ** 2, w = since * 2 * Math.PI; camera.rotation.x += by * Math.cos(w * 13); camera.rotation.z += by * 0.7 * Math.sin(w * 10) }
+  world.own(me.root.visible ? p : null)
   if (me.root.visible) { me.root.position.set(p.x, 0, p.z); me.root.rotation.y = look.yaw + Math.PI; me.animate({t: s, run: speed > 0.4 ? Math.min(1, speed / 5) : 0, kick: kicking < 1 ? kicking : 0, cheer: top}) }
   world.ball.position.set(b.x, b.y, b.z); const roll = Math.hypot(b.vx, b.vz) * dt / 0.2; if (roll > 1e-4) world.ball.rotateOnWorldAxis(new T.Vector3(b.vz, 0, -b.vx).normalize(), roll); if (b.spin) world.ball.rotateOnWorldAxis(new T.Vector3(0, 1, 0), -b.spin * 22 * dt); world.tail(s, b, pixels)
   const apart = Math.hypot(b.x - p.x, b.z - p.z), lit = Math.min(0.5, 6 / Math.max(1, apart)); world.light({x: p.x + (b.x - p.x) * lit, z: p.z + (b.z - p.z) * lit}) // the shadows: between the player and the ball, and near the player when it is far

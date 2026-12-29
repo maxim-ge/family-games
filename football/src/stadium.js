@@ -134,11 +134,17 @@ function dots(to) {
 }
 /** Under the feet of the teammate who would get a pass */
 function ring(to) {
-  const m = new T.MeshBasicMaterial({color: '#ffe04d', transparent: true, opacity: 0.95, depthWrite: false, side: T.DoubleSide}), g = new T.Group(); g.visible = false; to.add(g)
+  const m = new T.MeshBasicMaterial({color: '#ffffff', transparent: true, opacity: 0.95, depthWrite: false, side: T.DoubleSide}), g = new T.Group(); g.visible = false; to.add(g)
   mesh(g, new T.RingGeometry(0.62, 0.78, 40).rotateX(-Math.PI / 2), m, 0, 0.03, 0)
-  const light = canvas(4, 64, (c, w, h) => { const s = c.createLinearGradient(0, 0, 0, h); s.addColorStop(0, '#ffe04d00'); s.addColorStop(1, '#ffe04d99'); c.fillStyle = s; c.fillRect(0, 0, w, h) })
+  const light = canvas(4, 64, (c, w, h) => { const s = c.createLinearGradient(0, 0, 0, h); s.addColorStop(0, '#ffffff00'); s.addColorStop(1, '#ffffff99'); c.fillStyle = s; c.fillRect(0, 0, w, h) })
   mesh(g, new T.CylinderGeometry(0.7, 0.7, 1.7, 32, 1, true), new T.MeshBasicMaterial({map: light, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending}), 0, 0.87, 0)
   return (t, at, on) => { g.visible = on; if (on) { g.position.set(at.x, 0, at.z); g.scale.set(1 + Math.sin(t * 6) * 0.06, 1, 1 + Math.sin(t * 6) * 0.06) } }
+}
+/** Under the feet of the own player, seen from behind, in the yellow of the arrow on the map */
+function mark(to) {
+  const g = new T.Group(), flat = (color, y, inner, outer) => { mesh(g, new T.RingGeometry(inner, outer, 48).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({color, transparent: true, depthWrite: false, toneMapped: false}), 0, y, 0).renderOrder = y > 0.03 ? 2 : 1 }
+  flat('#0c1c3f', 0.028, 0.56, 0.84); flat('#ffd91a', 0.034, 0.6, 0.8); g.visible = false; to.add(g)
+  return Object.assign(at => { g.visible = Boolean(at); if (at) g.position.set(at.x, 0, at.z) }, {root: g})
 }
 
 export function stadium(small) {
@@ -154,8 +160,8 @@ export function stadium(small) {
   scene.add(new T.HemisphereLight('#b9ccff', '#5d7a78', 1.5))
   const sun = new T.DirectionalLight('#fff3dc', 2.6), fill = new T.DirectionalLight('#a9c4ff', 0.9), offset = new T.Vector3(9, 15, 8); fill.position.set(-12, 9, 14); scene.add(sun, sun.target, fill)
   sun.castShadow = true; sun.shadow.mapSize.setScalar(small ? 1024 : 2048); Object.assign(sun.shadow.camera, {left: -11, right: 11, top: 11, bottom: -11, near: 1, far: 45}); sun.shadow.normalBias = 0.03; sun.shadow.radius = 3
-  const flakes = snowfall(scene), ball = football(scene), tail = trail(scene), circle = ring(scene), path = dots(scene)
-  return {scene, build, get look() { return look }, ball, tail, circle, path,
+  const flakes = snowfall(scene), ball = football(scene), tail = trail(scene), circle = ring(scene), own = mark(scene), path = dots(scene)
+  return {scene, build, get look() { return look }, ball, tail, circle, own, path,
     /** How far from its middle the light throws shadows, in m */
     shadows(r) { const c = sun.shadow.camera; if (c.right === r) return; Object.assign(c, {left: -r, right: r, top: r, bottom: -r}); c.updateProjectionMatrix() }, light: at => { sun.target.position.set(at.x, 0, at.z); sun.position.copy(sun.target.position).add(offset) }, 
     /** moods: how the ones of each team in the stands feel, or whether all of them are happy */
