@@ -6,6 +6,7 @@ import {Play, GOAL, FIELD, FIELDS, useField, EYES, ahead, course, pace} from './
 import {Match, Training, LEVELS} from './match.js'
 import {stadium} from './stadium.js'
 import {footballer, boot, pose, poseKeeper} from './characters.js'
+import {inPlay} from './room.js'
 import {startHost} from './host.js'
 import {connect} from './link.js'
 import {t, lang, setLang, store} from './i18n.js'
@@ -23,9 +24,12 @@ const asked = new URLSearchParams(location.search), dev = asked.has('dev'); docu
 /** The field: futsal, or, chosen in the developer mode, that of real football */
 const which = () => { const name = dev ? store.get('field') : null; return FIELDS[name] ? name : 'futsal' }
 useField(FIELDS[which()])
-const NAMES = [['Frosty', 'Chilly', 'Icy', 'Misty'], ['Blitzen', 'Comet', 'Dasher', 'Vixen']], KEEPERS = ['Snowy', 'Rudolf'] // of the Snowmen, and of the Reindeer
-const world = stadium(small), teams = NAMES.map((names, k) => names.map(n => footballer(k, n))), keepers = KEEPERS.map((n, k) => footballer(k, n)), selves = [0, 1].map(k => footballer(k, '')), shoes = [0, 1].map(k => boot(k)), everybody = [...teams.flat(), ...keepers, ...selves]
+const NAMES = [['Frosty', 'Chilly', 'Icy', 'Misty', 'Flurry', 'Crystal', 'Pebble', 'Slushy', 'Button', 'Icicle'], ['Blitzen', 'Comet', 'Dasher', 'Vixen', 'Dancer', 'Prancer', 'Cupid', 'Donner', 'Clover', 'Maple']], KEEPERS = ['Snowy', 'Rudolf'] // of the Snowmen, and of the Reindeer
+const world = stadium(small), teams = [[], []], keepers = KEEPERS.map((n, k) => footballer(k, n)), selves = [0, 1].map(k => footballer(k, '')), shoes = [0, 1].map(k => boot(k)), everybody = [...keepers, ...selves]
 world.scene.add(...everybody.map(x => x.root), camera); camera.add(...shoes)
+/** As many footballers as the field needs, made only when they are */
+function gatherTeams() { NAMES.forEach((names, k) => { for (const n of names.slice(teams[k].length, FIELD.team)) { const made = footballer(k, n); made.root.visible = false; teams[k].push(made); everybody.push(made); world.scene.add(made.root) } }) }
+gatherTeams()
 const hide = () => { for (const x of everybody) x.root.visible = false; for (const x of shoes) x.visible = false; world.own(null) }; hide()
 /** The team of the player: 0 the Snowmen, as always when alone, 1 the Reindeer */
 let side = 0
@@ -67,8 +71,8 @@ function thrill() { const b = play.ball, close = clamp(1 - Math.hypot(b.x, FIELD
 /** Who plays: everybody, or, chosen in the developer mode, only the player, with goalkeepers or without */
 const who = () => (dev ? store.get('who') : null) ?? 'all'
 /** Who is there in training, chosen in ⚙: the goalkeepers, also the teammates, or everybody */
-const COMPANY = {keeper: {mate: 0, foe: 0}, mates: {mate: 3, foe: 0}, all: {mate: 3, foe: 4}}, company = () => { const name = store.get('training'); return COMPANY[name] ? name : 'keeper' }
-const gather = play => play.cast(training ? {...COMPANY[company()], keeper: true} : {mate: who() !== 'all' ? 0 : asked.has('alone') ? 1 : 3, keeper: who() !== 'me', foe: who() === 'all' && !asked.has('alone') ? 4 : 0})
+const COMPANY = {keeper: {mate: 0, foe: 0}, mates: {mate: 99, foe: 0}, all: {mate: 99, foe: 99}}, company = () => { const name = store.get('training'); return COMPANY[name] ? name : 'keeper' }
+const gather = play => play.cast(training ? {...COMPANY[company()], keeper: true} : {mate: who() !== 'all' ? 0 : asked.has('alone') ? 1 : 99, keeper: who() !== 'me', foe: who() === 'all' && !asked.has('alone') ? 99 : 0})
 const nameOf = o => link ? link.nameOf(o) : called(NAMES[o.end > 0 ? 0 : 1][(o.end > 0 ? play.mates : play.foes).indexOf(o)])
 /** What the referee says, for a moment: good news in green, bad in red */
 let said = {text: '', good: true, at: -9}
@@ -159,7 +163,7 @@ function begin(train) { training = train; dress(0); tune(); newMatch(); swipe = 
 async function enter() {
   training = false; message = ''; store.set('name', typed.trim()); stayAwake(); tune(); go('lobby')
   try { link = await connect(roomCode, typed.trim(), {play: () => { const made = newPlay(), {goal, conceded, restart} = made.on; return {play: made, on: {phase, goal, conceded, restart}} }, on: {
-    room: () => { if (mode === 'lobby') draw() }, state: () => { if (mode === 'lobby') draw() }, lobby: () => go('lobby'), event: happened,
+    field: playOn, room: () => { if (mode === 'lobby') draw() }, state: () => { if (mode === 'lobby') draw() }, lobby: () => go('lobby'), event: happened,
     match() { // a new one, or another place in this one
       play = link.play; match = link.match; kicked = said.at = -9; curl = 0; swipe = null; dress(link.team); if (mode !== 'play') { Object.assign(look, {yaw: 0, pitch: -0.1, roll: 0}); goalAhead() } go('play')
     },
@@ -167,7 +171,7 @@ async function enter() {
 }
 /** What the PC tells: who has done what */
 function happened({kind, power, penalty, who, from, team}) {
-  const {me, view: {names}} = link, ours = i => i < 4 === me < 4, shake = (...a) => navigator.vibrate?.(a)
+  const {me, view: {names}} = link, half = names.length / 2, ours = i => i < half === me < half, shake = (...a) => navigator.vibrate?.(a)
   if (kind === 'kick' || kind === 'pass') return sounds[kind](place(), power); if (kind === 'missed') return say(team === side ? t.missed : t.saved, team !== side)
   sounds.tackle(place()); if (kind === 'tackle') { if (who === me) { say(t.fair, true); flash(true); shake(60) } else if (from === me) { say(t.robbed(names[who]), false); flash(false); shake(60, 40, 60) } }
   if (kind === 'foul') { sounds.restart(); who === me ? say(penalty ? t.theirPenalty : t.yourFoul, false) : from === me ? say(penalty ? t.penaltyFoul : t.theirFoul, true) : say(t.foulOf(names[who], penalty), !ours(who)); if (who === me || from === me) { flash(from === me); shake(120, 60, 120) } }
@@ -178,15 +182,18 @@ setInterval(() => { if (mode === 'lobby') draw() }, 3000)
 async function openHost() {
   hide(); go('host'); document.addEventListener('pointerdown', wake, {once: true}); const speeds = () => Object.fromEntries(['rear', 'keeper', 'weak', 'strong'].map(n => [n, n === 'rear' || n === 'keeper' ? knob(n) / 100 : knob(n) / 3.6]))
   const instead = act => () => { hosting?.stop(); hosting = null; for (const [k, list] of teams.entries()) list.forEach((x, i) => x.rename(NAMES[k][i], 1)); dress(0); size(); wake(); act() }
-  try { hosting = await startHost(main, {look: {world, camera, teams, keepers, names: NAMES, keeperNames: KEEPERS}, speeds, half: () => knob('half') * 60, wanted: () => mode === 'host', show: instead(() => go('show'))}) }
+  try { hosting = await startHost(main, {look: {world, camera, teams, keepers, names: NAMES, keeperNames: KEEPERS}, speeds, half: () => knob('half') * 60, field: {name: () => played, change: dev && (name => { store.set('field', name); playOn(which()) })}, wanted: () => mode === 'host', show: instead(() => go('show'))}) }
   catch (error) { console.error(error); message = error.message; go('menu') }
 }
 /** Back to the beginning: the menu on a phone; on a PC the code to join, by a reload, so that the room is made anew */
 const home = () => small ? go('menu') : location.reload()
 
-/** Another field: another stadium, and a new match on it */
+/** Another field, and another stadium */
+let played = which()
+function playOn(name) { if (name === played || !FIELDS[name]) return; played = name; useField(FIELDS[name]); gatherTeams(); hide(); world.build() }
+/** The same, chosen in the developer mode, and a new match on it */
 function changeField(name) {
-  store.set('field', name); useField(FIELDS[which()]); world.build(); newMatch(); goalAhead()
+  store.set('field', name); playOn(which()); newMatch(); goalAhead()
 }
 function go(next) { mode = next; sheet = ''; document.body.dataset.mode = next; draw() }
 addEventListener('hashchange', () => location.reload())
@@ -252,7 +259,7 @@ function lobbyScreen() {
   const view = link?.view, wait = text => h('div', {class: 'menu', id: 'lobby', 'data-state': 'connecting'}, h('h1', {class: 'title'}, t.title), h('p', {class: 'say', role: 'status'}, text), button(t.matchEnd, quit, {class: 'quiet', id: 'leave'}))
   if (!link?.connected || !view) { const late = link && now - link.since > 12000 ? link.net.diagnose() : null; return wait(late ? `${t.slow[late.problem]} ${late.code}` : view ? t.lostPC : t.connecting) }
   if (view.slot === null) return wait(t.noPlace)
-  const mine = view.slot < 4 ? 0 : 1, team = k => h('button', {class: `team t${k}`, id: `team-${k}`, 'aria-pressed': String(k === mine), onclick: () => link.choose(k)}, h('b', {}, t.teams[k]), [0, 1, 2, 3].map(i => 4 * k + i).filter(i => view.people[i]).map(i => h('span', {class: i === view.slot ? 'me' : ''}, view.names[i], view.people[i].back && h('small', {}, ` ${t.roles[1]}`))))
+  const mine = view.slot < 4 ? 0 : 1, team = k => h('button', {class: `team t${k}`, id: `team-${k}`, 'aria-pressed': String(k === mine), onclick: () => link.choose(k)}, h('b', {}, t.teams[k]), [0, 1, 2, 3].map(i => 4 * k + i).filter(i => view.people[i]).map(i => h('span', {class: i === view.slot ? 'me' : ''}, view.names[inPlay(i, view.names.length / 2)], view.people[i].back && h('small', {}, ` ${t.roles[1]}`))))
   return h('div', {class: 'menu', id: 'lobby', 'data-state': 'ready'}, h('h1', {class: 'title'}, link.name), h('p', {class: 'say', role: 'status'}, t.youAre(t.teams[mine], t.roles[view.people[view.slot]?.back ? 1 : 0])), h('div', {class: 'two'}, team(0), team(1)), h('p', {class: 'hint'}, t.chooseTeam), h('p', {class: 'big-hint'}, t.waitStart), h('p', {class: 'hint'}, t.faceGoal), h('p', {class: 'care'}, t.care), h('ul', {}, about(mine).map(x => h('li', {}, x))), button(t.matchEnd, quit, {class: 'quiet', id: 'leave'}))
 }
 /** How to play, for a team; in training there are no halves */
@@ -287,8 +294,8 @@ function settings() {
 }
 /** The map: the opponents' goal at the top, the player's at the bottom, each in the color of its team, and the player as an arrow that turns, with a wedge for what they see */
 function chart() {
-  const [ours, theirs] = side ? ['#ff5347', '#58aaff'] : ['#58aaff', '#ff5347'], [ourGoal, theirGoal] = side ? ['#ff6a5e', '#7cc0ff'] : ['#7cc0ff', '#ff6a5e'], {x, z, edgeX, edgeZ, circle} = FIELD, box = document.createElement('div'), wide = Math.min(115, 172 * edgeX / edgeZ), u = 2 * edgeX / wide * 4.6, line = 0.35 * u; const bots = [...[0, 1, 2].map(i => [`mate${i || ''}`, () => play.mates[i]]), ...[0, 1, 2, 3].map(i => [`foe${i || ''}`, () => play.foes[i]])], all = [['keeper', () => play.keeper], ['guard', () => play.guard], ...bots]; box.className = 'map'; box.style.width = `${wide}px`; box.setAttribute('role', 'img'); box.setAttribute('aria-label', t.map) // u: as large as on a map of 25 m
-  box.innerHTML = `<svg viewBox="${-edgeX} ${-edgeZ} ${2 * edgeX} ${2 * edgeZ}"><rect x="${-edgeX + 0.2}" y="${-edgeZ + 0.2}" width="${2 * edgeX - 0.4}" height="${2 * edgeZ - 0.4}" rx="${2.4 * u}" fill="#1f6b36" stroke="#fff" stroke-width="${line}"/><g fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="${line}"><path d="M${-x} ${-z}h${2 * x}v${2 * z}h${-2 * x}zM${-x} 0h${2 * x}"/><circle r="${circle}"/></g><path d="M${-GOAL.x} ${-z}h${2 * GOAL.x}" stroke="${theirGoal}" stroke-width="${1.3 * u}"/><path d="M${-GOAL.x} ${z}h${2 * GOAL.x}" stroke="${ourGoal}" stroke-width="${1.3 * u}"/><circle data-at="guard" r="1.3" fill="${ours}" stroke="#0c1c3f" stroke-width=".3"/><circle data-at="keeper" r="1.3" fill="${theirs}" stroke="#0c1c3f" stroke-width=".3"/>${bots.map(([n]) => `<circle data-at="${n}" r="1.3" fill="${n.startsWith('mate') ? ours : theirs}" stroke="#0c1c3f" stroke-width=".3"/>`).join('')}<g data-at="me"><path d="M0 0L-5-9H5z" fill="#ffe04d" fill-opacity=".3"/><path d="M0-2.300L2 2 0 .9-2 2z" fill="#ffe04d" stroke="#0c1c3f" stroke-width=".5"/></g><circle data-at="ball" r=".95" fill="#fff" stroke="#000" stroke-width=".35"/></svg>`
+  const [ours, theirs] = side ? ['#ff5347', '#58aaff'] : ['#58aaff', '#ff5347'], [ourGoal, theirGoal] = side ? ['#ff6a5e', '#7cc0ff'] : ['#7cc0ff', '#ff6a5e'], {x, z, edgeX, edgeZ, circle} = FIELD, box = document.createElement('div'), wide = Math.min(115, 172 * edgeX / edgeZ), u = 2 * edgeX / wide * 4.6, line = 0.35 * u, dot = FIELD.team > 4 ? 1 : 1.3; const bots = [...play.mates.map((_, i) => [`mate${i || ''}`, () => play.mates[i]]), ...play.foes.map((_, i) => [`foe${i || ''}`, () => play.foes[i]])], all = [['keeper', () => play.keeper], ['guard', () => play.guard], ...bots]; box.className = 'map'; box.style.width = `${wide}px`; box.setAttribute('role', 'img'); box.setAttribute('aria-label', t.map) // u: as large as on a map of 25 m
+  box.innerHTML = `<svg viewBox="${-edgeX} ${-edgeZ} ${2 * edgeX} ${2 * edgeZ}"><rect x="${-edgeX + 0.2}" y="${-edgeZ + 0.2}" width="${2 * edgeX - 0.4}" height="${2 * edgeZ - 0.4}" rx="${2.4 * u}" fill="#1f6b36" stroke="#fff" stroke-width="${line}"/><g fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="${line}"><path d="M${-x} ${-z}h${2 * x}v${2 * z}h${-2 * x}zM${-x} 0h${2 * x}"/><circle r="${circle}"/></g><path d="M${-GOAL.x} ${-z}h${2 * GOAL.x}" stroke="${theirGoal}" stroke-width="${1.3 * u}"/><path d="M${-GOAL.x} ${z}h${2 * GOAL.x}" stroke="${ourGoal}" stroke-width="${1.3 * u}"/><circle data-at="guard" r="${dot}" fill="${ours}" stroke="#0c1c3f" stroke-width=".3"/><circle data-at="keeper" r="${dot}" fill="${theirs}" stroke="#0c1c3f" stroke-width=".3"/>${bots.map(([n]) => `<circle data-at="${n}" r="${dot}" fill="${n.startsWith('mate') ? ours : theirs}" stroke="#0c1c3f" stroke-width=".3"/>`).join('')}<g data-at="me"><path d="M0 0L-5-9H5z" fill="#ffe04d" fill-opacity=".3"/><path d="M0-2.300L2 2 0 .9-2 2z" fill="#ffe04d" stroke="#0c1c3f" stroke-width=".5"/></g><circle data-at="ball" r=".95" fill="#fff" stroke="#000" stroke-width=".35"/></svg>`
   const at = Object.fromEntries([...box.querySelectorAll('[data-at]')].map(e => [e.dataset.at, e])), put = (e, p, turn = '') => e.setAttribute('transform', `translate(${p.x.toFixed(2)} ${p.z.toFixed(2)})${turn}scale(${u.toFixed(2)})`)
   return {el: box, show() { for (const [n, of] of all) { const who = of(); at[n].style.display = who.plays ? '' : 'none'; if (who.plays) put(at[n], who) } put(at.ball, play.ball); put(at.me, play.player, `rotate(${(-look.yaw * 180 / Math.PI).toFixed(1)})`) }}
 }
@@ -317,6 +324,7 @@ const eye = new T.Vector3(), text = (el, s) => { if (el.textContent !== s) el.te
 function frame(time) {
   requestAnimationFrame(frame); now = performance.now(); const dt = Math.min(0.1, (now - before) / 1000), s = now / 1000; before = now
   frames++; if (now - counted > 1000) { fps = Math.round(frames * 1000 / (now - counted)); frames = 0; counted = now; if (small && document.visibilityState === 'visible' && fps < 42 && pixels > 1) { pixels = Math.max(1, pixels - 0.25); size() } }
+  const points = innerHeight / 2 / Math.tan(camera.fov * Math.PI / 360) * 1.6; for (const x of everybody) if (x.root.visible) x.detail(points / camera.position.distanceTo(x.root.position)) // from the last picture
   let moods = false; if (mode === 'host') moods = hosting?.frame(time, dt, pixels) ?? false; else if (mode === 'play') { playing(dt, s); moods = play.celebrating || match.winner !== null } else posing(s)
   sounds.crowd(hosting ? hosting.thrill() : mode === 'play' && !link ? thrill() : 0) // with a PC the crowd is there
   world.live(s, moods, pixels); renderer.render(world.scene, camera)

@@ -6,10 +6,11 @@ import {turn} from './sensors.js'
  * the penalty area, around the posts when it is round; spot: from the goal to the penalty spot; circle: the radius in the middle; apart: how far
  * the others stay from a free kick. How it is played there: back: how far behind a penalty the others wait; shoots: from where a bot shoots, and
  * close: where a look between the posts is always a shot; pass and aims: the longest pass and shot; wide and front: where a teammate runs,
- * from the ball; keeper and dive: how fast the goalkeepers are */
+ * from the ball; keeper and dive: how fast the goalkeepers are; team: how many play in each, besides the goalkeeper; reads: whether the goalkeepers see where a shot goes; quick: how fast the bots are;
+ * fast: a ball that is quick there, for the camera, zoom: how close the camera from the side comes, and across: how far it turns to the ball there */
 export const FIELDS = {
-  futsal: {x: 10, z: 20, goal: {x: 1.5, y: 2, deep: 1}, area: 6, round: true, spot: 6, circle: 3, apart: 5, back: 4, shoots: 9, close: 8, pass: 17, aims: 18, wide: 4.6, front: 5, keeper: 1.1, dive: 2.4},
-  football: {x: 34, z: 52.5, goal: {x: 3.66, y: 2.44, deep: 2}, area: 16.5, round: false, spot: 11, circle: 9.15, apart: 9.15, back: 7, shoots: 16, close: 14, pass: 32, aims: 32, wide: 9, front: 10, keeper: 2.6, dive: 5},
+  futsal: {x: 10, z: 20, goal: {x: 1.5, y: 2, deep: 1}, area: 6, round: true, spot: 6, circle: 3, apart: 5, back: 4, shoots: 9, close: 8, pass: 17, aims: 18, wide: 4.6, front: 5, keeper: 1.1, dive: 2.4, team: 4, quick: 1, fast: 9, zoom: 1, across: 0.45},
+  football: {x: 34, z: 52.5, goal: {x: 3.66, y: 2.44, deep: 2}, area: 16.5, round: false, spot: 11, circle: 9.15, apart: 9.15, back: 7, shoots: 26, close: 14, pass: 32, aims: 32, wide: 9, front: 10, keeper: 2.6, dive: 5, team: 10, reads: true, quick: 1.4, fast: 22, zoom: 0.68, across: 0.8},
 }
 /** The field that is played on, with the snow around it up to the edges, and its goals */
 export const FIELD = {}, GOAL = {}, R = 0.2, EYES = 1.45
@@ -22,6 +23,10 @@ const round = x => Math.round(x * 100) / 100
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 export const ahead = yaw => ({x: -Math.sin(yaw), z: -Math.cos(yaw)})
 const yawTo = (from, to) => Math.atan2(from.x - to.x, from.z - to.z)
+
+/** The positions of ten: how far to the right, as a part of half of the width, and how far from the own goal, as a part of the length. Three forwards, three midfielders, and four
+ * defenders, in the order in which the places of a team take them: people attack, unless they are defenders, who begin at the first BACKS */
+const POSTS = [[0, 0.78], [-0.65, 0.72], [0.65, 0.72], [0, 0.4], [-0.45, 0.47], [0.45, 0.47], [-0.27, 0.17], [0.27, 0.17], [-0.75, 0.22], [0.75, 0.22]], BACKS = 6
 
 // How fast a bot runs is above: without the ball and with it, and from how near it takes the ball; here, from how near the player can tackle one
 const TACKLE = 2.4, MEMORY = 0.5
@@ -37,6 +42,9 @@ function aside(p, a, b) { const x = b.x - a.x, z = b.z - a.z, k = clamp(((p.x - 
 /** Somebody on the field: a bot, or a person, whose phone says where they are; free: seconds in which a person cannot take the ball, placed: how often the game has put them somewhere, back: whether they stay back, as a defender. end: where its own goal is, 1 the player's team, -1 the opponents. calm: seconds it cannot be tackled, stun and rest: stands, cool: does not tackle, wind: until its tackle is done; role: ball, back, or free */
 const bot = (end, x, z, side, more) => ({end, x, z, side, vx: 0, vz: 0, yaw: 0, faced: 0, recall: memory(), plays: false, has: false, waits: false, plan: null, goal: null, role: null, spot: null, until: 0, held: 0, wind: 0, calm: 0, stun: 0, rest: end < 0 ? 3 : 0, cool: 0, kicked: -9, person: false, free: 0, placed: 0, back: false, gap: null, ...more})
 
+/** Those whom a larger team has besides the first ones */
+const more = (end, from) => Array.from({length: Math.max(0, FIELD.team - (end > 0 ? 1 : 0) - from)}, (_, i) => bot(end, (i % 2 ? 1 : -1) * (3 + 2 * i), end * (10 + 2 * i), i % 2 ? 1 : -1))
+
 /** Of which team somebody is, for those who defend the goal at +z */
 const side = o => o.end > 0 ? 'us' : 'them'
 /** How fast to run for the steps a second, each of so many metres: in proportion, with no top; 1 is SPEED */
@@ -47,9 +55,9 @@ export function course(run, lean, back) {
 }
 export class Play {
   player = bot(1, 0, 1, 1, {person: true, plays: true}); ball = {x: 0, y: R, z: -3, vx: 0, vy: 0, vz: 0, spin: 0}; keeper = {x: 0, z: GOAL.z + 0.7, plays: true}; guard = {x: 0, z: -GOAL.z - 0.7, plays: true}
-  /** The others: three teammates, and four opponents, bots or people; how many of them play is said by cast */
-  mates = [bot(1, -5, -5, -1, {plays: true}), bot(1, 5, -2, 1), bot(1, 0, 8, -1)]
-  foes = [bot(-1, 4, -8, 1), bot(-1, -4, -9, -1), bot(-1, 7, -12, 1), bot(-1, 0, -14, -1)]
+  /** The others: in futsal three teammates and four opponents, and in football nine and ten, bots or people; how many of them play is said by cast */
+  mates = [bot(1, -5, -5, -1, {plays: true}), bot(1, 5, -2, 1), bot(1, 0, 8, -1), ...more(1, 3)]
+  foes = [bot(-1, 4, -8, 1), bot(-1, -4, -9, -1), bot(-1, 7, -12, 1), bot(-1, 0, -14, -1), ...more(-1, 4)]
   bots = [...this.mates, ...this.foes]
   get mate() { return this.mates[0] }
   get foe() { return this.foes[0] }
@@ -75,9 +83,9 @@ export class Play {
   /** The speeds of the weakest and of the strongest shot, in m/s, and how far a strong one may miss, in radians; carry: how much slower the player is with the ball; look: how far from a teammate a pass to them may be aimed, in radians; brake: how quickly the player stops, 1 as usual; rear: how often the opponent tackles from behind; foe, keeper, and rudolf: how fast the opponents, the goalkeepers, and once more that of the opponents are, 1 as usual */
   constructor(on = {}, random = Math.random, speeds = {weak: 5.5, strong: 26, scatter: 0, carry: 0.15, rear: 0.4}) { this.on = on; this.random = random; this.speeds = speeds }
 
-  /** For a match of several people, on the PC: four in each team, none of them the player */
-  crowd() { this.player.plays = false; this.mates.push(bot(1, -3, 12, 1, {plays: true})); this.bots = this.all; this.cast({mate: 4, foe: 4}); return this }
-  /** The places of that match: 0 to 3 are of the first team, 4 to 7 of the second */
+  /** For a match of several people, on the PC: all in each team, none of them the player */
+  crowd() { this.player.plays = false; this.mates.push(bot(1, -3, 12, 1, {plays: true})); this.bots = this.all; this.cast({mate: FIELD.team, foe: FIELD.team}); return this }
+  /** The places of that match: first those of the first team, and then those of the second */
   get all() { return [...this.mates, ...this.foes] }
   /** Somebody begins to play in a place, where the bot was, or leaves it to a bot */
   seat(i, person) { const o = this.all[i]; Object.assign(o, {person, plan: null, goal: null, spot: null, waits: false, wind: 0, stun: 0, rest: 0, gap: null, quiet: 0, free: 0}); if (person) o.placed += 1; else if (o.has) Object.assign(o, {calm: 1, held: 0}) }
@@ -92,9 +100,14 @@ export class Play {
     if (this.player.plays) this.#walk(this.player, dt, input)
     for (const o of this.people()) { o.faced = o.recall(this.#time, o.yaw); o.free = Math.max(0, o.free - dt); o.calm = Math.max(0, o.calm - dt); if (o !== this.player) this.#glide(o, dt) }
     for (const [k, end] of [[this.keeper, -1], [this.guard, 1]]) { // each goes along with the ball, and in a penalty dives
-      const dives = this.#dive?.end === end, reach = GOAL.x - 0.6, pace = (dives ? FIELD.dive : FIELD.keeper) * (this.speeds.keeper ?? 1) * (this.#computer(end) ? this.speeds.rudolf ?? 1 : 1) * dt; k.x += clamp(clamp(dives ? this.#dive.x : this.ball.x, -reach, reach) - k.x, -pace, pace)
+      const dives = this.#dive?.end === end, reach = GOAL.x - 0.6, pace = (dives ? FIELD.dive : FIELD.keeper) * (this.speeds.keeper ?? 1) * (this.#computer(end) ? this.speeds.rudolf ?? 1 : 1) * dt; k.x += clamp(clamp(dives ? this.#dive.x : this.#comesTo(end), -reach, reach) - k.x, -pace, pace)
     }
     this.#dribble(dt); this.#think(this.mates, dt); this.#think(this.foes, dt); this.#move(dt); this.#fly(dt); this.#rules(dt)
+  }
+  /** Where a goalkeeper expects the ball: next to it, and, in a goal of real football, at a shot, where that will cross the line */
+  #comesTo(end) {
+    const b = this.ball, left = FIELD.z - b.z * end, speed = b.vz * end; if (!FIELD.reads || this.holder || speed < 8 || left < 0 || left > 30) return b.x
+    const x = b.x + b.vx * left / speed; return Math.abs(x) < GOAL.x + 2 ? x : b.x
   }
   /** A team of bots only, which is as strong as the level says */
   #computer(end) { return !this.people(end).length }
@@ -216,7 +229,7 @@ export class Play {
     const b = this.ball, end = to === 'us' ? 1 : -1, line = this.#line(end), still = {vx: 0, vz: 0}
     const spot = kind === 'penalty' ? {x: 0, z: line + end * FIELD.spot} : {x: clamp(at.x, 0.5 - FIELD.x, FIELD.x - 0.5), z: clamp(at.z, 2.5 - FIELD.z, FIELD.z - 2.5)}
     const d = Math.hypot(spot.x, spot.z - line), u = {x: spot.x / d, z: (spot.z - line) / d}, near = list => list.sort((a, b) => far(a, spot) - far(b, spot)) // u: from the goal to the ball
-    const people = this.people(end), ours = this.team(end); let taker = people.includes(at) ? at : near([...people])[0] ?? near([...ours])[0] ?? null
+    const people = this.people(end).filter(p => FIELD.team < 5 || kind === 'penalty' || p === at || far(p, spot) < 30), ours = this.team(end); let taker = people.includes(at) ? at : near([...people])[0] ?? near([...ours])[0] ?? null
     if (kind === 'penalty') { this.#turns[end] = (this.#turns[end] ?? -1) + 1; taker = people.length ? people[this.#turns[end] % people.length] : (end > 0 ? this.mates : this.foes)[0] } // people one after another, or Blitzen
     this.#touched(); this.#lost = 0; this.#dive = null; for (const x of [this.player, ...this.bots]) Object.assign(x, {has: false, waits: false, wind: 0, stun: 0, plan: null, goal: null, spot: null})
     this.set = {kind, to, wait: 1.6, left: 10, spot, kicked: false, taker}; Object.assign(b, {...spot, y: R, vy: 0, spin: 0, ...still})
@@ -235,7 +248,7 @@ export class Play {
   /** Puts somebody somewhere; a phone learns it from the number */
   #place(o, x, z) { Object.assign(o, {x, z, vx: 0, vz: 0, gap: null}); o.placed += 1 }
   /** Where somebody waits during a penalty: behind the ball, next to the others */
-  #waiting(o) { const {spot, to} = this.set, i = (o.end > 0 ? this.mates : this.foes).indexOf(o); return {x: i < 0 ? 0 : -o.end * [3.5, 5.5, 1.5, 7.5][i], z: spot.z + (to === 'us' ? 1 : -1) * FIELD.back} }
+  #waiting(o) { const {spot, to} = this.set, i = (o.end > 0 ? this.mates : this.foes).indexOf(o); return {x: i < 0 ? 0 : -o.end * ([3.5, 5.5, 1.5, 7.5][i] ?? 1.5 + 2 * i), z: spot.z + (to === 'us' ? 1 : -1) * FIELD.back} }
   #setPiece(dt) {
     const s = this.set, {taker} = s; if (!s.kicked) Object.assign(this.ball, {...s.spot, y: R, vx: 0, vy: 0, vz: 0})
     if (s.wait) { s.wait = Math.max(0, s.wait - dt); return }
@@ -260,18 +273,19 @@ export class Play {
   #think(team, dt) {
     const {ball: b, set: s, holder} = this, all = team.filter(o => o.plays && !o.person); if (!all.length) return
     const end = team[0].end, people = this.people(end), home = {x: 0, z: end * FIELD.z}, held = holder?.end // whose the ball is: an end, too
-    for (const o of all) { for (const n of ['calm', 'stun', 'rest', 'cool']) o[n] = Math.max(0, o[n] - dt); o.faced = o.recall(this.#time, o.yaw); o.to = null; o.speed = BOT.speed * (people.length ? 1 : this.speeds.foe ?? 1) }
+    for (const o of all) { for (const n of ['calm', 'stun', 'rest', 'cool']) o[n] = Math.max(0, o[n] - dt); o.faced = o.recall(this.#time, o.yaw); o.to = null; o.speed = BOT.speed * FIELD.quick * (people.length ? 1 : this.speeds.foe ?? 1) }
     if (this.#scored) { for (const o of all) o.has = o.waits = false; return }
     if (s?.kind === 'penalty') { for (const o of all) if (o !== s.taker) o.to = this.#waiting(o); return }
     // Who does what; whoever has a role gives it up only for one who is clearly nearer
     const able = all.filter(o => !o.has && !o.stun && !o.rest && o !== s?.taker), coming = {x: b.x + b.vx * 0.3, z: b.z + b.vz * 0.3}, first = (list, role, at) => { const d = o => far(o, at) - (o.role === role ? 1.5 : 0); return list.reduce((a, o) => !a || d(o) < d(a) ? o : a, null) }
     let chaser = null; const waiting = all.find(o => o.waits)
     if (held !== end && !waiting && !s) { chaser = first(able, 'ball', coming); if (chaser && people.some(p => held ? far(p, holder) < 3 : far(p, coming) < far(chaser, coming) + 1)) chaser = null } // one of the people goes for it
-    const rest = able.filter(o => o !== chaser && !o.waits), back = all.length + people.length > 3 && !people.some(p => p.back) && rest.length > (all.length > 2 ? 1 : 0) ? first(rest, 'back', home) : null // unless one of the people does
+    const rest = able.filter(o => o !== chaser && !o.waits), posts = this.#posts(end), back = posts ? null : all.length + people.length > 3 && !people.some(p => p.back) && rest.length > (all.length > 2 ? 1 : 0) ? first(rest, 'back', home) : null // unless one of the people does
     for (const o of all) { o.role = o === chaser ? 'ball' : o === back ? 'back' : 'free'; if (o !== chaser || !holder?.person) o.plan = null; if (o !== chaser) o.wind = 0 }
     if (back) { const k = held === end ? 0.5 : 0.35; back.to = {x: b.x * k, z: home.z + (b.z - home.z) * k} }
     const free = rest.filter(o => o !== back)
-    if (held && held !== end) { // each stays with somebody, between them and the goal, the most dangerous one first
+    if (posts) this.#positions(free, posts, all)
+    else if (held && held !== end) { // each stays with somebody, between them and the goal, the most dangerous one first
       const loose = this.#against(all[0]).filter(x => x !== holder).sort((x, y) => far(x, home) - far(y, home)), left = [...free]
       for (const x of loose) { const o = left.sort((a, b) => far(a, x) - far(b, x)).shift(); if (!o) break; const d = far(x, home) || 1; o.to = {x: x.x - x.x / d * 1.5, z: x.z + (home.z - x.z) / d * 1.5} }
       for (const o of left) o.to = this.#space(o, all)
@@ -285,12 +299,32 @@ export class Play {
       }
     }
   }
-  /** Free space for a pass: the best of some places, away from the others, and ahead; kept for a while */
-  #space(o, team) {
-    const b = this.ball, on = -o.end, others = this.#against(o); if (o.spot && this.#time < o.until && far(o, o.spot) > 0.6) return o.spot
+  /** Who of a large team has which position, or null for a small one: a defender among the people changes places with a bot */
+  #posts(end) {
+    const list = this.#list(end); if (list.filter(o => o.plays).length < 7) return null
+    const posts = POSTS.slice(0, list.length); let k = BACKS; list.forEach((o, i) => { if (o.person && o.back) { [posts[i], posts[k]] = [posts[k], posts[i]]; k++ } }); return new Map(list.map((o, i) => [o, posts[i]]))
+  }
+  /** The places of a team, also those where nobody plays */
+  #list(end) { return end < 0 ? this.foes : this.player.plays ? [this.player, ...this.mates] : this.mates }
+  /** A large team keeps its positions, which move with the ball: wide with the ball, and close together without it, when each also stays with an opponent who comes near */
+  #positions(free, posts, all) {
+    const b = this.ball, end = all[0].end, own = (this.holder ?? this.toucher)?.end === end, ball = (FIELD.z - b.z * end) / (2 * FIELD.z), home = {x: 0, z: end * FIELD.z}
+    for (const o of free) {
+      const [x, deep] = posts.get(o), at = clamp(0.55 * deep + 0.45 * ball + (own ? 0.05 : -0.04), 0.07, 0.92), side = x * end * FIELD.x
+      o.post = {x: clamp(own ? side * 0.95 + b.x * 0.12 : side * 0.62 + b.x * 0.35, 1.5 - FIELD.x, FIELD.x - 1.5), z: end * FIELD.z * (1 - 2 * at)}; o.to = own ? this.#space(o, all, o.post) : o.post; if (!own) o.spot = null
+    }
+    if (own) return
+    const left = [...free]; for (const x of this.#against(all[0]).filter(x => x !== this.holder).sort((x, y) => far(x, home) - far(y, home))) { // the most dangerous one first
+      const o = left.filter(o => far(o.post, x) < 11).sort((a, b) => far(a, x) - far(b, x))[0]; if (!o) continue
+      left.splice(left.indexOf(o), 1); const d = far(x, home) || 1; o.to = {x: x.x - x.x / d * 1.8, z: x.z + (home.z - x.z) / d * 1.8}
+    }
+  }
+  /** Free space for a pass: the best of some places, away from the others, and ahead, or, for one with a position, near it; kept for a while */
+  #space(o, team, post = null) {
+    const b = this.ball, on = -o.end, others = this.#against(o); if (o.spot && this.#time < o.until && (post || far(o, o.spot) > 0.6)) return o.spot
     const h = this.holder, at = h?.person && h.end === o.end ? h : b; if (at.x * o.side > 2 && team.length < 3) o.side *= -1
     const inside = c => ({x: clamp(c.x, 1 - FIELD.x, FIELD.x - 1), z: clamp(c.z, 4.5 - FIELD.z, FIELD.z - 4.5)}), nearest = (c, list) => Math.min(9, ...list.map(x => far(c, x)))
-    const places = [{x: o.side * FIELD.wide, z: at.z + on * FIELD.front}, ...Array.from({length: 7}, () => ({x: (this.random() - 0.5) * 2 * FIELD.x, z: at.z + on * FIELD.pass * (this.random() * 0.7 - 0.15)}))].map(inside)
+    const places = (post ? [post, ...Array.from({length: 6}, () => ({x: post.x + (this.random() - 0.5) * 16, z: post.z + (this.random() - 0.5) * 16}))] : [{x: o.side * FIELD.wide, z: at.z + on * FIELD.front}, ...Array.from({length: 7}, () => ({x: (this.random() - 0.5) * 2 * FIELD.x, z: at.z + on * FIELD.pass * (this.random() * 0.7 - 0.15)}))]).map(inside)
     const worth = (c, i) => Math.min(5, nearest(c, others)) + 1.5 * Math.min(2, ...others.map(x => aside(x, b, c))) - 0.12 * far(o, c) - Math.max(0, 6 - nearest(c, team.filter(x => x !== o).map(x => x.spot ?? x))) - Math.max(0, 5 - far(c, at)) - 0.3 * Math.max(0, far(c, at) - FIELD.pass * 0.8) + (i ? 0 : 1.5)
     o.spot = places.map((c, i) => [worth(c, i), c]).sort((x, y) => y[0] - x[0])[0][1]; o.until = this.#time + (team.length < 3 ? 0.2 : 1.2 + this.random()); return o.spot
   }
@@ -414,9 +448,9 @@ export class Play {
       all: all.map(o => [round(o.x), round(o.z), round(o.vx), round(o.vz), round(o.yaw), (o.has ? 1 : 0) + (o.person ? 2 : 0) + (this.#time - o.kicked < 0.45 ? 4 : 0) + (o.calm ? 8 : 0), o.placed]),
       set: s && [s.kind, s.to, round(s.wait), round(s.left), round(s.spot.x), round(s.spot.z), s.kicked, all.indexOf(s.taker)], scored: this.#scored ? [round(this.#scored), this.#end, all.indexOf(this.scorer)] : null, goals: [this.goals, this.against]}
   }
-  /** On a phone: hears the state from the PC. me: the number of the player, 0 to 3 of the first team, or 4 to 7 of the second, which sees the field from its own end. heard: the last hit that the PC knows; late: how old it all is, in seconds */
+  /** On a phone: hears the state from the PC. me: the number of the player, in the first half of the list for the first team, and in the second for the other, which sees the field from its own end. heard: the last hit that the PC knows; late: how old it all is, in seconds */
   follow({ball, curl, keepers, all, set, scored, goals}, {me, heard = 0, late = 0}) {
-    const m = this.#m = me < 4 ? 1 : -1, own = i => i < 4 === me < 4, mine = all.map((_, i) => i).filter(i => own(i) && i !== me), theirs = all.map((_, i) => i).filter(i => !own(i)), who = i => i === me ? this.player : own(i) ? this.mates[mine.indexOf(i)] : this.foes[theirs.indexOf(i)]
+    const n = all.length / 2, m = this.#m = me < n ? 1 : -1, own = i => i < n === me < n, mine = all.map((_, i) => i).filter(i => own(i) && i !== me), theirs = all.map((_, i) => i).filter(i => !own(i)), who = i => i === me ? this.player : own(i) ? this.mates[mine.indexOf(i)] : this.foes[theirs.indexOf(i)]
     const waiting = heard < this.#told && this.#time - this.#kickAt < 1.5 // for the PC to hear of a hit
     all.forEach(([x, z, vx, vz, yaw, flags, placed], i) => {
       const o = who(i), at = {x: x * m, z: z * m}, new_ = o.placed !== placed; o.plays = true; o.id = i; o.calm = flags & 8 ? 1 : 0; if (!(waiting && o === this.player)) o.has = Boolean(flags & 1)
@@ -449,6 +483,8 @@ export class Play {
     const p = this.player, f = ahead(p.yaw); this.#lost = 0; p.free = 0; this.#clear(); this.#pause()
     Object.assign(this.ball, {x: clamp(p.x + f.x * AT_FEET, 0.5 - FIELD.edgeX, FIELD.edgeX - 0.5), y: 0.5, z: clamp(p.z + f.z * AT_FEET, 0.5 - FIELD.z, FIELD.z - 0.5), vx: p.vx, vy: 0, vz: p.vz, spin: 0}); return true
   }
+  /** Seconds of play so far; it stands still with the match */
+  get time() { return this.#time }
   /** After a goal of the player's team */
   get celebrating() { return this.#scored > 0 && this.#end < 0 }
   /** After a goal, whoever scored */
@@ -458,13 +494,16 @@ export class Play {
     const p = near, a = Math.atan2(-p.x, -p.z) + (this.random() - 0.5) * 2, d = near.person ? 4 + this.random() * 4 : 1; Object.assign(this.ball, {x: clamp(p.x + Math.sin(a) * d, 1 - FIELD.x, FIELD.x - 1), y: 3, z: clamp(p.z + Math.cos(a) * d, 3 - FIELD.z, FIELD.z - 3), vx: 0, vy: 0, vz: 0, spin: 0}) }
   /** Everybody and the ball stand still, as nobody plays */
   halt() { const still = {vx: 0, vz: 0}; Object.assign(this.player, still); Object.assign(this.ball, {vy: 0, spin: 0, ...still}); this.#clear(); for (const o of this.bots) Object.assign(o, {kicked: -9, wind: 0, ...still}) }
+  /** Where somebody of a large team stands at the kick-off, in their own half, and outside of the circle when the others begin */
+  #lineUp([x, deep], begins) { const at = {x: x * FIELD.x * 0.9, z: FIELD.z * Math.max(0.06, 1 - deep * 1.18)}, near = FIELD.circle + 1.5; return [at.x, begins || Math.hypot(at.x, at.z) > near ? at.z : Math.sqrt(near ** 2 - Math.min(near, Math.abs(at.x)) ** 2)] }
   /** At the beginning of a half, and after a goal: the ball in the middle, for 'us' or 'them', after a goal for those who let it in, and everybody in their own half */
   kickOff(to) {
     this.#lost = 0; this.#clear(); const first = to === 'us' ? 1 : -1, {wide} = FIELD, places = [[-wide, 2.5], [wide, 2.5], [0, FIELD.z * 0.6]]; Object.assign(this.ball, {x: 0, y: R, z: 0, vx: 0, vy: 0, vz: 0, spin: 0})
     for (const end of [1, -1]) { // people in the attack in front, the bots next to them, and people who defend at the back
       const begins = end === first, rank = o => !o.person ? 1 : o.back ? 2 : 0, list = [this.player, ...(end > 0 ? this.mates : this.foes)].filter(o => o.end === end && (o.plays || o !== this.player)).sort((a, b) => rank(a) - rank(b))
+      const posts = this.#posts(end), lead = posts && [...posts].find(([, at]) => at === POSTS[0])[0]
       list.forEach((o, i) => {
-        const bots = this.#computer(end), middle = begins ? [0, o.person ? AT_FEET : 0.9] : [bots ? 2 * end * -1 : 0, FIELD.circle + 1], [x, z] = i ? places[i - 1] : middle; this.#place(o, x * end, (z + (bots && i ? 1 : 0)) * end)
+        const bots = this.#computer(end), middle = begins ? [0, o.person ? AT_FEET : 0.9] : [bots ? 2 * end * -1 : 0, FIELD.circle + 1], [x, z] = !i ? middle : posts ? this.#lineUp(posts.get(o === lead ? list[0] : o), begins) : places[i - 1] ?? this.#lineUp(POSTS[i], begins); this.#place(o, x * end, (z + (bots && i ? 1 : 0)) * end)
         Object.assign(o, {goal: null, spot: null, held: 0, stun: 0, rest: bots && !begins ? 1.5 : 0, calm: 0}); if (!o.person) o.yaw = end > 0 ? 0 : Math.PI
         if (begins && !i && !o.person && o.plays) Object.assign(o, {has: true, calm: 1.2})
       })

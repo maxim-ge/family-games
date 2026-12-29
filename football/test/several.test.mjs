@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Play, FIELD, FIELDS, useField} from '../src/play.js'
 import {Match} from '../src/match.js'
-import {Room} from '../src/room.js'
+import {Room, inPlay, slotOf} from '../src/room.js'
 import {Clock, RemoteMatch, told} from '../src/remote.js'
 useField(FIELDS.futsal)
 
@@ -38,7 +38,7 @@ function network(people, {late = 0.05, every = 0.05, seed = 5, half = 120} = {})
     match.tick(T)
     if (Math.floor(time / every) !== Math.floor((time - T) / every)) for (const f of all) {
       const data = JSON.parse(JSON.stringify({s: pc.state(), m: told(match, false), at: now + 1e6, echo: f.echo, heard: f.heard}))
-      mail.push([time + late, () => { const t = time * 1000, old = f.clock.hear({at: data.at, sent: data.echo?.[0] ?? null, held: data.echo ? data.at - data.echo[1] : 0}, t); f.play.follow(data.s, {me: f.me, heard: data.heard, late: old}); f.match.hear(data.m, f.me < 4) }])
+      mail.push([time + late, () => { const t = time * 1000, old = f.clock.hear({at: data.at, sent: data.echo?.[0] ?? null, held: data.echo ? data.at - data.echo[1] : 0}, t); f.play.follow(data.s, {me: f.me, heard: data.heard, late: old}); f.match.hear(data.m, f.me < FIELD.team) }])
       const sent = now, p = f.play.whereabouts(), n = f.play.player.placed; mail.push([time + late, () => { pc.moved(pc.all[f.me], n, p); f.echo = [sent, time * 1000 + 1e6] }])
     }
     for (const f of all) f.match.tick(T, f.act(f) ?? {})
@@ -49,7 +49,7 @@ function network(people, {late = 0.05, every = 0.05, seed = 5, half = 120} = {})
   return {pc, match, phones: all, run, log, get time() { return time }}
 }
 /** Where a place of the PC is on a phone, which sees the field from its own end */
-const seen = (f, o) => ({x: o.x * (f.me < 4 ? 1 : -1), z: o.z * (f.me < 4 ? 1 : -1)}), to = (p, x) => Math.atan2(p.x - x.x, p.z - x.z)
+const seen = (f, o) => ({x: o.x * (f.me < FIELD.team ? 1 : -1), z: o.z * (f.me < FIELD.team ? 1 : -1)}), to = (p, x) => Math.atan2(p.x - x.x, p.z - x.z)
 
 test('two phones, one of each team, see the same match as the PC, each from its own end', () => {
   for (const [late, every, limit] of [[0.03, 0.05, 0.5], [0.15, 0.25, 1.9]]) {
@@ -102,3 +102,25 @@ test('whole matches of eight people, with a poor link, never break', () => {
 test('with no word from the PC a phone stands still', () => {
   const w = network({1: () => ({run: 1, yaw: 0})}); w.run(1); const [f] = w.phones; for (let i = 0; i < 240; i++) f.match.tick(T, {run: 1}); assert.ok(f.match.silent && f.match.paused); const {z} = f.play.player; for (let i = 0; i < 60; i++) f.match.tick(T, {run: 1}); assert.equal(f.play.player.z, z)
 })
+
+/** The same on the field of real football */
+const large = f => () => { useField(FIELDS.football); try { f() } finally { useField(FIELDS.futsal) } }
+test('eleven a side: the eight places of people are the first four of each team, and all have names', () => {
+  assert.deepEqual([0, 3, 4, 7].map(i => inPlay(i, 10)), [0, 3, 10, 13]); assert.deepEqual([0, 3, 4, 9, 10, 13, 14, -1].map(i => slotOf(i, 10)), [0, 3, null, null, 4, 7, null, null]); for (let i = 0; i < 8; i++) { assert.equal(inPlay(i, 4), i); assert.equal(slotOf(inPlay(i, 10), 10), i) } assert.equal(inPlay(null, 10), null)
+  const r = new Room(), bots = Array.from({length: 20}, (_, i) => `bot ${i}`); for (const n of 'ab') r.join(n, n); const names = r.names(bots, 10); assert.equal(names.length, 20); assert.deepEqual([names[0], names[1], names[10], names[19]], ['a', 'bot 1', 'b', 'bot 19'])
+})
+test('eleven a side: two phones see the same match as the PC, each from its own end', large(() => {
+  const wander = f => ({run: 0.8, yaw: Math.sin(f.play.ball.x + f.play.player.z / 9) * 3}), w = network({0: wander, 11: wander}); w.run(2); const off = []
+  w.run(25, () => { if (w.pc.set || w.pc.stopped) return; for (const f of w.phones) for (const o of f.play.bots) off.push(far(seen(f, w.pc.all[o.id]), o)) }); off.sort((a, b) => a - b); assert.ok(off[Math.floor(off.length * 0.9)] < 0.5, String(off[Math.floor(off.length * 0.9)]))
+  for (const f of w.phones) { assert.equal(f.play.mates.length, 9); assert.equal(f.play.foes.length, 10); assert.ok(f.play.mates.every(m => m.id < 10 === f.me < 10) && f.play.foes.every(m => m.id < 10 !== f.me < 10)) }
+  console.log('eleven a side, a word of the PC:', JSON.stringify(w.pc.state()).length, 'bytes')
+}))
+test('eleven a side: at the kick-off everybody is in their own half, a defender among the people at the back, and nobody twice in one place', large(() => {
+  const p = new Play({}, lucky(3), {...SPEEDS}).crowd(); for (const i of [0, 1, 12]) p.seat(i, true); p.all[1].back = true
+  for (const to of ['us', 'them']) { p.kickOff(to); for (const [i, o] of p.all.entries()) { assert.ok(o.z * o.end > 0, `${i} at ${o.z}`); for (const x of p.all) assert.ok(x === o || far(x, o) > 1.5, `${i} and ${p.all.indexOf(x)}`); if (o.end < 0 === (to === 'us')) assert.ok(Math.hypot(o.x, o.z) > FIELD.circle + 0.99, 'outside of the circle') } assert.ok(p.all[1].z > 35, 'a defender'); assert.equal(p.all.filter(o => Math.hypot(o.x, o.z) < 3).length, 1) }
+}))
+test('eleven a side: the bots keep their positions: some at the back, some wide, and never all at the ball', large(() => {
+  let near = 0, deep = 0, wide = 0, n = 0; const p = new Play({}, lucky(8), {...SPEEDS}).crowd(); p.kickOff('us')
+  for (let i = 0; i < 120 * 120; i++) { p.tick(T); if (i % 60 || p.stopped || p.set) continue; for (const end of [1, -1]) { const team = p.team(end), at = team.map(o => FIELD.z - o.z * end); n++; near += team.filter(o => far(o, p.ball) < 5).length; deep += Math.max(...at) - Math.min(...at); wide += Math.max(...team.map(o => o.x)) - Math.min(...team.map(o => o.x)) } }
+  assert.ok(near / n < 2.5 && deep / n > 28 && wide / n > 28, `${(near / n).toFixed(1)} at the ball, ${(deep / n).toFixed(0)} m deep, ${(wide / n).toFixed(0)} m wide`)
+}))
