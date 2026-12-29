@@ -57,7 +57,7 @@ export class Play {
   #recall = memory(); #dive = null
   goals = 0; against = 0; shots = 0; passes = 0; hasBall = false
   #scored = 0; #end = -1; #free = 0; #lost = 0; #curl = null; #time = 0; #netted = false; #past = false; #burden = 0
-  /** The speeds of the weakest and of the strongest shot, in m/s, and how far a strong one may miss, in radians; carry: how much slower the player is with the ball; brake: how quickly the player stops, 1 as usual; rear: how often the opponent tackles from behind; foe and keeper: how fast the opponent and the goalkeepers are, 1 as usual */
+  /** The speeds of the weakest and of the strongest shot, in m/s, and how far a strong one may miss, in radians; carry: how much slower the player is with the ball; look: how far from a teammate a pass to them may be aimed, in radians; brake: how quickly the player stops, 1 as usual; rear: how often the opponent tackles from behind; foe and keeper: how fast the opponent and the goalkeepers are, 1 as usual */
   constructor(on = {}, random = Math.random, speeds = {weak: 5.5, strong: 26, scatter: 0, carry: 0.15, rear: 0.4}) { this.on = on; this.random = random; this.speeds = speeds }
 
   /** Who is on the field besides the player: how many teammates and opponents, and the goalkeepers */
@@ -97,7 +97,7 @@ export class Play {
   passing(yaw) {
     const p = this.player, off = m => Math.abs(turn(yaw, yawTo(p, m))); if (this.set?.kind === 'penalty') return null
     const [left, right] = [-GOAL.x, GOAL.x].map(x => yawTo(p, {x, z: GOAL.z})); if (p.z - GOAL.z < FIELD.close && turn(left, yaw) <= 0 && turn(right, yaw) >= 0) return null
-    return this.mates.filter(m => m.plays && !m.has && far(p, m) >= BOT.near && far(p, m) <= FIELD.pass && off(m) <= BOT.look).sort((a, b) => off(a) - off(b))[0] ?? null
+    return this.mates.filter(m => m.plays && !m.has && far(p, m) >= BOT.near && far(p, m) <= FIELD.pass && off(m) <= (this.speeds.look ?? BOT.look)).sort((a, b) => off(a) - off(b))[0] ?? null
   }
   /** Where a shot goes: as far to the side and as high as the player looks, or as high as said: 0 along the ground, 1 just under the bar, and over the goal from about 1.6 */
   target(yaw, pitch, height = null) {
@@ -122,7 +122,7 @@ export class Play {
     if (this.set?.kind === 'penalty') { // the goalkeeper guesses, and is right now and then
       this.set.kicked = true; this.set.left = 1.6; this.#dive = {end: -1, x: this.random() < 0.35 ? to.x : (this.random() - 0.5) * 1.6 * GOAL.x}
     } else this.set = null
-    const mate = this.passing(yaw); if (mate) { this.passes += 1; this.#pass(mate, spin); this.on.pass?.(); return true }
+    const mate = this.passing(yaw + (push?.turn ?? 0)); if (mate) { this.passes += 1; this.#pass(mate, spin); this.on.pass?.(); return true }
     const {weak, strong} = this.speeds, speed = weak + (strong - weak) * power
     this.shots += 1; this.#launch(this.#scattered(to, power), speed, spin); this.on.kick?.(power, speed); return true
   }

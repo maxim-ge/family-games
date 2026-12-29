@@ -82,3 +82,17 @@ test('the direction of a push is felt, however the phone is held, also while jog
   }
   for (const [up, right] of [[0, 0], [15, 0], [30, 10], [-15, -20], [0, 30]]) for (const held of [{}, {beta: 45}, {beta: 95}, {gamma: 15}, {iphone: true}, {phase: 0}, {phase: 2}, {phase: 4}]) { const [u, r] = one({up, right, ...held}), by = held.phase === undefined ? 1 : 7; assert.ok(Math.abs(u - up) < by && Math.abs(r - right) < by, `${JSON.stringify([up, right, held])}: ${u} ${r}`) }
 })
+
+test('a push to the side counts, as strong as one ahead; a quick turn of the body, a swing back, and jogging do not', () => {
+  const RAD = Math.PI / 180, run = ({right = 0, peak = 20, jogs = 0, sway = 0, turns = 0, back = 0, sides = true, ms = 2300}) => {
+    const got = [], m = new Motion({step: 1.3, full: 25, onPush: (p, d) => got.push([p, d.right / RAD])}); m.sides = sides
+    for (let t = 0; t < ms; t += 16) {
+      const d = t - 1500, f = d < -140 || d > 260 ? 0 : d < 0 ? -back * Math.sin(Math.PI * (d + 140) / 140) : d < 120 ? peak * Math.sin(Math.PI * d / 120) : -peak * 0.8 * Math.sin(Math.PI * (d - 120) / 140)
+      // A turn of 90 degrees in 0.5 s, the phone 0.5 m from the body: aside first one way, then the other
+      const w = turns && d > 0 && d < 500 ? d / 500 : d >= 500 ? 1 : 0, yaw = turns * (w - Math.sin(2 * Math.PI * w) / (2 * Math.PI)), swing = turns && d > 0 && d < 500 ? 0.5 * turns * RAD * 2 * Math.PI / 0.25 * Math.sin(2 * Math.PI * w) : 0
+      const at = m.orientation(yaw, 70, 0), u = jogs * Math.sin(5 * Math.PI * t / 1000), a = f * Math.cos(right * RAD), r = f * Math.sin(right * RAD) - swing + sway * Math.sin(2.5 * Math.PI * t / 1000), v = at.up.map((x, i) => x * u + at.ahead[i] * a + at.right[i] * r); m.motion(v, v.map((x, i) => x + at.up[i] * 9.8), t)
+    } return got
+  }
+  const [[straight]] = run({}); for (const right of [-90, -60, -30, 30, 60, 90]) for (const more of [{}, {jogs: 4}, {back: 6}]) { const got = run({right, ...more}); assert.equal(got.length, 1, `${right} ${JSON.stringify(more)}: ${got}`); assert.ok(Math.abs(got[0][1] - right) < 4 && Math.abs(got[0][0] - straight) < 0.1, `${right}: ${got}`) }
+  for (const turns of [45, 90, -90, 180, -180]) assert.deepEqual(run({peak: 0, turns}), [], `a turn of ${turns}`); assert.deepEqual(run({peak: 0, jogs: 7, sway: 4, ms: 8000}), []); assert.deepEqual(run({right: 90, sides: false}), [], 'only where it is tried')
+})

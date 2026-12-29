@@ -6,6 +6,8 @@ export const turn = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - 
 
 /** What a step must reach; a player makes them more sensitive by a number over 1 */
 export const LIMITS = {step: 1.1}
+/** A push to the side: from which angle it is one, how much harder it must be, in times and in m/s², as the arm swings back first, and how far the phone may turn in the 0.3 s before, as a turn of the body moves it aside too; around: in such a turn the phone goes around the body, no further from it, in metres */
+const ASIDE = {from: 40 * RAD, times: 1.6, least: 8, turns: 8 * RAD, around: 0.7}
 const LEAN = {from: 12 * RAD, full: 32 * RAD}
 
 /**
@@ -25,7 +27,9 @@ export function attitude(alpha, beta, gamma, screen = 0) {
 }
 
 export class Motion {
-  steps = 0; pushes = 0; vertical = 0; forward = 0; peak = 0
+  steps = 0; pushes = 0; vertical = 0; forward = 0; aside = 0; peak = 0
+  /** Whether a push to the side counts as well */
+  sides = false
   #at = null; #last = null; #low = null; #armed = true; #times = []; #pushing = null; #quietUntil = 0; #side = 0; #trace = []
   /** from and full: the acceleration, in m/s², that makes a push, and that makes the strongest one.
    * onPush(strength from 0 to 1, {up, right}: where to, against straight ahead, however the phone is held) */
@@ -45,31 +49,43 @@ export class Motion {
     const sign = dot(this.#low, up) < 0 ? -1 : 1
     const a = (acceleration ?? withGravity.map((v, i) => v - this.#low[i])).map(v => v * sign)
     this.vertical += (dot(a, up) - this.vertical) * (1 - Math.exp(-dt / 35))
-    this.forward += (dot(a, ahead) - this.forward) * (1 - Math.exp(-dt / 12))
+    this.forward += (dot(a, ahead) - this.forward) * (1 - Math.exp(-dt / 12)); this.aside += (dot(a, this.#at.right) - this.aside) * (1 - Math.exp(-dt / 12))
     this.#trace.push({t, up: dot(a, up), ahead: dot(a, ahead), right: dot(a, this.#at.right), yaw: this.#at.yaw}); while (this.#trace[0].t < t - 1200) this.#trace.shift()
     this.#findPush(t); this.#findStep(t); if (!this.busy(t)) this.#side = this.#lean()
   }
   #findPush(t) {
-    const limit = this.from
+    const limit = this.from, force = this.#force()
     if (this.#pushing) {
-      const p = this.#pushing; p.peak = Math.max(p.peak, this.forward)
-      if (this.forward > p.peak * 0.6 && t - p.from < 120) return
-      this.#pushing = null; this.pushes += 1; this.peak = p.peak; const to = this.#direction(p.from, p.peak)
+      const p = this.#pushing; p.peak = Math.max(p.peak, force)
+      if (force > p.peak * 0.6 && t - p.from < 120) return
+      this.#pushing = null; const to = this.#direction(p.from, p.peak); if (this.sides && Math.abs(to.right) > ASIDE.from && this.#around(p.from, t)) { this.#quietUntil = t + 100; return }
+      this.pushes += 1; this.peak = p.peak
       this.onPush(clamp((p.peak - limit) / Math.max(1, this.full - limit), 0, 1), to); return
     }
     // A heavy step is felt mostly up and down, a push mostly ahead
-    if (t < this.#quietUntil || this.forward < limit || this.forward < Math.abs(this.vertical) * 1.2) return
-    this.#pushing = {from: t, peak: this.forward}; this.#quietUntil = t + 700
+    if (t < this.#quietUntil || force < limit || force < Math.abs(this.vertical) * 1.2) return
+    if (this.sides && Math.abs(this.aside) > this.forward * Math.tan(ASIDE.from) && (force < Math.max(ASIDE.least, limit * ASIDE.times) || this.#turns(t))) return
+    this.#pushing = {from: t, peak: force}; this.#quietUntil = t + 700
+  }
+  /** How hard the phone is pushed: ahead, or also aside, but not back */
+  #force() { return !this.sides ? this.forward : this.forward < -0.2 * Math.abs(this.aside) ? 0 : Math.hypot(this.forward, this.aside) }
+  /** Whether the phone has just been turning: its end shakes the phone as well */
+  #turns(t) { const l = this.#trace.filter(x => x.t >= t - 300); return Math.abs(turn(l[0].yaw, l.at(-1).yaw)) > ASIDE.turns }
+  /** Whether what felt like a push was the beginning of a turn: the faster the phone turns, the faster it goes aside */
+  #around(from, t) {
+    const l = this.#trace.filter(x => x.t >= from - 60), end = l.filter(x => x.t >= t - 50), s = (end.at(-1).t - end[0].t) / 1000 || 1, rate = turn(end[0].yaw, end.at(-1).yaw) / s
+    const speed = l.reduce((v, x, i) => v + (i && x.t <= t - 25 ? x.right * (x.t - l[i - 1].t) / 1000 : 0), 0) // both in the middle of the last 50 ms
+   ; return Math.abs(rate) > 0.8 && rate * speed < 0 && Math.abs(speed) < Math.abs(rate) * ASIDE.around
   }
   /** Where the push went: all of its acceleration together, from its beginning, over the ground as it was then, though the arm turns the phone */
   #direction(from, peak) {
-    const l = this.#trace; let i = l.findIndex(x => x.t >= from); while (i > 0 && l[i - 1].ahead > peak * 0.15 && l[i - 1].t > from - 80) i--
+    const l = this.#trace; let i = l.findIndex(x => x.t >= from); while (i > 0 && (this.sides ? Math.hypot(l[i - 1].ahead, l[i - 1].right) : l[i - 1].ahead) > peak * 0.15 && l[i - 1].t > from - 80) i--
     // On the run the phone goes up and down with each step, much like with the step before: that is taken away
     const gap = this.cadence(from) ? 1000 / this.cadence(from) : 0, shake = t => gap ? l.reduce((a, x) => Math.abs(x.t - t + gap) < Math.abs(a.t - t + gap) ? x : a).up : 0
     const {yaw} = l[i], sum = {up: 0, ahead: 0, right: 0}
     for (const x of l.slice(i)) { const d = turn(yaw, x.yaw), {sin, cos} = Math; sum.up += x.up - shake(x.t); sum.ahead += x.ahead * cos(d) + x.right * sin(d); sum.right += x.right * cos(d) - x.ahead * sin(d) }
-    const flat = Math.max(1e-6, Math.hypot(sum.ahead, sum.right)), most = 60 * RAD
-    return {up: clamp(Math.atan2(sum.up, flat), -most, most), right: clamp(Math.atan2(sum.right, Math.max(1e-6, sum.ahead)), -most, most)}
+    const flat = Math.max(1e-6, Math.hypot(sum.ahead, sum.right)), most = 60 * RAD, widest = (this.sides ? 100 : 60) * RAD
+    return {up: clamp(Math.atan2(sum.up, flat), -most, most), right: clamp(Math.atan2(sum.right, this.sides ? sum.ahead : Math.max(1e-6, sum.ahead)), -widest, widest)}
   }
   /** While the arm pushes, and shortly after */
   busy(t) { return this.#pushing !== null || t < this.#quietUntil - 300 }

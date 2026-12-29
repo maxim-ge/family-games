@@ -245,3 +245,9 @@ test('a shot goes as high and as far aside as the push says, whatever the look u
   for (const pitch of [-0.4, 0.4]) { const [low, middle, high, over] = [-1, 0.5, 1, 2].map(height => shot({turn: 0, height}, pitch).y); assert.ok(low < 0.3 && Math.abs(middle - 1) < 0.35 && high > 1.4 && high < GOAL.y && over > GOAL.y + 0.3, `${low} ${middle} ${high} ${over}`) }
   const [left, right] = [0.15, -0.15].map(turn => shot({turn, height: 0.5}, 0).x); assert.ok(left < -0.7 && right > 0.7, `${left} ${right}`); assert.ok(shot({turn: 0, height: null}, 0.05).y > 1.2, 'by the look')
 })
+
+test('a push to the side sends the ball there, to a teammate there, and not to the one looked at', () => on('futsal', () => {
+  const set = () => { const p = teams(() => 0.5); p.speeds.look = 20 * Math.PI / 180; p.speeds.scatter = 0; Object.assign(p.player, {x: 0, z: 5}); Object.assign(p.ball, {x: 0, z: 3.3}); p.foes.forEach((o, i) => Object.assign(o, {x: 9, z: -15 - i})); Object.assign(p.mates[0], {x: 0, z: -5}); Object.assign(p.mates[1], {x: -6, z: 4}); Object.assign(p.mates[2], {x: 0, z: 14}); return p }
+  const a = set(); a.kick(0.6, 0, 0, 0, {turn: 0, height: 0}); assert.ok(a.mates[0].waits); const b = set(); b.kick(0.6, 0, 0, 0, {turn: 1.4, height: 0}); assert.ok(b.mates[1].waits && !b.mates[0].waits)
+  const c = set(); c.kick(0.6, 0, 0, 0, {turn: -1.5, height: 0}); assert.ok(c.mates.every(m => !m.waits)); assert.ok(c.ball.vx > 5 && Math.abs(c.ball.vz) < c.ball.vx * 0.2, 'nobody there: straight to the right')
+}))
