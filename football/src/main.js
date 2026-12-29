@@ -2,7 +2,7 @@
 import * as T from 'three'
 import {h, stayAwake} from 'shared/ui.js'
 import {Motion, turn} from './sensors.js'
-import {Play, GOAL, FIELD, EYES, ahead, course, pace} from './play.js'
+import {Play, GOAL, FIELD, FIELDS, useField, EYES, ahead, course, pace} from './play.js'
 import {stadium} from './stadium.js'
 import {footballer, boot} from './characters.js'
 import {t, lang, setLang, store} from './i18n.js'
@@ -15,15 +15,18 @@ let pixels = Math.min(devicePixelRatio, 2)
 const size = () => { renderer.setPixelRatio(pixels); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.fov = innerWidth < innerHeight ? 74 : 58; camera.updateProjectionMatrix() }
 addEventListener('resize', size); size()
 
-const world = stadium(small), keeper = footballer(1, 'Rudolf'), friend = footballer(0, 'Frosty'), rival = footballer(1, 'Blitzen'), me = footballer(0, ''), shoe = boot(); world.scene.add(keeper.root, friend.root, rival.root, me.root, camera); me.root.visible = false; camera.add(shoe); shoe.visible = false
 // The same page with ?dev at the end of its address shows the numbers, the knobs, and other tools
 const asked = new URLSearchParams(location.search), dev = asked.has('dev'); document.body.dataset.dev = dev
+/** The field: futsal, or, chosen in the developer mode, that of real football */
+const which = () => { const name = dev ? store.get('field') : null; return FIELDS[name] ? name : 'futsal' }
+useField(FIELDS[which()])
+const world = stadium(small), keeper = footballer(1, 'Rudolf'), guard = footballer(0, 'Snowy'), friend = footballer(0, 'Frosty'), rival = footballer(1, 'Blitzen'), me = footballer(0, ''), shoe = boot(); world.scene.add(keeper.root, guard.root, friend.root, rival.root, me.root, camera); me.root.visible = false; camera.add(shoe); shoe.visible = false
 // What can be tuned, only there, with the usual value, the step, and the limits. The speeds are in km/h
-const KNOBS = {stride: [3, 0.1, 0.5, 5, 'm'], from: [5, 1, 2, 25, 'ms2'], full: [25, 1, 9, 80, 'ms2'], weak: [20, 2, 6, 60, 'kmh'], strong: [100, 5, 30, 160, 'kmh'], scatter: [8, 1, 0, 15, 'deg'], carry: [20, 5, 0, 50, '%'], rear: [40, 20, 0, 100, '%'], foeSpeed: [100, 10, 50, 150, '%'], step: [1.3, 0.1, 0.4, 2.5]}
+const KNOBS = {stride: [3, 0.1, 0.5, 5, 'm'], from: [5, 1, 2, 25, 'ms2'], full: [25, 1, 9, 80, 'ms2'], weak: [20, 2, 6, 60, 'kmh'], strong: [100, 5, 30, 160, 'kmh'], scatter: [8, 1, 0, 15, 'deg'], carry: [20, 5, 0, 50, '%'], rear: [40, 20, 0, 100, '%'], foeSpeed: [100, 10, 50, 150, '%'], keeper: [100, 10, 30, 200, '%'], step: [1.3, 0.1, 0.4, 2.5]}
 const knob = name => (dev ? store.get(`knob.${name}`) : null) ?? KNOBS[name][0], speeds = {}
 /** The metres of a step: the coefficient between the steps a second and the speed */
 let stride = KNOBS.stride[0]
-function tune() { for (const n of ['from', 'full', 'step']) motion[n] = knob(n); speeds.scatter = knob('scatter') * Math.PI / 180; speeds.carry = knob('carry') / 100; speeds.rear = knob('rear') / 100; speeds.foe = knob('foeSpeed') / 100; stride = knob('stride'); speeds.weak = knob('weak') / 3.6; speeds.strong = Math.max(knob('strong'), knob('weak') + 5) / 3.6 }
+function tune() { for (const n of ['from', 'full', 'step']) motion[n] = knob(n); speeds.scatter = knob('scatter') * Math.PI / 180; speeds.carry = knob('carry') / 100; speeds.rear = knob('rear') / 100; speeds.foe = knob('foeSpeed') / 100; speeds.keeper = knob('keeper') / 100; stride = knob('stride'); speeds.weak = knob('weak') / 3.6; speeds.strong = Math.max(knob('strong'), knob('weak') + 5) / 3.6 }
 /** The fastest run, in m/s, and the most steps a second of this match; a tap on the numbers begins them again */
 const most = {speed: 0, cadence: 0}, forget = () => Object.assign(most, {speed: 0, cadence: 0})
 let shot = {speed: 0, at: -9, best: false}
@@ -43,9 +46,9 @@ function place() {
   return {pan: (z * f.x - x * f.z) / Math.max(d, 1.5), near: 1 / (1 + d / 14)}
 }
 const step = () => sounds.step(play.hasBall)
-/** The crowd is louder when the ball is close to the goal, and most of all when a shot is on its way */
-function thrill() { const b = play.ball, close = clamp(1 - Math.hypot(b.x, b.z - GOAL.z) / 18, 0, 1); return 0.35 + 0.4 * close + (b.vz < -7 && close > 0.1 ? 0.25 : 0) }
-/** Who plays: everybody, or, chosen in the developer mode, only the player, with a goalkeeper or without */
+/** The crowd is louder when the ball is close to a goal, and most of all when a shot is on its way */
+function thrill() { const b = play.ball, close = clamp(1 - Math.hypot(b.x, FIELD.z - Math.abs(b.z)) / 18, 0, 1); return 0.35 + 0.4 * close + (b.vz * Math.sign(b.z) > 7 && close > 0.1 ? 0.25 : 0) }
+/** Who plays: everybody, or, chosen in the developer mode, only the player, with goalkeepers or without */
 const who = () => (dev ? store.get('who') : null) ?? 'all'
 const gather = play => play.cast({mate: who() === 'all', keeper: who() !== 'me', foe: who() === 'all' && !asked.has('alone')})
 /** What the referee says, for a moment: good news in green, bad in red */
@@ -55,8 +58,8 @@ const give = kind => { if (play.give(kind, 'us')) { sounds.restart(); say(kind =
 function newPlay() {
   const on = Object.fromEntries(['miss', 'save', 'post', 'bounce', 'pass', 'net', 'wide', 'restart'].map(n => [n, x => sounds[n](place(), x)]))
   const made = new Play({...on, tackle: ({by}) => { sounds.tackle(place()); say(by === 'us' ? t.fair : t.robbed, by === 'us'); navigator.vibrate?.(by === 'us' ? 60 : [60, 40, 60]) },
-    foul: ({by, penalty}) => { sounds.tackle(place()); sounds.restart(); say(by === 'us' ? t.yourFoul : penalty ? t.penaltyFoul : t.theirFoul, by !== 'us'); navigator.vibrate?.([120, 60, 120]) }, kick: (p, speed) => { sounds.kick(place(), p); if (!speed) return // the teammate's
-    const v = Math.round(speed * 3.6), best = v > (store.get('best') ?? 0); if (best) store.set('best', v); shot = {speed: v, at: now / 1000, best} }, goal: () => { sounds.goal(); navigator.vibrate?.([80, 60, 80, 60, 200]) }}, Math.random, speeds)
+    foul: ({by, penalty}) => { sounds.tackle(place()); sounds.restart(); say(by === 'us' ? penalty ? t.theirPenalty : t.yourFoul : penalty ? t.penaltyFoul : t.theirFoul, by !== 'us'); navigator.vibrate?.([120, 60, 120]) }, kick: (p, speed) => { sounds.kick(place(), p); if (!speed) return // the teammate's
+    const v = Math.round(speed * 3.6), best = v > (store.get('best') ?? 0); if (best) store.set('best', v); shot = {speed: v, at: now / 1000, best} }, conceded: () => { sounds.wide(place()); say(t.conceded, false); navigator.vibrate?.([200, 80, 200]) }, goal: () => { sounds.goal(); navigator.vibrate?.([80, 60, 80, 60, 200]) }}, Math.random, speeds)
   gather(made); return made
 }
 /** Where the player looked when the push began: the push itself moves the phone */
@@ -112,6 +115,10 @@ function retreat(on) {
 }
 function fetchBall() { if (play.fetch()) sounds.pass(place()) }
 function begin(withSensors) { play = newPlay(); forget(); sensors = withSensors; kicked = said.at = -9; curl = 0; back = 0; swipe = null; Object.assign(look, {yaw: 0, pitch: -0.1, roll: 0}); if (sensors) goalAhead(); go('play'); sounds.restart() }
+/** Another field: another stadium, and a new match on it */
+function changeField(name) {
+  store.set('field', name); useField(FIELDS[which()]); world.build(); play = newPlay(); forget(); kicked = said.at = -9; curl = 0; if (sensors) goalAhead(); else Object.assign(look, {yaw: 0, pitch: -0.1})
+}
 function go(next) { mode = next; sheet = ''; document.body.dataset.mode = next; draw() }
 addEventListener('keydown', e => key(e, 1)); addEventListener('keyup', e => key(e, 0))
 function key(e, on) {
@@ -174,12 +181,12 @@ function settings() {
   return h('div', {class: 'sheet'}, h('h2', {}, t.settings), row(t.view, behind ? t.behind : t.eyes, switchView, 'camera'), row(t.sound, muted() ? t.off : t.on, () => mute(!muted()), 'sound'),
     sensors && button(t.center, () => { goalAhead(); open('') }, {id: 'center'}), button(t.help, () => open('help'), {id: 'help'}), button(t.leave, () => go('menu'), {id: 'leave'}), resume())
 }
-/** The map: the opponents' goal at the top, and the player as an arrow that turns, with a wedge for what they see */
+/** The map: the opponents' goal, red, at the top, the player's, blue, at the bottom, and the player as an arrow that turns, with a wedge for what they see */
 function chart() {
-  const {x, z, edgeX, edgeZ} = FIELD, box = document.createElement('div'); box.className = 'map'; box.setAttribute('role', 'img'); box.setAttribute('aria-label', t.map)
-  box.innerHTML = `<svg viewBox="${-edgeX} ${-edgeZ} ${2 * edgeX} ${2 * edgeZ}"><rect x="${-edgeX + 0.2}" y="${-edgeZ + 0.2}" width="${2 * edgeX - 0.4}" height="${2 * edgeZ - 0.4}" rx="2.4" fill="#1f6b36" stroke="#fff" stroke-width=".4"/><g fill="none" stroke="#fff" stroke-opacity=".6" stroke-width=".35"><path d="M${-x} ${-z}h${2 * x}v${2 * z}h${-2 * x}zM${-x} 0h${2 * x}"/><circle r="3"/></g><path d="M${-GOAL.x} ${GOAL.z}h${2 * GOAL.x}" stroke="#ff6a5e" stroke-width="1.3"/><circle data-at="keeper" r="1.3" fill="#ff5347" stroke="#0c1c3f" stroke-width=".3"/><circle data-at="mate" r="1.3" fill="#58aaff" stroke="#0c1c3f" stroke-width=".3"/><circle data-at="foe" r="1.3" fill="#ff5347" stroke="#0c1c3f" stroke-width=".3"/><g data-at="me"><path d="M0 0L-5-9H5z" fill="#ffe04d" fill-opacity=".3"/><path d="M0-2.300L2 2 0 .9-2 2z" fill="#ffe04d" stroke="#0c1c3f" stroke-width=".5"/></g><circle data-at="ball" r=".95" fill="#fff" stroke="#000" stroke-width=".35"/></svg>`
-  const at = Object.fromEntries([...box.querySelectorAll('[data-at]')].map(e => [e.dataset.at, e])), put = (e, p, turn = '') => e.setAttribute('transform', `translate(${p.x.toFixed(2)} ${p.z.toFixed(2)})${turn}`)
-  return {el: box, show() { put(at.keeper, play.keeper); put(at.mate, play.mate); put(at.foe, play.foe); for (const n of ['keeper', 'mate', 'foe']) at[n].style.display = play[n].plays ? '' : 'none'; put(at.ball, play.ball); put(at.me, play.player, `rotate(${(-look.yaw * 180 / Math.PI).toFixed(1)})`) }}
+  const {x, z, edgeX, edgeZ, circle} = FIELD, box = document.createElement('div'), wide = Math.min(92, 138 * edgeX / edgeZ), u = 2 * edgeX / wide * 3.68, line = 0.35 * u; box.className = 'map'; box.style.width = `${wide}px` // u: as large as on a map of 25 m box.setAttribute('role', 'img'); box.setAttribute('aria-label', t.map)
+  box.innerHTML = `<svg viewBox="${-edgeX} ${-edgeZ} ${2 * edgeX} ${2 * edgeZ}"><rect x="${-edgeX + 0.2}" y="${-edgeZ + 0.2}" width="${2 * edgeX - 0.4}" height="${2 * edgeZ - 0.4}" rx="${2.4 * u}" fill="#1f6b36" stroke="#fff" stroke-width="${line}"/><g fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="${line}"><path d="M${-x} ${-z}h${2 * x}v${2 * z}h${-2 * x}zM${-x} 0h${2 * x}"/><circle r="${circle}"/></g><path d="M${-GOAL.x} ${-z}h${2 * GOAL.x}" stroke="#ff6a5e" stroke-width="${1.3 * u}"/><path d="M${-GOAL.x} ${z}h${2 * GOAL.x}" stroke="#7cc0ff" stroke-width="${1.3 * u}"/><circle data-at="guard" r="1.3" fill="#58aaff" stroke="#0c1c3f" stroke-width=".3"/><circle data-at="keeper" r="1.3" fill="#ff5347" stroke="#0c1c3f" stroke-width=".3"/><circle data-at="mate" r="1.3" fill="#58aaff" stroke="#0c1c3f" stroke-width=".3"/><circle data-at="foe" r="1.3" fill="#ff5347" stroke="#0c1c3f" stroke-width=".3"/><g data-at="me"><path d="M0 0L-5-9H5z" fill="#ffe04d" fill-opacity=".3"/><path d="M0-2.300L2 2 0 .9-2 2z" fill="#ffe04d" stroke="#0c1c3f" stroke-width=".5"/></g><circle data-at="ball" r=".95" fill="#fff" stroke="#000" stroke-width=".35"/></svg>`
+  const at = Object.fromEntries([...box.querySelectorAll('[data-at]')].map(e => [e.dataset.at, e])), put = (e, p, turn = '') => e.setAttribute('transform', `translate(${p.x.toFixed(2)} ${p.z.toFixed(2)})${turn}scale(${u.toFixed(2)})`)
+  return {el: box, show() { put(at.keeper, play.keeper); put(at.guard, play.guard); put(at.mate, play.mate); put(at.foe, play.foe); for (const n of ['keeper', 'guard', 'mate', 'foe']) at[n].style.display = play[n].plays ? '' : 'none'; put(at.ball, play.ball); put(at.me, play.player, `rotate(${(-look.yaw * 180 / Math.PI).toFixed(1)})`) }}
 }
 function panel() {
   const write = (name, x) => { const unit = KNOBS[name][4]; return unit === 'deg' ? `${x}°` : unit === '%' ? `${x}%` : unit ? `${x} ${t[unit]}` : `${Math.round(x * 100)}%` }
@@ -191,9 +198,10 @@ function panel() {
   }
   const group = (name, ...rows) => [h('h3', {}, name), ...rows]
   const people = h('div', {class: 'who'}, Object.entries(t.who).map(([key, name]) => button(name, () => { store.set('who', key); gather(play); draw() }, {id: `who-${key}`, 'aria-pressed': String(who() === key)})))
-  const reset = button(t.reset, () => { for (const n of Object.keys(KNOBS)) store.set(`knob.${n}`, null); store.set('best', 0); store.set('who', null); gather(play); tune(); draw() }, {id: 'reset'})
+  const fields = h('div', {class: 'who'}, Object.entries(t.fields).map(([key, name]) => button(name, () => { if (key !== which()) { changeField(key); draw() } }, {id: `field-${key}`, 'aria-pressed': String(which() === key)})))
+  const reset = button(t.reset, () => { for (const n of Object.keys(KNOBS)) store.set(`knob.${n}`, null); store.set('best', 0); store.set('who', null); if (which() !== 'futsal') changeField(null); gather(play); tune(); draw() }, {id: 'reset'})
   const copy = button(t.copy, async () => { const ok = await navigator.clipboard.writeText(JSON.stringify({phone: navigator.userAgent, knobs: Object.fromEntries(Object.keys(KNOBS).map(n => [n, knob(n)])), columns: 't alpha beta gamma ax ay az gx gy gz steps pushes', rows: record})).then(() => true, () => false); copy.textContent = ok ? t.copied : t.failed })
-  return h('div', {class: 'panel'}, h('h2', {}, t.knobs), group(t.whoPlays, people, level('foeSpeed'), level('rear')), group(t.run, sensors && level('stride'), sensors && level('step'), level('carry')), group(t.shot, parts.last, sensors && level('from'), sensors && level('full'), level('weak'), level('strong'), level('scatter')), reset, sensors && copy, resume())
+  return h('div', {class: 'panel'}, h('h2', {}, t.knobs), group(t.field, fields), group(t.whoPlays, people, level('foeSpeed'), level('rear'), level('keeper')), group(t.run, sensors && level('stride'), sensors && level('step'), level('carry')), group(t.shot, parts.last, sensors && level('from'), sensors && level('full'), level('weak'), level('strong'), level('scatter')), reset, sensors && copy, resume())
 }
 for (const b of document.querySelectorAll('[data-lang]')) b.onclick = () => { setLang(b.dataset.lang); languages(); draw() }
 const languages = () => { for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', b.dataset.lang === lang) }
@@ -223,28 +231,28 @@ function playing(dt, s) {
   if (up) { const f = ahead(view); camera.position.x -= f.x * BEHIND.back * up; camera.position.z -= f.z * BEHIND.back * up; camera.position.y += (BEHIND.up - camera.position.y) * up; camera.rotation.x += (clamp(look.pitch + 0.1, -0.6, 0.8) * 0.3 - BEHIND.down - camera.rotation.x) * up }
   if (me.root.visible) { me.root.position.set(p.x, 0, p.z); me.root.rotation.y = look.yaw + Math.PI; me.animate({t: s, run: speed > 0.4 ? Math.min(1, speed / 5) : 0, kick: kicking < 1 ? kicking : 0, cheer: top}) }
   world.ball.position.set(b.x, b.y, b.z); const roll = Math.hypot(b.vx, b.vz) * dt / 0.2; if (roll > 1e-4) world.ball.rotateOnWorldAxis(new T.Vector3(b.vz, 0, -b.vx).normalize(), roll); if (b.spin) world.ball.rotateOnWorldAxis(new T.Vector3(0, 1, 0), -b.spin * 22 * dt); world.tail(s, b, pixels)
-  world.light({x: (p.x + b.x) / 2, z: (p.z + b.z) / 2})
+  const apart = Math.hypot(b.x - p.x, b.z - p.z), lit = Math.min(0.5, 6 / Math.max(1, apart)); world.light({x: p.x + (b.x - p.x) * lit, z: p.z + (b.z - p.z) * lit}) // the shadows: between the player and the ball, and near the player when it is far
   const k = (s - kicked) / 0.38; shoe.visible = k < 1 && !up; if (shoe.visible) { shoe.position.set(0.12, -0.72 + Math.sin(k * Math.PI) * 0.34, -0.55 - Math.sin(k * Math.PI) * (0.5 + power * 0.3)); shoe.rotation.set(0.2 + Math.sin(k * Math.PI) * 0.7, Math.PI, 0) }
-  const near = Math.hypot(b.x - play.keeper.x, b.z - play.keeper.z) < 2
-  keeper.root.visible = play.keeper.plays; friend.root.visible = play.mate.plays; keeper.root.position.set(play.keeper.x, 0, play.keeper.z); keeper.root.rotation.y = Math.atan2(b.x - play.keeper.x, b.z - play.keeper.z); keeper.animate({t: s, run: Math.abs(b.x - play.keeper.x) > 0.1 && !play.celebrating ? 0.5 : 0, kick: 0, cheer: near && !play.celebrating ? 0.6 : 0})
+  friend.root.visible = play.mate.plays
+  for (const [k, who] of [[play.keeper, keeper], [play.guard, guard]]) { const d = Math.hypot(b.x - k.x, b.z - k.z); who.root.visible = k.plays && (up > 0.3 || Math.hypot(p.x - k.x, p.z - k.z) > 0.75); who.root.position.set(k.x, 0, k.z); who.root.rotation.y = Math.atan2(b.x - k.x, b.z - k.z); who.animate({t: s, run: Math.abs(k.x - (who.was ?? k.x)) > 1e-3 && !play.stopped ? 0.5 : 0, kick: 0, cheer: d < 2 && !play.stopped ? 0.6 : who === guard ? top : 0}); who.was = k.x }
   const m = play.mate, moves = Math.min(1, Math.hypot(m.vx, m.vz) / 4.5), passing = play.canHit && play.passing(look.yaw); friend.root.position.set(m.x, 0, m.z); friend.root.rotation.y = m.yaw + Math.PI; friend.animate({t: s, run: moves > 0.12 ? moves : 0, kick: play.mateKicks, cheer: play.celebrating ? 1 : 0}); const o = play.foe, hurries = Math.min(1, Math.hypot(o.vx, o.vz) / 4.5); rival.root.visible = o.plays; rival.root.position.set(o.x, 0, o.z); rival.root.rotation.y = o.yaw + Math.PI; rival.animate({t: s, run: hurries > 0.12 ? hurries : 0, kick: play.foeKicks, cheer: 0}); world.circle(s, m, passing)
-  const best = store.get('best'); text(parts.score, `⚽ ${play.goals}`); parts.speed.hidden = !!sheet || s - shot.at > 1.8; parts.speed.className = shot.best ? 'speed new' : 'speed'; text(parts.speed, `${shot.speed} ${t.kmh}${best && !shot.best ? ` · ${t.best(best)}` : ''}`); if (sheet === 'knobs') text(parts.last, t.last(motion.peak.toFixed(0), shot.speed)); parts.big.hidden = !play.celebrating; parts.call.hidden = !!sheet || play.celebrating || s - said.at > 2; text(parts.call, said.text); parts.call.className = said.good ? 'call' : 'call bad'; const kickOff = play.set?.to === 'us' && !play.set.kicked; parts.tip.hidden = !!sheet || play.celebrating || (play.goals > 1 && speed > 1 && !passing && !m.has && !o.has && !backwards && !kickOff); parts.map.show()
-  const close = play.canHit; text(parts.tip, kickOff ? t.take(play.set.kind, Math.ceil(play.set.left), sensors) : sensors && backwards ? t.backwards : o.has ? sensors ? t.rob : t.robHands : m.has ? t.mate : passing ? sensors ? t.pass : t.passHands : sensors ? close ? t.shoot : t.find : close ? t.shootHands : t.findHands)
+  const best = store.get('best'); text(parts.score, `${play.goals} : ${play.against}`); parts.speed.hidden = !!sheet || s - shot.at > 1.8; parts.speed.className = shot.best ? 'speed new' : 'speed'; text(parts.speed, `${shot.speed} ${t.kmh}${best && !shot.best ? ` · ${t.best(best)}` : ''}`); if (sheet === 'knobs') text(parts.last, t.last(motion.peak.toFixed(0), shot.speed)); parts.big.hidden = !play.celebrating; parts.call.hidden = !!sheet || play.celebrating || s - said.at > 2; text(parts.call, said.text); parts.call.className = said.good ? 'call' : 'call bad'; const kickOff = play.set?.to === 'us' && !play.set.kicked, theirs = play.set?.to === 'them' && play.set.kind === 'penalty'; parts.tip.hidden = !!sheet || play.stopped || (play.goals > 1 && speed > 1 && !passing && !m.has && !o.has && !backwards && !kickOff && !theirs); parts.map.show()
+  const close = play.canHit; text(parts.tip, kickOff ? t.take(play.set.kind, Math.ceil(play.set.left), sensors) : theirs ? t.guards : sensors && backwards ? t.backwards : o.has ? sensors ? t.rob : t.robHands : m.has ? t.mate : passing ? sensors ? t.pass : t.passHands : sensors ? close ? t.shoot : t.find : close ? t.shootHands : t.findHands)
   world.path(close && !play.celebrating && Math.abs(curl) >= 0.1 ? play.way(look.yaw, look.pitch, curl, world.path.n) : null)
   parts.aim.hidden = !close || passing || play.celebrating
   if (!parts.aim.hidden) { const a = play.target(look.yaw, look.pitch); const wide = Math.max(12, play.spread(a) / Math.tan(camera.fov * Math.PI / 360) / camera.position.distanceTo(eye.set(a.x, a.y, a.z)) * innerHeight / 2); eye.project(camera); parts.aim.hidden = eye.z > 1; parts.aim.style.width = parts.aim.style.height = `${Math.round(2 * wide)}px`; parts.aim.style.transform = `translate(${(eye.x + 1) * innerWidth / 2}px, ${(1 - eye.y) * innerHeight / 2}px) translate(-50%, -50%)` }
   eye.set(b.x, b.y, b.z).project(camera); const f = ahead(view), before = up ? eye.z < 1 : (b.x - p.x) * f.x + (b.z - p.z) * f.z > 0, seen = before && Math.abs(eye.x) < 0.95 && Math.abs(eye.y) < 0.95
-  parts.arrow.hidden = seen || close || play.celebrating
+  parts.arrow.hidden = seen || close || play.stopped
   if (!parts.arrow.hidden) { const side = turn(view, Math.atan2(p.x - b.x, p.z - b.z)), w = innerWidth / 2 - 40; parts.arrow.style.transform = `translate(${-Math.sign(side) * w}px, 0) rotate(${side > 0 ? -90 : 90}deg)` }
   most.speed = Math.max(most.speed, speed); if (sensors && motion.steady) most.cadence = Math.max(most.cadence, motion.cadence(now))
   if (dev && !sheet && !(frames % 6)) { const n = x => x.toFixed(1); text(parts.numbers, t.numbers({ steps: motion.steps, cadence: n(motion.cadence(now)), run: Math.round(speed * 3.6), fastest: Math.round(most.speed * 3.6), most: n(most.cadence), side: n(input.side), pushes: motion.pushes, peak: n(motion.peak), up: n(motion.vertical), ahead: n(motion.forward), fps, rate: rate.length})) }
 }
 function posing(s) { // the two footballers in the middle of the field
-  shoe.visible = me.root.visible = rival.root.visible = false; keeper.root.visible = friend.root.visible = true; world.path(null); world.circle(s, friend, false); world.tail(s, {x: 0, y: -1, z: 0, vx: 0, vy: 0, vz: 0, spin: 0}, pixels); const cycle = s % 9, run = cycle < 4 ? 1 : 0, kick = cycle > 4.6 && cycle < 5.2 ? (cycle - 4.6) / 0.6 : 0, cheer = cycle > 5.8 && cycle < 8 ? 1 : 0
+  shoe.visible = me.root.visible = rival.root.visible = guard.root.visible = false; keeper.root.visible = friend.root.visible = true; world.path(null); world.circle(s, friend, false); world.tail(s, {x: 0, y: -1, z: 0, vx: 0, vy: 0, vz: 0, spin: 0}, pixels); const cycle = s % 9, run = cycle < 4 ? 1 : 0, kick = cycle > 4.6 && cycle < 5.2 ? (cycle - 4.6) / 0.6 : 0, cheer = cycle > 5.8 && cycle < 8 ? 1 : 0
   friend.root.position.set(-0.75, 0, 0); friend.root.rotation.y = 0.15; keeper.root.position.set(0.75, 0, 0); keeper.root.rotation.y = -0.15; for (const x of [friend, keeper]) x.animate({t: s, run, kick, cheer})
   world.ball.position.set(-0.1, 0.2, 0.85); world.light({x: 0, z: 0})
   const a = mode === 'menu' ? Math.sin(s * 0.15) * 0.5 : orbit.a, b = mode === 'menu' ? 0.08 : orbit.b, d = innerWidth < innerHeight ? 5 : 3.9
   camera.position.set(Math.sin(a) * Math.cos(b) * d, 1.05 + Math.sin(b) * d, Math.cos(a) * Math.cos(b) * d); camera.up.set(0, 1, 0); camera.lookAt(0, 1.05, 0)
 }
 setLang(lang, false); languages(); go('menu'); requestAnimationFrame(frame)
-if (location.search.includes('test')) globalThis.test = {hit, get play() { return play }, get motion() { return motion }, get curl() { return curl }, look, get back() { return !!swipe?.back }, get sheet() { return sheet }, get fps() { return fps }, get rise() { return rise }, me, camera, orbit, heard, output}
+if (location.search.includes('test')) globalThis.test = {hit, guard, FIELD, GOAL, world, renderer, get play() { return play }, get motion() { return motion }, get curl() { return curl }, look, get back() { return !!swipe?.back }, get sheet() { return sheet }, get fps() { return fps }, get rise() { return rise }, me, camera, orbit, heard, output}
