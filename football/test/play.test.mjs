@@ -149,3 +149,11 @@ test('the opponent is as fast as the knob says', () => {
   const ran = foe => { const p = new Play({}, () => 0.5, {weak: 5.5, strong: 26, rear: 0, foe}); Object.assign(p.foe, {plays: true, rest: 0, x: 0, z: -12}); Object.assign(p.player, {x: 9, z: 16}); Object.assign(p.mate, {x: -11, z: 16}); Object.assign(p.ball, {x: 0, z: 10}); go(p, 1); return Math.hypot(p.foe.vx, p.foe.vz) }
   assert.ok(Math.abs(ran(1) - 4.6) < 0.1 && Math.abs(ran(0.5) - 2.3) < 0.1, `${ran(1)} ${ran(0.5)}`)
 })
+test('alone, with a goalkeeper or without: nobody else touches the ball', () => {
+  for (const keeper of [false, true]) {
+    const [on, log] = [events()[1], []], p = new Play({...on, save: () => log.push('save')}, () => 0.5, {weak: 5.5, strong: 26, scatter: 0}); p.cast({mate: false, foe: false, keeper})
+    Object.assign(p.player, {x: 0, z: 0}); Object.assign(p.mate, {x: 0, z: -3}); Object.assign(p.ball, {x: 0, z: -4}); go(p, 3); assert.deepEqual([p.ball.x, p.ball.z], [0, -4]); assert.ok(!p.passing(0))
+    Object.assign(p.player, {z: -8}); Object.assign(p.ball, {x: 0, z: -9.7}); go(p, 0.2); p.keeper.x = 0; assert.ok(p.kick(0.6)); go(p, 1.2); assert.equal(p.goals, keeper ? 0 : 1); assert.equal(log.includes('save'), keeper)
+  }
+  const p = new Play(); p.mate.has = p.foe.has = true; p.cast({mate: false, foe: false}); assert.ok(!p.mate.has && !p.foe.has)
+})

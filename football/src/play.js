@@ -25,8 +25,8 @@ export function course(run, lean, back) {
   const n = Math.hypot(1, lean); return {run: (back ? -1 : 1) * run / n, side: run * lean / n * (back ? BACKWARDS : 1) * SPEED / SIDE}
 }
 export class Play {
-  player = {x: 0, z: 1, vx: 0, vz: 0, yaw: 0}; ball = {x: 0, y: R, z: -3, vx: 0, vy: 0, vz: 0, spin: 0}; keeper = {x: 0, z: GOAL.z + 0.7}
-  mate = {x: -5, z: -5, vx: 0, vz: 0, yaw: 0, has: false, waits: false, side: -1}
+  player = {x: 0, z: 1, vx: 0, vz: 0, yaw: 0}; ball = {x: 0, y: R, z: -3, vx: 0, vy: 0, vz: 0, spin: 0}; keeper = {x: 0, z: GOAL.z + 0.7, plays: true}
+  mate = {x: -5, z: -5, vx: 0, vz: 0, yaw: 0, plays: true, has: false, waits: false, side: -1}
   foe = {x: 4, z: -8, vx: 0, vz: 0, yaw: 0, faced: 0, plays: false, has: false, plan: null, wind: 0, calm: 0, stun: 0, rest: 3, cool: 0}
   /** A free kick or a penalty: {kind, to: 'us' or 'them', wait: until the whistle is over, left: seconds to take it, spot, kicked} */
   set = null
@@ -36,6 +36,11 @@ export class Play {
   /** The speeds of the weakest and of the strongest shot, in m/s, and how far a strong one may miss, in radians; carry: how much slower the player is with the ball; rear: how often the opponent tackles from behind; foe: how fast the opponent is, 1 as usual */
   constructor(on = {}, random = Math.random, speeds = {weak: 5.5, strong: 26, scatter: 0, carry: 0.15, rear: 0.4}) { this.on = on; this.random = random; this.speeds = speeds }
 
+  /** Who is on the field besides the player */
+  cast({mate = true, keeper = true, foe = true}) {
+    Object.assign(this.mate, {plays: mate, has: this.mate.has && mate, waits: this.mate.waits && mate}); this.keeper.plays = keeper; Object.assign(this.foe, {plays: foe, has: this.foe.has && foe})
+    if (!foe && this.set?.to === 'them') this.set = null
+  }
   /** One step of time: run below 0 is backwards, and 1 is SPEED, not the most; side to the left or to the right, and where the player looks */
   tick(dt, {run = 0, side = 0, yaw = 0}) {
     const p = this.player, f = ahead(yaw), k = 1 - Math.exp(-dt * 7); p.yaw = yaw; if (run < 0) run *= BACKWARDS; this.#time += dt; p.faced = this.#recall(this.#time, yaw)
@@ -64,7 +69,7 @@ export class Play {
   /** A look at the teammate means a pass; but close to the goal, a look between its posts is a shot */
   passing(yaw) {
     const {player: p, mate: m} = this, d = far(p, m)
-    if (m.has || this.set?.kind === 'penalty' || d < MATE.near || d > MATE.far || Math.abs(turn(yaw, yawTo(p, m))) > MATE.look) return false
+    if (!m.plays || m.has || this.set?.kind === 'penalty' || d < MATE.near || d > MATE.far || Math.abs(turn(yaw, yawTo(p, m))) > MATE.look) return false
     const [left, right] = [-GOAL.x, GOAL.x].map(x => yawTo(p, {x, z: GOAL.z}))
     return !(p.z - GOAL.z < 8 && turn(left, yaw) <= 0 && turn(right, yaw) >= 0)
   }
@@ -196,7 +201,7 @@ export class Play {
 
   /** The teammate: runs into free space, stops a pass, and gives it back, or shoots */
   #help(dt) {
-    const {mate: m, player: p, ball: b} = this; let to = null, speed = MATE.speed
+    const {mate: m, player: p, ball: b} = this; if (!m.plays) return; let to = null, speed = MATE.speed
     if (this.#scored) { m.has = m.waits = false } else if (m.has) {
       this.#held += dt; const goal = {x: 0, z: GOAL.z}, good = far(p, goal) < 13 && far(p, m) > 3, shoots = !good && far(m, goal) < 9.5
       m.yaw += turn(m.yaw, yawTo(m, shoots ? goal : p)) * (1 - Math.exp(-dt * 6)); this.#carry(m, ahead(m.yaw), 0.7, dt)
@@ -232,7 +237,7 @@ export class Play {
     }
     const wall = (axis, v, a) => { if (Math.abs(b[axis]) > a - R) { b[axis] = Math.sign(b[axis]) * (a - R); const hit = Math.abs(b[v]); b[v] *= -0.5; this.#touched(); if (hit > 2) this.on.bounce?.(hit) } }
     wall('x', 'vx', FIELD.edgeX); wall('z', 'vz', FIELD.edgeZ)
-    if (b.y < KEEPER.h + R) this.#bounceOff('x', 'z', this.keeper, KEEPER.r, 0.45, 'save')
+    if (this.keeper.plays && b.y < KEEPER.h + R) this.#bounceOff('x', 'z', this.keeper, KEEPER.r, 0.45, 'save')
     if (b.y < GOAL.y) for (const x of [-GOAL.x, GOAL.x]) this.#bounceOff('x', 'z', {x, z: GOAL.z}, POST, 0.7, 'post')
     if (Math.abs(b.x) < GOAL.x) this.#bounceOff('y', 'z', {y: GOAL.y, z: GOAL.z}, POST, 0.7, 'post')
   }
