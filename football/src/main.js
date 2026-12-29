@@ -19,7 +19,7 @@ const world = stadium(small), keeper = footballer(1, 'Rudolf'), friend = footbal
 // The same page with ?dev at the end of its address shows the numbers, the knobs, and other tools
 const asked = new URLSearchParams(location.search), dev = asked.has('dev'); document.body.dataset.dev = dev
 // What can be tuned, only there, with the usual value, the step, and the limits. The speeds are in km/h
-const KNOBS = {stride: [2, 0.1, 0.5, 5, 'm'], from: [5, 1, 2, 25, 'ms2'], full: [28, 2, 9, 80, 'ms2'], weak: [20, 2, 6, 60, 'kmh'], strong: [95, 5, 30, 160, 'kmh'], scatter: [8, 1, 0, 15, 'deg'], carry: [15, 5, 0, 50, '%'], rear: [40, 20, 0, 100, '%'], foeSpeed: [100, 10, 50, 150, '%'], step: [1, 0.1, 0.4, 2.5]}
+const KNOBS = {stride: [3, 0.1, 0.5, 5, 'm'], from: [5, 1, 2, 25, 'ms2'], full: [28, 2, 9, 80, 'ms2'], weak: [20, 2, 6, 60, 'kmh'], strong: [95, 5, 30, 160, 'kmh'], scatter: [8, 1, 0, 15, 'deg'], carry: [20, 5, 0, 50, '%'], rear: [40, 20, 0, 100, '%'], foeSpeed: [100, 10, 50, 150, '%'], step: [1.3, 0.1, 0.4, 2.5]}
 const knob = name => (dev ? store.get(`knob.${name}`) : null) ?? KNOBS[name][0], speeds = {}
 /** The metres of a step: the coefficient between the steps a second and the speed */
 let stride = KNOBS.stride[0]

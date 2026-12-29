@@ -60,3 +60,7 @@ test('jogging of many kinds, with some swing ahead and back, is not a push', () 
 })
 test('heavy steps are not pushes', () => { const p = hold({beta: 50}); p.move(4000, jog(2.8, 14)); assert.equal(p.pushes.length, 0) })
 test('standing, with a trembling hand, does nothing', () => { const p = hold(); p.move(5000); assert.equal(p.m.steps, 0); assert.equal(p.pushes.length, 0) })
+test('with the usual sensitivity of the game, 130%, a trembling hand is still no step, and a step is counted once', () => {
+  for (const beta of [45, 60, 75, 90]) { const p = hold({beta, step: 1.3}); p.move(20000); assert.equal(p.m.steps, 0) }
+  for (const pace of [1.6, 2.4, 3.2]) for (const size of [1.6, 4, 9]) { const p = hold({step: 1.3}); p.move(10000, jog(pace, size)); assert.ok(Math.abs(p.m.steps - pace * 10) <= 2, `${pace} ${size}: ${p.m.steps}`); assert.equal(p.pushes.length, 0) }
+})
