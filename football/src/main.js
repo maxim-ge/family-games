@@ -175,11 +175,13 @@ const quit = () => { link?.leave(); setTimeout(() => { location.href = location.
 setInterval(() => { if (mode === 'lobby') draw() }, 3000)
 // The match of several on this PC
 async function openHost() {
-  hide(); history.replaceState(null, '', '#host'); go('host'); document.addEventListener('pointerdown', wake, {once: true}); // the sound, also after a reload
-  const speeds = () => Object.fromEntries(['rear', 'keeper', 'weak', 'strong'].map(n => [n, n === 'rear' || n === 'keeper' ? knob(n) / 100 : knob(n) / 3.6]))
-  try { hosting = await startHost(main, {look: {world, camera, teams, keepers, names: NAMES, keeperNames: KEEPERS}, speeds, half: () => knob('half') * 60, leave() { hosting?.stop(); hosting = null; for (const [k, list] of teams.entries()) list.forEach((x, i) => x.rename(NAMES[k][i], 1)); dress(0); size(); history.replaceState(null, '', location.pathname + location.search); go('menu') }}) }
+  hide(); go('host'); document.addEventListener('pointerdown', wake, {once: true}); const speeds = () => Object.fromEntries(['rear', 'keeper', 'weak', 'strong'].map(n => [n, n === 'rear' || n === 'keeper' ? knob(n) / 100 : knob(n) / 3.6]))
+  const instead = act => () => { hosting?.stop(); hosting = null; for (const [k, list] of teams.entries()) list.forEach((x, i) => x.rename(NAMES[k][i], 1)); dress(0); size(); wake(); act() }
+  try { hosting = await startHost(main, {look: {world, camera, teams, keepers, names: NAMES, keeperNames: KEEPERS}, speeds, half: () => knob('half') * 60, wanted: () => mode === 'host', alone: instead(() => begin(false)), show: instead(() => go('show'))}) }
   catch (error) { console.error(error); message = error.message; go('menu') }
 }
+/** Back to the beginning: the menu on a phone; on a PC the code to join, by a reload, so that the room is made anew */
+const home = () => small ? go('menu') : location.reload()
 
 /** Another field: another stadium, and a new match on it */
 function changeField(name) {
@@ -246,7 +248,7 @@ function pauseSheet() {
   const {us, them} = match.score, {kicks, winner} = match, n = list => list.filter(Boolean).length
   if (match.phase === 'rest') return h('div', {class: 'sheet', id: 'rest'}, h('h2', {}, t.halfTime), h('p', {class: 'result'}, `${us} : ${them}`), parts.count, button(t.goOn, () => match.goOn(), {class: 'main', id: 'go-on'}))
   return h('div', {class: 'sheet', id: 'over'}, h('h2', {}, winner === 'us' ? t.won : winner ? t.lost : t.drawn), h('p', {class: 'result'}, `${us} : ${them}`), kicks.us.length > 0 && h('p', {class: 'count'}, `${t.penaltyScore} ${n(kicks.us)} : ${n(kicks.them)}`),
-    levels(), button(t.again, () => begin(sensors), {class: 'main', id: 'again'}), button(t.leave, () => go('menu'), {id: 'leave'}))
+    levels(), button(t.again, () => begin(sensors), {class: 'main', id: 'again'}), button(t.leave, home, {id: 'leave'}))
 }
 /** The same on a phone in a match of several, where the PC goes on */
 function remoteSheet() {
@@ -281,7 +283,7 @@ function draw() {
   if (mode === 'lobby') return main.replaceChildren(lobbyScreen())
   if (mode === 'menu') return main.replaceChildren(h('div', {class: 'menu'}, h('h1', {class: 'title'}, t.title), !small && h('div', {class: 'together'}, button(t.together, () => { wake(); message = ''; openHost() }, {class: 'main', id: 'together'}), h('small', {}, t.togetherHint)), h('p', {class: 'care'}, t.care), h('p', {class: 'hint'}, t.hold), message && h('p', {class: 'bad', role: 'alert'}, message),
     levels(), button(t.start, start, {class: small ? 'main' : '', id: 'start'}), button(t.hands, () => { wake(); message = ''; begin(false) }, {id: 'hands'}), button(t.show, () => go('show'), {id: 'show'}), small && h('p', {class: 'hint'}, t.onPC), h('ul', {}, t.about.map(x => h('li', {}, x))), h('small', {class: 'credit'}, '3D: ', h('a', {href: 'https://github.com/mrdoob/three.js'}, 'three.js'), ' (MIT)')))
-  if (mode === 'show') return main.replaceChildren(h('div', {class: 'top'}, button(t.back, () => go('menu'))), h('p', {class: 'tip'}, t.turn))
+  if (mode === 'show') return main.replaceChildren(h('div', {class: 'top'}, button(t.back, home)), h('p', {class: 'tip'}, t.turn))
   Object.assign(parts, {score: h('span', {class: 'scores', id: 'goals'}), clock: h('span', {class: 'clock', id: 'clock'}), count: h('p', {class: 'count'}), tip: h('p', {class: 'tip'}), big: h('p', {class: 'big', hidden: true}, t.goal), wait: h('p', {class: 'wait', role: 'status', hidden: true}), arrow: h('div', {class: 'arrow', hidden: true}), aim: h('div', {class: 'aim', hidden: true}), felt: h('p', {class: 'felt', hidden: true}), call: h('p', {class: 'call', role: 'status', hidden: true}), last: h('p', {class: 'last'}), numbers: h('p', {class: 'numbers', onclick: forget}), map: chart()})
   parts.arrow.innerHTML = '<svg viewBox="0 0 46 46"><path d="M23 3l15 34-15-9-15 9z" fill="#ffd23f" stroke="#0c1c3f" stroke-width="3" stroke-linejoin="round"/></svg>'
   main.replaceChildren(...[parts.felt, parts.wait, parts.call, parts.aim, parts.arrow, parts.big, parts.tip, parts.score, parts.clock, parts.map.el, button('⚙', () => open(sheet ? '' : 'settings'), {class: 'gear', id: 'settings', 'aria-label': t.settings}), !sheet && sensors && icon('center', t.center, goalAhead), !sheet && icon('camera', t.camera, switchView), dev && !sheet && parts.numbers,
@@ -294,7 +296,7 @@ const resume = () => button(t.resume, () => open(''), {class: 'main', id: 'resum
 function settings() {
   const row = (name, value, act, id) => h('button', {class: 'row', id, onclick: () => { act(); draw() }}, h('span', {}, name), h('b', {}, value))
   return h('div', {class: 'sheet'}, h('h2', {}, t.settings), row(t.sound, muted() ? t.off : t.on, () => mute(!muted()), 'sound'),
-    link && h('p', {class: 'row', id: 'linked'}, h('span', {}, t.connection), h('b', {}, link.way ? t.connected(t.ways[link.way], link.lag === null ? null : Math.round(link.lag)) : t.left)), button(t.help, () => open('help'), {id: 'help'}), button(link ? t.matchEnd : t.leave, () => link ? quit() : go('menu'), {id: 'leave'}), resume())
+    link && h('p', {class: 'row', id: 'linked'}, h('span', {}, t.connection), h('b', {}, link.way ? t.connected(t.ways[link.way], link.lag === null ? null : Math.round(link.lag)) : t.left)), button(t.help, () => open('help'), {id: 'help'}), button(link ? t.matchEnd : t.leave, () => link ? quit() : home(), {id: 'leave'}), resume())
 }
 /** The map: the opponents' goal at the top, the player's at the bottom, each in the color of its team, and the player as an arrow that turns, with a wedge for what they see */
 function chart() {
@@ -375,5 +377,5 @@ function posing(s) { // the two footballers in the middle of the field
   const a = mode === 'menu' ? Math.sin(s * 0.15) * 0.5 : orbit.a, b = mode === 'menu' ? 0.08 : orbit.b, d = innerWidth < innerHeight ? 5 : 3.9
   camera.position.set(Math.sin(a) * Math.cos(b) * d, 1.05 + Math.sin(b) * d, Math.cos(a) * Math.cos(b) * d); camera.up.set(0, 1, 0); camera.lookAt(0, 1.05, 0)
 }
-setLang(lang, false); languages(); go(roomCode ? 'join' : 'menu'); if (location.hash === '#host') openHost(); requestAnimationFrame(frame)
+setLang(lang, false); languages(); if (roomCode) go('join'); else if (small) go('menu'); else openHost(); requestAnimationFrame(frame)
 if (location.search.includes('test')) globalThis.test = {hit, teams, keepers, get guard() { return keepers[side] }, get me() { return selves[side] }, get side() { return side }, get link() { return link }, get host() { return hosting }, FIELD, GOAL, world, renderer, get play() { return play }, get match() { return match }, get motion() { return motion }, get curl() { return curl }, look, get back() { return !!swipe?.back }, get sheet() { return sheet }, get fps() { return fps }, get rise() { return rise }, camera, orbit, heard, output}

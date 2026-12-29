@@ -135,3 +135,4 @@ main.host { max-width: none; margin: 0; padding: 0 }
 .host .levels span { flex: 0 0 auto; align-self: center }
 .host .levels button { flex: 0 1 120px }
 @media (max-width: 900px) { .host .card.first { grid-template-columns: 1fr } .host .join #qr { max-width: 260px } }
+.host .small button { min-height: 38px; padding: 4px 14px; font-size: .9rem }

@@ -4,7 +4,7 @@ Football in the first person, played by moving the phone: alone against the comp
 
 ## Together
 
-- Open the page on a PC, press "Play together, with phones", and scan the code. Each one enters a name, and chooses to play by moving or with buttons; the PC starts the match
+- Open the page on a PC, and scan the code: it is there at once, with small buttons below to play on the PC without phones, and to look at the footballers. Each one enters a name, and chooses to play by moving or with buttons; the PC starts the match
 - Up to four in a team, the Snowmen or the Reindeer. New ones go to the smaller team, and change it on their phone, or by a tap on their name on the PC. Bots play in the empty places, and always as goalkeepers
 - Next to each name on the PC is the role, attacker or defender, which a tap changes, also in the pause and between the halves. A defender begins each kick-off at the back, and then no bot of the team stays back; nobody is kept in a part of the field. The PC suggests one defender to four attackers
 - Everybody sees the goal of the others ahead: for the Reindeer the field, the colors, and the names are the other way round
