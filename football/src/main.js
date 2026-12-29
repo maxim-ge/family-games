@@ -24,6 +24,8 @@ const knob = name => (dev ? store.get(`knob.${name}`) : null) ?? KNOBS[name][0],
 /** The metres of a step: the coefficient between the steps a second and the speed */
 let stride = KNOBS.stride[0]
 function tune() { for (const n of ['from', 'full', 'step']) motion[n] = knob(n); speeds.scatter = knob('scatter') * Math.PI / 180; speeds.carry = knob('carry') / 100; speeds.rear = knob('rear') / 100; speeds.foe = knob('foeSpeed') / 100; stride = knob('stride'); speeds.weak = knob('weak') / 3.6; speeds.strong = Math.max(knob('strong'), knob('weak') + 5) / 3.6 }
+/** The fastest run, in m/s, and the most steps a second of this match; a tap on the numbers begins them again */
+const most = {speed: 0, cadence: 0}, forget = () => Object.assign(most, {speed: 0, cadence: 0})
 let shot = {speed: 0, at: -9, best: false}
 let mode = 'menu', sensors = false, play, motion, kicked = -9, power = 0.5, curl = 0, message = '', sheet = '', turned = 0, listening = false
 const look = {yaw: 0, pitch: -0.08, roll: 0}, center = {yaw: 0, pitch: 0}, pad = {run: 0, left: 0, right: 0}, orbit = {a: 0.35, b: 0.12}, record = [], rate = []
@@ -109,7 +111,7 @@ function retreat(on) {
   back = 0
 }
 function fetchBall() { if (play.fetch()) sounds.pass(place()) }
-function begin(withSensors) { play = newPlay(); sensors = withSensors; kicked = said.at = -9; curl = 0; back = 0; swipe = null; Object.assign(look, {yaw: 0, pitch: -0.1, roll: 0}); if (sensors) goalAhead(); go('play'); sounds.restart() }
+function begin(withSensors) { play = newPlay(); forget(); sensors = withSensors; kicked = said.at = -9; curl = 0; back = 0; swipe = null; Object.assign(look, {yaw: 0, pitch: -0.1, roll: 0}); if (sensors) goalAhead(); go('play'); sounds.restart() }
 function go(next) { mode = next; sheet = ''; document.body.dataset.mode = next; draw() }
 addEventListener('keydown', e => key(e, 1)); addEventListener('keyup', e => key(e, 0))
 function key(e, on) {
@@ -158,7 +160,7 @@ function draw() {
   if (mode === 'menu') return main.replaceChildren(h('div', {class: 'menu'}, h('h1', {class: 'title'}, t.title), h('p', {class: 'care'}, t.care), h('p', {class: 'hint'}, t.hold), message && h('p', {class: 'bad', role: 'alert'}, message),
     button(t.start, start, {class: 'main', id: 'start'}), button(t.hands, () => { wake(); message = ''; begin(false) }, {id: 'hands'}), button(t.show, () => go('show'), {id: 'show'}), h('ul', {}, t.about.map(x => h('li', {}, x))), h('small', {class: 'credit'}, '3D: ', h('a', {href: 'https://github.com/mrdoob/three.js'}, 'three.js'), ' (MIT)')))
   if (mode === 'show') return main.replaceChildren(h('div', {class: 'top'}, button(t.back, () => go('menu'))), h('p', {class: 'tip'}, t.turn))
-  Object.assign(parts, {score: h('span', {class: 'scores', id: 'goals'}), tip: h('p', {class: 'tip'}), big: h('p', {class: 'big', hidden: true}, t.goal), arrow: h('div', {class: 'arrow', hidden: true}), aim: h('div', {class: 'aim', hidden: true}), speed: h('p', {class: 'speed', hidden: true}), call: h('p', {class: 'call', role: 'status', hidden: true}), last: h('p', {class: 'last'}), numbers: h('p', {class: 'numbers'}), map: chart()})
+  Object.assign(parts, {score: h('span', {class: 'scores', id: 'goals'}), tip: h('p', {class: 'tip'}), big: h('p', {class: 'big', hidden: true}, t.goal), arrow: h('div', {class: 'arrow', hidden: true}), aim: h('div', {class: 'aim', hidden: true}), speed: h('p', {class: 'speed', hidden: true}), call: h('p', {class: 'call', role: 'status', hidden: true}), last: h('p', {class: 'last'}), numbers: h('p', {class: 'numbers', onclick: forget}), map: chart()})
   parts.arrow.innerHTML = '<svg viewBox="0 0 46 46"><path d="M23 3l15 34-15-9-15 9z" fill="#ffd23f" stroke="#0c1c3f" stroke-width="3" stroke-linejoin="round"/></svg>'
   main.replaceChildren(...[parts.speed, parts.call, parts.aim, parts.arrow, parts.big, parts.tip, parts.score, parts.map.el, button('⚙', () => open(sheet ? '' : 'settings'), {class: 'gear', id: 'settings', 'aria-label': t.settings}), dev && !sheet && parts.numbers,
     !sensors && h('div', {class: 'pad'}, press('left', '◀'), h('div', {class: 'column'}, press('run', '▲', 'run'), retreatButton()), press('right', '▶'), press('hit', t.hit, 'hit main')),
@@ -191,8 +193,7 @@ function panel() {
   const people = h('div', {class: 'who'}, Object.entries(t.who).map(([key, name]) => button(name, () => { store.set('who', key); gather(play); draw() }, {id: `who-${key}`, 'aria-pressed': String(who() === key)})))
   const reset = button(t.reset, () => { for (const n of Object.keys(KNOBS)) store.set(`knob.${n}`, null); store.set('best', 0); store.set('who', null); gather(play); tune(); draw() }, {id: 'reset'})
   const copy = button(t.copy, async () => { const ok = await navigator.clipboard.writeText(JSON.stringify({phone: navigator.userAgent, knobs: Object.fromEntries(Object.keys(KNOBS).map(n => [n, knob(n)])), columns: 't alpha beta gamma ax ay az gx gy gz steps pushes', rows: record})).then(() => true, () => false); copy.textContent = ok ? t.copied : t.failed })
-  return h('div', {class: 'panel'}, h('h2', {}, t.knobs), group(t.run, sensors && level('stride'), sensors && level('step'), level('carry')), group(t.shot, parts.last, sensors && level('from'), sensors && level('full'), level('weak'), level('strong'), level('scatter')),
-    group(t.whoPlays, people, level('foeSpeed'), level('rear')), reset, sensors && copy, resume())
+  return h('div', {class: 'panel'}, h('h2', {}, t.knobs), group(t.whoPlays, people, level('foeSpeed'), level('rear')), group(t.run, sensors && level('stride'), sensors && level('step'), level('carry')), group(t.shot, parts.last, sensors && level('from'), sensors && level('full'), level('weak'), level('strong'), level('scatter')), reset, sensors && copy, resume())
 }
 for (const b of document.querySelectorAll('[data-lang]')) b.onclick = () => { setLang(b.dataset.lang); languages(); draw() }
 const languages = () => { for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', b.dataset.lang === lang) }
@@ -235,7 +236,8 @@ function playing(dt, s) {
   eye.set(b.x, b.y, b.z).project(camera); const f = ahead(view), before = up ? eye.z < 1 : (b.x - p.x) * f.x + (b.z - p.z) * f.z > 0, seen = before && Math.abs(eye.x) < 0.95 && Math.abs(eye.y) < 0.95
   parts.arrow.hidden = seen || close || play.celebrating
   if (!parts.arrow.hidden) { const side = turn(view, Math.atan2(p.x - b.x, p.z - b.z)), w = innerWidth / 2 - 40; parts.arrow.style.transform = `translate(${-Math.sign(side) * w}px, 0) rotate(${side > 0 ? -90 : 90}deg)` }
-  if (dev && !sheet && !(frames % 6)) { const n = x => x.toFixed(1); text(parts.numbers, t.numbers({ steps: motion.steps, cadence: n(motion.cadence(now)), run: Math.round(speed * 3.6), side: n(input.side), pushes: motion.pushes, peak: n(motion.peak), up: n(motion.vertical), ahead: n(motion.forward), fps, rate: rate.length})) }
+  most.speed = Math.max(most.speed, speed); if (sensors && motion.steady) most.cadence = Math.max(most.cadence, motion.cadence(now))
+  if (dev && !sheet && !(frames % 6)) { const n = x => x.toFixed(1); text(parts.numbers, t.numbers({ steps: motion.steps, cadence: n(motion.cadence(now)), run: Math.round(speed * 3.6), fastest: Math.round(most.speed * 3.6), most: n(most.cadence), side: n(input.side), pushes: motion.pushes, peak: n(motion.peak), up: n(motion.vertical), ahead: n(motion.forward), fps, rate: rate.length})) }
 }
 function posing(s) { // the two footballers in the middle of the field
   shoe.visible = me.root.visible = rival.root.visible = false; keeper.root.visible = friend.root.visible = true; world.path(null); world.circle(s, friend, false); world.tail(s, {x: 0, y: -1, z: 0, vx: 0, vy: 0, vz: 0, spin: 0}, pixels); const cycle = s % 9, run = cycle < 4 ? 1 : 0, kick = cycle > 4.6 && cycle < 5.2 ? (cycle - 4.6) / 0.6 : 0, cheer = cycle > 5.8 && cycle < 8 ? 1 : 0

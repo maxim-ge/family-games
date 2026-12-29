@@ -71,6 +71,8 @@ export class Motion {
     if (last !== undefined && t - last > 900) this.#times = []
     this.#times = [...this.#times, t].slice(-4)
   }
+  /** Whether the steps a second are of several steps, so that one quick step is not taken for a fast run */
+  get steady() { return this.#times.length === 4 }
   /** Steps a second, 0 when the player stands; one step alone is not a run */
   cadence(t) {
     const l = this.#times; if (l.length < 2) return 0
