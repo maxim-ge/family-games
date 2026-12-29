@@ -21,7 +21,13 @@ main button, .panel { pointer-events: auto }
 .tip { position: absolute; bottom: calc(22px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); width: max-content; max-width: 88%; text-align: center; font-size: 1.15rem; font-weight: 700; text-shadow: 0 1px 3px #000, 0 0 10px #000, 0 0 18px #000a }
 [data-mode=play] .tip { pointer-events: none }
 .hands .tip { bottom: calc(190px + env(safe-area-inset-bottom)) }
-.gear { position: absolute; top: calc(12px + env(safe-area-inset-top)); left: 12px; width: 48px; height: 48px; min-height: 48px; padding: 0; font-size: 1.4rem; background: #102148cc }
+.gear { position: absolute; top: calc(12px + env(safe-area-inset-top)); left: 12px; width: 38px; height: 38px; min-height: 38px; padding: 0; font-size: 1.15rem; border-radius: 10px; background: #102148cc }
+/* A finger that jogs hits more than what is seen */
+.gear::after { content: ''; position: absolute; inset: -4px }
+.gear.center { top: calc(58px + env(safe-area-inset-top)) }
+.gear.camera { top: calc(104px + env(safe-area-inset-top)) }
+.hands .gear.camera { top: calc(58px + env(safe-area-inset-top)) }
+.gear svg { display: block; width: 26px; margin: auto; fill: none; stroke: #fff; stroke-linecap: round; stroke-linejoin: round }
 main > .scores { position: absolute; top: calc(16px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); font: 800 1.7rem/1.3 ui-rounded, system-ui, sans-serif; background: none; padding: 0; text-shadow: 0 2px 6px #000c }
 .map { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: 12px; opacity: .92 }
 .map svg { display: block; width: 100% }
@@ -52,15 +58,12 @@ main > .scores { position: absolute; top: calc(16px + env(safe-area-inset-top));
 .panel button { min-height: 38px; padding: 2px 14px }
 .panel .row b { min-width: 5.6em }
 .panel .last { font-weight: 700; color: #ffe04d }
-.speed { position: absolute; top: calc(140px + env(safe-area-inset-top)); left: 0; right: 0; text-align: center; font: 800 2.2rem/1.2 ui-rounded, system-ui, sans-serif; text-shadow: 0 3px 10px #000c; font-variant-numeric: tabular-nums }
 .call { position: absolute; top: 27%; left: 5%; right: 5%; text-align: center; font: 800 clamp(1.5rem, 7vw, 2.6rem)/1.15 ui-rounded, system-ui, sans-serif; color: #b9ffb0; text-shadow: 0 2px 4px #000, 0 0 16px #000 }
 .call.bad { color: #ffb3a8 }
 .aim.open { border-radius: 999px; border-style: dashed }
 .felt { position: absolute; top: calc(252px + env(safe-area-inset-top)); left: 0; right: 0; text-align: center; font: 700 1.15rem/1.3 ui-monospace, monospace; color: #ffe04d; text-shadow: 0 1px 3px #000, 0 0 10px #000 }
 .who > span { flex: 1 1 100% }
-.speed.new { color: #ffe04d }
-.numbers { position: absolute; left: 12px; top: calc(68px + env(safe-area-inset-top)); font: 700 14px/1.45 ui-monospace, monospace; white-space: pre-wrap; margin: 0; color: #ffe04d; text-shadow: 0 1px 3px #000, 0 0 8px #000; pointer-events: auto; max-width: calc(100% - 128px) }
-[data-dev=true] .speed { top: calc(206px + env(safe-area-inset-top)) }
+.numbers { position: absolute; left: 62px; top: calc(58px + env(safe-area-inset-top)); font: 700 14px/1.45 ui-monospace, monospace; white-space: pre-wrap; margin: 0; color: #ffe04d; text-shadow: 0 1px 3px #000, 0 0 8px #000; pointer-events: auto; max-width: calc(100% - 176px) }
 .pad { position: absolute; bottom: calc(18px + env(safe-area-inset-bottom)); left: 14px; right: 14px; display: flex; align-items: end; gap: 10px }
 .pad button { min-width: 62px; min-height: 62px; font-size: 1.4rem; background: #102148cc; touch-action: none }
 .pad .run { min-height: 86px }

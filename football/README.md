@@ -2,12 +2,12 @@
 
 A prototype, not a game yet, and not listed on the start page: football in the first person, on one phone, played by moving. It is there to find out whether the screen can be read while jogging, and whether steps, pushes, and leaning can be told apart.
 
-- Jog in place to run, turn to look around, and push the phone to hit the ball, which goes where the marker is, as high as you look
+- Jog in place to run, turn to look around, and push the phone to hit the ball, which goes where you push it
 - Two teams of four and a goalkeeper: you with the Snowmen Frosty, Chilly, and Icy, against the Reindeer Blitzen, Comet, Dasher, and Vixen. On the field of real football there are as many for now
-- Look at a teammate and push: that is a pass to the one in the yellow ring. A teammate with the ball passes, most of all to you when you are free, runs on, or shoots
+- Push towards a teammate, within 20 degrees: that is a pass, and a yellow ring shows to whom. A teammate with the ball passes, most of all to you when you are free, runs on, or shoots
 - The bots play simply: one of a team goes for the ball, unless you are nearer, one stays back, and the others run into free space, or, when the other team has the ball, stay close to its players. A bot who tackles another gets the ball every second time
 - A shot comes down somewhere within the circle of the marker, a harder one further from its middle
-- Tried in the developer mode only: the ball goes where the phone is pushed, whatever its angle. A push up sends it higher, 15 degrees just under the bar, and a push to a side sends it to that side of where you look, also straight to the left or to the right, as a pass when a teammate is within 20 degrees of that way; the marker is then as high as the goal, and after each push its direction is shown. Knobs: the height by the look or by the push, the push for the top of the goal, and how much its side counts
+- The ball goes where the phone is pushed, whatever its angle. A push up sends it higher, 15 degrees just under the bar, and a push to a side sends it to that side of where you look, also straight to the left or to the right, as a pass when a teammate is within 20 degrees of that way; the marker is then as high as the goal, and in the developer mode the direction of each push is shown. With the buttons the ball goes where you look, as high as you look. Knobs: the height by the look or by the push, the push for the top of the goal, and how much its side counts
 - Swipe left or right before the push, and the ball sets off to that side, then curls back to where you look: a swipe to the right curls it to the left; dots on the grass show its way. A tap makes it straight again, and so does a hit
 - Or play with buttons: hold "Hit" for a stronger one, and slide it aside to curl. On a PC: W, A, D, the mouse, the space bar, Q and E to curl, and R for the ball
 - Leaning the phone adds left or right to the way of running, and a finger held on the screen turns ahead into back: hold and lean to the left, and you run back and to the left, still looking ahead. With no jogging neither does anything. A tap stops the player at once, who runs again after two steps; without it they stop when the next step is late
@@ -19,10 +19,10 @@ A prototype, not a game yet, and not listed on the start page: football in the f
 - A foul gives a free kick, with the opponent 5 m away in futsal and 9.15 m in football, and in the penalty area of the goal a penalty, with 10 seconds to take either; the opponents take theirs by themselves, Blitzen the penalties, and Snowy guesses the side. A ball that stays behind their goal line is theirs
 - The speed is the steps a second times the length of a step, 3 m, with no top: 2.5 steps a second are 27 km/h. The length is a knob of the developer mode, which also shows the speed
 - With the ball the player runs 20% slower, so that a defender can catch up
-- ⚙ has the view, from the eyes of the player or from behind and above them, V on a PC; the sound; "Turn the field to face me", which makes the way the phone looks now the way to the goal; and how to play. While it is open the player stands still, and pushes do not count
+- Under ⚙ are two icons: the goal in a frame makes the way the phone looks now the way to the opponents' goal, and the camera, V on a PC, switches between the eyes of the player and the view from behind and above them
+- ⚙ has the sound, and how to play. While it is open the player stands still, and pushes do not count
 - With `?dev` at the end of its address the page is in the developer mode: it shows how fast the player runs, the steps a second, and the most of both in this match, which a tap on them begins again; what the sensors say, "Ball to me", which brings the ball to the feet of the player, "Penalty" and "Free kick", which give one at once, and the knobs: the field; who plays, everybody, only the player with the goalkeepers, or only the player; how fast the opponents and the goalkeepers are, and how often they tackle from behind, how hard a push must be, how fast the shots are, how far they scatter, how much the ball slows the player down, how late the next step may be, and how quickly the player stops. The knobs work only there; "Copy the last 30 seconds" copies the signals, to tune the limits by, and they stay on the phone until they are pasted somewhere
 - The crowd murmurs, louder as the ball nears the goal, groans when a shot is saved, hits a post, or just misses, and roars at a goal; the ball is heard from the side where it is. The sound is turned off in the settings
-- After a shot its speed is shown, and the best one is kept
 
 In the code:
 
